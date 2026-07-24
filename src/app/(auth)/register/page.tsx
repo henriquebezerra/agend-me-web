@@ -6,10 +6,11 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Calendar, CheckCircle } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Dialog } from '@/components/ui/Dialog';
 import usuarioService from '@/services/usuario.service';
 import { APP_NAME } from '@/constants';
 import { createRegisterSchema, type RegisterFormData } from '@/lib/validations';
@@ -19,7 +20,7 @@ export default function RegisterPage() {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [successOpen, setSuccessOpen] = useState(false);
   const registerSchema = useMemo(() => createRegisterSchema(t), [t]);
   const { register, handleSubmit, formState: { errors } } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -30,8 +31,10 @@ export default function RegisterPage() {
     setApiError(null);
 
     try {
-      await usuarioService.create(data);
-      setIsSuccess(true);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { confirmPassword: _, ...payload } = data;
+      await usuarioService.create(payload);
+      setSuccessOpen(true);
     } catch (error) {
       setApiError(
         error instanceof Error
@@ -43,56 +46,31 @@ export default function RegisterPage() {
     }
   };
 
-  if (isSuccess) {
-    return (
+  return (
+    <>
       <Card className="w-full max-w-md mx-auto shadow-xl">
-        <CardBody className="flex flex-col items-center gap-6 p-6 sm:p-8 text-center">
-          <CheckCircle className="h-16 w-16 text-[#268596]" strokeWidth={1.5} />
-          <div className="flex flex-col gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-white">
-              {t('register.successTitle')}
+        <CardBody className="flex flex-col gap-6 p-6 sm:p-8">
+          {/* Brand */}
+          <div className="flex flex-col items-center gap-2 text-center px-2 sm:px-0">
+            <Calendar className="h-12 w-12 text-[#268596]" strokeWidth={1.5} />
+            <h1 className="text-xl sm:text-2xl font-bold color-primary-details">
+              {t('register.title')}
             </h1>
-            <p className="text-sm sm:text-base text-blue-50">
-              {t('register.successSubtitle', { APP_NAME })}
+            <p className="text-sm sm:text-base color-primary-details">
+              {t('register.subtitle')} {APP_NAME}
             </p>
           </div>
-          <Button
-            size="lg"
-            className="w-full h-14 sm:h-16 rounded-2xl bg-[#268596] hover:bg-[#1f6377] text-white border-0"
-            onClick={() => router.push('/login')}
-          >
-            {t('register.goToLogin')}
-          </Button>
-        </CardBody>
-      </Card>
-    );
-  }
 
-  return (
-    <Card className="w-full max-w-md mx-auto shadow-xl">
-      <CardBody className="flex flex-col gap-6 p-6 sm:p-8">
-        {/* Brand */}
-        <div className="flex flex-col items-center gap-2 text-center px-2 sm:px-0">
-          <Calendar className="h-12 w-12 text-[#268596]" strokeWidth={1.5} />
-          <h1 className="text-xl sm:text-2xl font-bold color-primary-details">
-            {t('register.title')}
-          </h1>
-          <p className="text-sm sm:text-base color-primary-details">
-            {t('register.subtitle')} {APP_NAME}
-          </p>
-        </div>
+          {/* Error */}
+          {apiError && (
+            <div className="rounded-xl border border-red-200 bg-red-50/90 p-3 text-sm text-red-700 shadow-sm dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300">
+              <div className="font-medium">{t('register.errorHeader')}</div>
+              <div className="mt-1">{apiError}</div>
+            </div>
+          )}
 
-        {/* Error */}
-        {apiError && (
-          <div className="rounded-xl border border-red-200 bg-red-50/90 p-3 text-sm text-red-700 shadow-sm dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300">
-            <div className="font-medium">{t('register.errorHeader')}</div>
-            <div className="mt-1">{apiError}</div>
-          </div>
-        )}
-
-        {/* Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 px-4 sm:px-6">
-          <div className="flex flex-col gap-4 px-2 sm:px-0">
+          {/* Form */}
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 px-2 sm:px-0">
             <Input
               label={t('register.nameLabel')}
               type="text"
@@ -125,31 +103,49 @@ export default function RegisterPage() {
               error={errors.password?.message}
               disabled={isLoading}
             />
-          </div>
 
-          <div className="sticky bottom-0 bg-transparent pt-2">
+            <Input
+              label={t('register.confirmPasswordLabel')}
+              type="password"
+              placeholder={t('register.confirmPasswordPlaceholder')}
+              id="register-confirm-password"
+              autoComplete="new-password"
+              {...register('confirmPassword')}
+              error={errors.confirmPassword?.message}
+              disabled={isLoading}
+            />
+
             <Button
               type="submit"
               size="lg"
-              className="w-full h-14 sm:h-16 rounded-2xl bg-[#268596] hover:bg-[#1f6377] text-white border-0"
+              className="w-full mt-2 bg-[#268596] hover:bg-[#1f6377] text-white border-0"
               disabled={isLoading}
             >
               {isLoading ? t('register.loading') : t('register.submitButton')}
             </Button>
-          </div>
-        </form>
+          </form>
 
-        {/* Footer */}
-        <p className="text-center text-sm color-primary-details">
-          {t('register.haveAccount')}{' '}
-          <Link
-            href="/login"
-            className="font-medium hover:text-[var(--color-primary-hover)] hover:underline"
-          >
-            {t('register.loginHere')}
-          </Link>
-        </p>
-      </CardBody>
-    </Card>
+          {/* Footer */}
+          <p className="text-center text-sm color-primary-details">
+            {t('register.haveAccount')}{' '}
+            <Link
+              href="/login"
+              className="font-medium hover:text-[var(--color-primary-hover)] hover:underline"
+            >
+              {t('register.loginHere')}
+            </Link>
+          </p>
+        </CardBody>
+      </Card>
+
+      <Dialog
+        open={successOpen}
+        onClose={() => setSuccessOpen(false)}
+        title={t('register.successTitle')}
+        description={t('register.successSubtitle', { APP_NAME })}
+        confirmLabel={t('register.goToLogin')}
+        onConfirm={() => router.push('/login')}
+      />
+    </>
   );
 }

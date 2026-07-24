@@ -23,7 +23,7 @@ export function Dialog({
   title,
   description,
   confirmLabel = 'Confirmar',
-  cancelLabel = 'Cancelar',
+  cancelLabel,
   onConfirm,
   confirmVariant = 'primary',
   isLoading = false,
@@ -96,15 +96,17 @@ export function Dialog({
           </div>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={onClose}
-              disabled={isLoading}
-              className="w-full sm:w-auto"
-            >
-              {cancelLabel}
-            </Button>
+            {cancelLabel && (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={onClose}
+                disabled={isLoading}
+                className="w-full sm:w-auto"
+              >
+                {cancelLabel}
+              </Button>
+            )}
             <Button
               variant={confirmVariant}
               size="lg"

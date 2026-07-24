@@ -15,7 +15,7 @@ export interface User {
   exp?: number;
 }
 
-export type UserRole = 'PRESTADOR' | 'ADMIN' | 'CLIENTE';
+export type UserRole = 'Admin';
 
 export interface PaginatedResponse<T> {
   data: T[];

@@ -26,6 +26,16 @@ export const createRegisterSchema = (t: TFunction) =>
       .min(8, t('validation.passwordMin', { count: 8 }))
       .regex(/[A-Z]/, t('validation.passwordUppercase'))
       .regex(/[0-9]/, t('validation.passwordNumber')),
+    confirmPassword: z.string().min(1, t('validation.confirmPasswordRequired')),
+  })
+  .superRefine(({ password, confirmPassword }, ctx) => {
+    if (password !== confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: t('validation.passwordMismatch'),
+        path: ['confirmPassword'],
+      });
+    }
   });
 
 // ============================================================
