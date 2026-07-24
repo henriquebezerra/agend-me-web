@@ -112,7 +112,7 @@ export default function LoginPage() {
           {t('login.noAccount')}{' '}
           <Link
             href="/register"
-            className="font-medium color-primary-details hover:text-blue-100 hover:underline dark:text-blue-100"
+            className="font-medium color-primary-details hover:text-[var(--color-primary-hover)] hover:underline"
           >
             {t('login.createAccount')}
           </Link>

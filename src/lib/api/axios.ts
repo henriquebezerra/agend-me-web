@@ -104,9 +104,9 @@ const forceLogout = (): void => {
 
 api.interceptors.request.use(
   (config) => {
-    const isLogout = config.url?.includes(AUTH_URLS.logout);
+    const isLoginLogout = config.url?.includes(AUTH_URLS.logout) || config.url?.includes(AUTH_URLS.login);
     const token = getStoredToken();
-    if (token && !isLogout) {
+    if (token && !isLoginLogout) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     config.headers['Accept-Language'] =
