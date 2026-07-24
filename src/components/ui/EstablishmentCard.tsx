@@ -17,6 +17,7 @@ export function EstablishmentCard({ establishment }: EstablishmentCardProps) {
   const { t } = useTranslation();
   const { nome, star, avatar, uuidStorage, endereco } = establishment;
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   const address = [
     `${endereco.rua}, ${endereco.numero}`,
@@ -31,11 +32,17 @@ export function EstablishmentCard({ establishment }: EstablishmentCardProps) {
       <Card className="relative cursor-pointer">
         <CardBody className="flex items-center gap-4 pr-10">
           {avatar && uuidStorage ? (
-            <img
-              src={getEstablishmentAvatarUrl(uuidStorage, avatar)}
-              alt={nome}
-              className="h-14 w-14 flex-shrink-0 rounded-full object-cover"
-            />
+            <div className="relative h-14 w-14 flex-shrink-0">
+              {!imgLoaded && (
+                <div className="absolute inset-0 rounded-full bg-token-surface-raised animate-pulse" />
+              )}
+              <img
+                src={getEstablishmentAvatarUrl(uuidStorage, avatar)}
+                alt={nome}
+                onLoad={() => setImgLoaded(true)}
+                className={`h-14 w-14 rounded-full object-cover transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
+              />
+            </div>
           ) : (
             <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-token-surface-raised">
               <Building2 className="h-7 w-7 text-token-muted" />

@@ -61,6 +61,7 @@
   --text-muted: hsl(215, 20%, 65%);
   --text-subtle: hsl(215, 16%, 47%);
   --color-primary: var(--text-primary);
+  --color-primary-hover: var(--surface);
 }
 
 /* ============================================================
