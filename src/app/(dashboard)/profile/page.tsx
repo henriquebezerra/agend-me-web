@@ -113,7 +113,11 @@ export default function ProfilePage() {
         )}
 
         {!isLoading && !error && establishments.map((establishment) => (
-          <EstablishmentCard key={establishment.id} establishment={establishment} />
+          <EstablishmentCard
+            key={establishment.id}
+            establishment={establishment}
+            onDelete={() => setEstablishments((prev) => prev.filter((e) => e.id !== establishment.id))}
+          />
         ))}
       </div>
     </div>

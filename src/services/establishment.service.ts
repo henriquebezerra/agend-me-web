@@ -14,6 +14,10 @@ const establishmentService = {
     return response.data;
   },
 
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/estabelecimento/${id}`);
+  },
+
   uploadAvatar: async (id: number, file: File): Promise<void> => {
     const formData = new FormData();
     formData.append('filename', file.name);

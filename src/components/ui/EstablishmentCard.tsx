@@ -7,17 +7,31 @@ import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { IconButton } from '@/components/ui/IconButton';
 import { getEstablishmentAvatarUrl } from '@/lib/utils';
+import establishmentService from '@/services/establishment.service';
 import type { Establishment } from '@/types/establishment';
 
 interface EstablishmentCardProps {
   establishment: Establishment;
+  onDelete?: () => void;
 }
 
-export function EstablishmentCard({ establishment }: EstablishmentCardProps) {
+export function EstablishmentCard({ establishment, onDelete }: EstablishmentCardProps) {
   const { t } = useTranslation();
   const { nome, star, avatar, uuidStorage, endereco } = establishment;
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    try {
+      await establishmentService.delete(establishment.id);
+      onDelete?.();
+    } finally {
+      setIsDeleting(false);
+      setDeleteOpen(false);
+    }
+  };
 
   const address = [
     `${endereco.rua}, ${endereco.numero}`,
@@ -89,12 +103,13 @@ export function EstablishmentCard({ establishment }: EstablishmentCardProps) {
       <Dialog
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
-        onConfirm={() => setDeleteOpen(false)}
+        onConfirm={handleDelete}
         title={t('profile.deleteDialogTitle')}
         description={t('profile.deleteDialogDesc', { nome })}
         confirmLabel={t('profile.deleteDialogConfirm')}
         cancelLabel={t('profile.deleteDialogCancel')}
         confirmVariant="danger"
+        isLoading={isDeleting}
       />
     </>
   );
