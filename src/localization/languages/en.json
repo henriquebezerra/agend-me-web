@@ -128,5 +128,8 @@
     "cityMax": "City name is too long",
     "stateLength": "State must be 2 letters (e.g. SP)",
     "complementMax": "Complement is too long"
+  },
+   "drawer": {
+    "myProfile": "My profile"
   }
 }

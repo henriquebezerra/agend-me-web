@@ -86,7 +86,7 @@ export function Drawer({ open, onClose }: DrawerProps) {
                 className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <UserCircle2 className="h-5 w-5 flex-shrink-0" />
-                Perfil
+                {t('drawer.myProfile')}
               </Link>
             </li>
           </ul>

@@ -128,5 +128,8 @@
     "cityMax": "Cidade muito longa",
     "stateLength": "Estado deve ter 2 letras (ex: PE)",
     "complementMax": "Complemento muito longo"
+  },
+  "drawer": {
+    "myProfile": "Meu perfil"
   }
 }
