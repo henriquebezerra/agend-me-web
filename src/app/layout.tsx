@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import { cookies } from 'next/headers';
 import './globals.css';
 import { APP_NAME, APP_DESCRIPTION, STORAGE_KEYS } from '@/constants';
+import { Toaster } from 'sonner';
 import I18nProvider from '@/components/providers/I18nProvider';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 
@@ -48,6 +49,7 @@ export default async function RootLayout({
       >
         <ThemeProvider>
           <I18nProvider language={language}>{children}</I18nProvider>
+          <Toaster position="top-right" richColors />
         </ThemeProvider>
       </body>
     </html>

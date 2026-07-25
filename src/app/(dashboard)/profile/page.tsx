@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { Calendar, Pencil, Plus, UserCircle2 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
+import { ROUTES } from '@/constants';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
 import { IconButton } from '@/components/ui/IconButton';
@@ -13,6 +15,7 @@ import { getUserAvatarUrl } from '@/lib/utils';
 import type { Establishment } from '@/types/establishment';
 
 export default function ProfilePage() {
+  const router = useRouter();
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const [establishments, setEstablishments] = useState<Establishment[]>([]);
@@ -72,6 +75,7 @@ export default function ProfilePage() {
               size="sm"
               leftIcon={<Plus className="h-4 w-4" />}
               className="cursor-pointer bg-[#268596] hover:bg-[#1f6377]"
+              onClick={() => router.push(ROUTES.NEW_ESTABLISHMENT)}
             >
               {t('profile.addEstablishment')}
             </Button>

@@ -34,6 +34,34 @@
     "errorDefault": "Error creating account. Please try again.",
     "errorHeader": "Could not create account"
   },
+  "establishment": {
+    "title": "New establishment",
+    "nameLabel": "Establishment name",
+    "namePlaceholder": "e.g. John's Barbershop",
+    "avatarLabel": "Establishment photo (optional)",
+    "avatarHint": "Click to select an image",
+    "addressSection": "Address",
+    "streetLabel": "Street",
+    "streetPlaceholder": "Street name",
+    "neighborhoodLabel": "Neighborhood",
+    "neighborhoodPlaceholder": "Neighborhood name",
+    "numberLabel": "Number",
+    "numberPlaceholder": "123",
+    "complementLabel": "Complement",
+    "complementPlaceholder": "Apt 42, Block B",
+    "cityLabel": "City",
+    "cityPlaceholder": "City name",
+    "stateLabel": "State",
+    "statePlaceholder": "Select",
+    "submitButton": "Create establishment",
+    "loading": "Creating...",
+    "successToast": "Establishment created successfully!",
+    "avatarUploadErrorTitle": "Image not uploaded",
+    "avatarUploadErrorDesc": "Establishment created successfully, but we failed to upload the profile photo. You can try again from the establishment profile.",
+    "avatarUploadErrorConfirm": "Ok",
+    "errorDefault": "Error creating establishment. Please try again.",
+    "errorHeader": "Could not create establishment"
+  },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Welcome to AgendMe. Your appointments will appear here.",
@@ -85,6 +113,16 @@
     "professionalRequired": "Professional is required",
     "dateRequired": "Date is required",
     "timeRequired": "Time is required",
-    "phoneInvalid": "Invalid phone number"
+    "phoneInvalid": "Invalid phone number",
+    "streetMin": "Street must be at least 2 characters",
+    "streetMax": "Street name is too long",
+    "neighborhoodMin": "Neighborhood must be at least 2 characters",
+    "neighborhoodMax": "Neighborhood name is too long",
+    "numberInvalid": "Invalid number",
+    "numberPositive": "Number must be positive",
+    "cityMin": "City must be at least 2 characters",
+    "cityMax": "City name is too long",
+    "stateLength": "State must be 2 letters (e.g. SP)",
+    "complementMax": "Complement is too long"
   }
 }

@@ -39,6 +39,37 @@ export const createRegisterSchema = (t: TFunction) =>
   });
 
 // ============================================================
+// Establishment Validations
+// ============================================================
+
+export const createEstablishmentSchema = (t: TFunction) =>
+  z.object({
+    nome: z
+      .string()
+      .min(2, t('validation.nameMin', { count: 2 }))
+      .max(100, t('validation.nameMax')),
+    rua: z.string().min(2, t('validation.streetMin')).max(100, t('validation.streetMax')),
+    bairro: z
+      .string()
+      .min(2, t('validation.neighborhoodMin'))
+      .max(100, t('validation.neighborhoodMax')),
+    numero: z
+      .string()
+      .min(1, t('validation.numberPositive'))
+      .refine((v) => /^\d+$/.test(v) && Number(v) > 0, { message: t('validation.numberPositive') }),
+    cidade: z.string().min(2, t('validation.cityMin')).max(50, t('validation.cityMax')),
+    estado: z.string().length(2, t('validation.stateLength')),
+    complemento: z
+      .string()
+      .max(250, t('validation.complementMax'))
+      .optional()
+      .or(z.literal('')),
+    avatar: z.instanceof(File).optional(),
+  });
+
+export type EstablishmentFormData = z.infer<ReturnType<typeof createEstablishmentSchema>>;
+
+// ============================================================
 // Appointment Validations
 // ============================================================
 

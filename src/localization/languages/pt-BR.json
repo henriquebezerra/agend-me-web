@@ -34,6 +34,34 @@
     "errorDefault": "Erro ao criar conta. Tente novamente.",
     "errorHeader": "Não foi possível criar a conta"
   },
+  "establishment": {
+    "title": "Novo estabelecimento",
+    "nameLabel": "Nome do estabelecimento",
+    "namePlaceholder": "Ex: Barbearia do João",
+    "avatarLabel": "Foto do estabelecimento (opcional)",
+    "avatarHint": "Clique para selecionar uma imagem",
+    "addressSection": "Endereço",
+    "streetLabel": "Rua",
+    "streetPlaceholder": "Nome da rua",
+    "neighborhoodLabel": "Bairro",
+    "neighborhoodPlaceholder": "Nome do bairro",
+    "numberLabel": "Número",
+    "numberPlaceholder": "123",
+    "complementLabel": "Complemento",
+    "complementPlaceholder": "Apto 42, Bloco B",
+    "cityLabel": "Cidade",
+    "cityPlaceholder": "Nome da cidade",
+    "stateLabel": "Estado",
+    "statePlaceholder": "Selecione",
+    "submitButton": "Criar estabelecimento",
+    "loading": "Criando...",
+    "successToast": "Estabelecimento criado com sucesso!",
+    "avatarUploadErrorTitle": "Imagem não enviada",
+    "avatarUploadErrorDesc": "Estabelecimento criado com sucesso, mas falha ao enviar a foto de perfil. Você pode tentar novamente pelo perfil do estabelecimento.",
+    "avatarUploadErrorConfirm": "Ok",
+    "errorDefault": "Erro ao criar estabelecimento. Tente novamente.",
+    "errorHeader": "Não foi possível criar o estabelecimento"
+  },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Bem-vindo ao AgendMe. Seus agendamentos aparecerão aqui.",
@@ -85,6 +113,16 @@
     "professionalRequired": "Profissional é obrigatório",
     "dateRequired": "Data é obrigatória",
     "timeRequired": "Horário é obrigatório",
-    "phoneInvalid": "Telefone inválido"
+    "phoneInvalid": "Telefone inválido",
+    "streetMin": "Rua deve ter no mínimo 2 caracteres",
+    "streetMax": "Rua muito longa",
+    "neighborhoodMin": "Bairro deve ter no mínimo 2 caracteres",
+    "neighborhoodMax": "Bairro muito longo",
+    "numberInvalid": "Número inválido",
+    "numberPositive": "Número deve ser positivo",
+    "cityMin": "Cidade deve ter no mínimo 2 caracteres",
+    "cityMax": "Cidade muito longa",
+    "stateLength": "Estado deve ter 2 letras (ex: PE)",
+    "complementMax": "Complemento muito longo"
   }
 }

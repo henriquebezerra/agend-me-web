@@ -1,4 +1,4 @@
-export interface EnderecoDTO {
+export interface Address {
   rua: string;
   bairro: string;
   numero: number;
@@ -12,16 +12,22 @@ export interface Establishment {
   nome: string;
   star: number;
   avatar?: string;
-  endereco: EnderecoDTO;
+  endereco: Address;
   uuidStorage?: string;
 }
 
 export type EstablishmentForm = {
-  establishmentName?: string;
-  street?: string;
-  number?: string;
-  neighborhood?: string;
-  city?: string;
-  state?: string;
-  complement?: string;
+  id: null;
+  nome: string;
+  star: 0;
+  avatar: null;
+  uuidStorage: null;
+  endereco: {
+    rua: string;
+    bairro: string;
+    numero: number;
+    cidade: string;
+    estado: string;
+    complemento?: string;
+  };
 };
