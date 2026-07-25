@@ -48,7 +48,7 @@ export const createEstablishmentSchema = (t: TFunction) =>
       .string()
       .min(2, t('validation.nameMin', { count: 2 }))
       .max(100, t('validation.nameMax')),
-    rua: z.string().min(2, t('validation.streetMin')).max(100, t('validation.streetMax')),
+    logradouro: z.string().min(2, t('validation.streetMin')).max(100, t('validation.streetMax')),
     bairro: z
       .string()
       .min(2, t('validation.neighborhoodMin'))

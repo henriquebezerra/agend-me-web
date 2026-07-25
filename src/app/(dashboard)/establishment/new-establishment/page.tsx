@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
@@ -10,17 +10,17 @@ import { toast } from 'sonner';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { InputFile } from '@/components/ui/InputFile';
 import { Dialog } from '@/components/ui/Dialog';
 import establishmentService from '@/services/establishment.service';
 import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentForm } from '@/types/establishment';
 import {ESTADOS_BR} from '@/constants';
+import { IconButton } from '@/components/ui/IconButton';
 
 export default function NewEstablishmentPage() {
   const router = useRouter();
   const { t } = useTranslation();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -33,13 +33,6 @@ export default function NewEstablishmentPage() {
     handleSubmit,
     formState: { errors },
   } = useForm<EstablishmentFormData>({ resolver: zodResolver(schema) });
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setAvatarFile(file);
-    setAvatarPreview(URL.createObjectURL(file));
-  };
 
   const onSubmit = async (data: EstablishmentFormData) => {
     setIsLoading(true);
@@ -54,7 +47,7 @@ export default function NewEstablishmentPage() {
       uuidStorage: null,
       nome: rest.nome,
       endereco: {
-        rua: rest.rua,
+        rua: rest.logradouro,
         bairro: rest.bairro,
         numero: parseInt(numero, 10),
         cidade: rest.cidade,
@@ -89,48 +82,33 @@ export default function NewEstablishmentPage() {
       <div className="flex flex-col gap-6 max-w-2xl mx-auto">
         {/* Header */}
         <div className="flex items-center gap-3">
-          <button
+          <IconButton
+            icon= {<ArrowLeft className="h-5 w-5" />}
             type="button"
             onClick={() => router.back()}
             aria-label={t('layout.back')}
-            className="flex items-center justify-center h-9 w-9 rounded-lg text-token-muted transition-colors hover:bg-token-surface-raised hover:text-token-primary"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          />
           <h1 className="text-xl font-bold text-token-primary">{t('establishment.title')}</h1>
         </div>
 
         <Card>
           <CardBody className="flex flex-col gap-6 p-6 sm:p-8">
             {/* Avatar picker */}
-            <div className="flex flex-col items-center gap-2">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-slate-300 bg-slate-50 transition-colors hover:border-[#268596] hover:bg-[#268596]/5 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-[#268596]"
-              >
-                {avatarPreview ? (
-                  <img
-                    src={avatarPreview}
-                    alt="preview"
-                    className="h-full w-full rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-1 text-slate-400">
-                    <Building2 className="h-8 w-8" strokeWidth={1.5} />
-                    <ImagePlus className="h-4 w-4" />
-                  </div>
-                )}
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleAvatarChange}
-              />
-              <p className="text-xs text-token-muted">{t('establishment.avatarLabel')}</p>
-            </div>
+            <InputFile
+              preview={avatarPreview}
+              onChange={(file) => {
+                setAvatarFile(file);
+                setAvatarPreview(URL.createObjectURL(file));
+              }}
+              label={t('establishment.avatarLabel')}
+              disabled={isLoading}
+              placeholder={
+                <div className="flex flex-col items-center gap-1 text-slate-400">
+                  <Building2 className="h-8 w-8" strokeWidth={1.5} />
+                  <ImagePlus className="h-4 w-4" />
+                </div>
+              }
+            />
 
             {/* API error */}
             {apiError && (
@@ -163,9 +141,9 @@ export default function NewEstablishmentPage() {
                 label={t('establishment.streetLabel')}
                 type="text"
                 placeholder={t('establishment.streetPlaceholder')}
-                id="est-rua"
-                {...register('rua')}
-                error={errors.rua?.message}
+                id="est-logradouro"
+                {...register('logradouro')}
+                error={errors.logradouro?.message}
                 disabled={isLoading}
               />
 
