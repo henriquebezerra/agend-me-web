@@ -59,6 +59,10 @@
     "avatarUploadErrorTitle": "Image not uploaded",
     "avatarUploadErrorDesc": "Establishment created successfully, but we failed to upload the profile photo. You can try again from the establishment profile.",
     "avatarUploadErrorConfirm": "Ok",
+    "confirmTitle": "Create establishment?",
+    "confirmDesc": "Do you want to create the establishment \"{{nome}}\"?",
+    "confirmButton": "Create",
+    "cancelButton": "Cancel",
     "errorDefault": "Error creating establishment. Please try again.",
     "errorHeader": "Could not create establishment"
   },

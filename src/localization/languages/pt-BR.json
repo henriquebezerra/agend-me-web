@@ -59,6 +59,10 @@
     "avatarUploadErrorTitle": "Imagem não enviada",
     "avatarUploadErrorDesc": "Estabelecimento criado com sucesso, mas falha ao enviar a foto de perfil. Você pode tentar novamente pelo perfil do estabelecimento.",
     "avatarUploadErrorConfirm": "Ok",
+    "confirmTitle": "Criar estabelecimento?",
+    "confirmDesc": "Deseja criar o estabelecimento \"{{nome}}\"?",
+    "confirmButton": "Criar",
+    "cancelButton": "Cancelar",
     "errorDefault": "Erro ao criar estabelecimento. Tente novamente.",
     "errorHeader": "Não foi possível criar o estabelecimento"
   },

@@ -26,6 +26,8 @@ export default function NewEstablishmentPage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarErrorOpen, setAvatarErrorOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingData, setPendingData] = useState<EstablishmentFormData | null>(null);
 
   const schema = useMemo(() => createEstablishmentSchema(t), [t]);
   const {
@@ -34,12 +36,18 @@ export default function NewEstablishmentPage() {
     formState: { errors },
   } = useForm<EstablishmentFormData>({ resolver: zodResolver(schema) });
 
-  const onSubmit = async (data: EstablishmentFormData) => {
+  const onSubmit = (data: EstablishmentFormData) => {
+    setPendingData(data);
+    setConfirmOpen(true);
+  };
+
+  const handleCreate = async () => {
+    if (!pendingData) return;
     setIsLoading(true);
     setApiError(null);
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { avatar: _, complemento, numero, ...rest } = data;
+    const { avatar: _, complemento, numero, ...rest } = pendingData;
     const payload: EstablishmentForm = {
       id: null,
       star: 0,
@@ -74,6 +82,7 @@ export default function NewEstablishmentPage() {
       setApiError(error instanceof Error ? error.message : t('establishment.errorDefault'));
     } finally {
       setIsLoading(false);
+      setConfirmOpen(false);
     }
   };
 
@@ -235,6 +244,17 @@ export default function NewEstablishmentPage() {
           </CardBody>
         </Card>
       </div>
+
+      <Dialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title={t('establishment.confirmTitle')}
+        description={t('establishment.confirmDesc', { nome: pendingData?.nome })}
+        confirmLabel={t('establishment.confirmButton')}
+        cancelLabel={t('establishment.cancelButton')}
+        onConfirm={handleCreate}
+        isLoading={isLoading}
+      />
 
       <Dialog
         open={avatarErrorOpen}
