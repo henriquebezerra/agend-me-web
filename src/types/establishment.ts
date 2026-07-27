@@ -22,6 +22,8 @@ export type EstablishmentForm = {
   star: 0;
   avatar: null;
   uuidStorage: null;
+  codigoInternacional: string;
+  telefone: string;
   endereco: {
     rua: string;
     bairro: string;

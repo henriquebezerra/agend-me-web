@@ -78,3 +78,20 @@ export function getEstablishmentAvatarUrl(uuidStorage: string, avatar: string): 
 export function getUserAvatarUrl(avatar: string): string {
   return `${API_BASE_URL}/storage-s3/download/${avatar}`;
 }
+
+export const DIAL_CODES: Record<string, string> = {
+  BR: '+55', US: '+1', CA: '+1', PT: '+351', GB: '+44',
+  DE: '+49', FR: '+33', IT: '+39', ES: '+34', MX: '+52',
+  AR: '+54', CL: '+56', CO: '+57', PE: '+51', JP: '+81',
+  CN: '+86', IN: '+91', AU: '+61',
+};
+
+export function applyPhoneMask(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 11);
+  if (!digits.length) return '';
+  let result = '(' + digits.slice(0, 2);
+  if (digits.length > 2) result += ')' + digits.slice(2, 3);
+  if (digits.length > 3) result += '.' + digits.slice(3, 7);
+  if (digits.length > 7) result += '-' + digits.slice(7, 11);
+  return result;
+}

@@ -48,6 +48,15 @@ export const createEstablishmentSchema = (t: TFunction) =>
       .string()
       .min(2, t('validation.nameMin', { count: 2 }))
       .max(100, t('validation.nameMax')),
+    codigoInternacional: z
+      .string()
+      .min(2, t('validation.codigoInternacionalRequired'))
+      .max(4, t('validation.codigoInternacionalInvalid'))
+      .regex(/^\+[0-9]{1,3}$/, t('validation.codigoInternacionalInvalid')),
+    telefone: z
+      .string()
+      .min(1, t('validation.telefoneRequired'))
+      .refine((v) => v.replace(/\D/g, '').length === 11, { message: t('validation.telefoneInvalid') }),
     logradouro: z.string().min(2, t('validation.streetMin')).max(100, t('validation.streetMax')),
     bairro: z
       .string()

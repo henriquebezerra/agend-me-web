@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
@@ -17,6 +17,7 @@ import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/val
 import type { EstablishmentForm } from '@/types/establishment';
 import {ESTADOS_BR} from '@/constants';
 import { IconButton } from '@/components/ui/IconButton';
+import { DIAL_CODES, applyPhoneMask } from '@/lib/utils';
 
 export default function NewEstablishmentPage() {
   const router = useRouter();
@@ -29,12 +30,35 @@ export default function NewEstablishmentPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingData, setPendingData] = useState<EstablishmentFormData | null>(null);
 
+  const [codeDisabled, setCodeDisabled] = useState(false);
+
   const schema = useMemo(() => createEstablishmentSchema(t), [t]);
   const {
     register,
     handleSubmit,
     formState: { errors },
+    setValue,
+    watch,
   } = useForm<EstablishmentFormData>({ resolver: zodResolver(schema) });
+
+  const telefone = watch('telefone', '');
+  const codigoInternacional = watch('codigoInternacional', '+');
+
+  useEffect(() => {
+    try {
+      const locale = navigator.language || '';
+      const region = locale.includes('-') ? new Intl.Locale(locale).region : undefined;
+      const code = region ? DIAL_CODES[region] : undefined;
+      if (code) {
+        setValue('codigoInternacional', code);
+        setCodeDisabled(true);
+      } else {
+        setValue('codigoInternacional', '+');
+      }
+    } catch {
+      setValue('codigoInternacional', '+');
+    }
+  }, [setValue]);
 
   const onSubmit = (data: EstablishmentFormData) => {
     setPendingData(data);
@@ -54,6 +78,8 @@ export default function NewEstablishmentPage() {
       avatar: null,
       uuidStorage: null,
       nome: rest.nome,
+      codigoInternacional: rest.codigoInternacional,
+      telefone: rest.telefone,
       endereco: {
         rua: rest.logradouro,
         bairro: rest.bairro,
@@ -140,6 +166,46 @@ export default function NewEstablishmentPage() {
                 error={errors.nome?.message}
                 disabled={isLoading}
               />
+
+              {/* Telefone */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-slate-700 color-primary-details dark:text-slate-200">
+                  {t('establishment.phoneLabel')}
+                </label>
+                <div className={`flex h-10 rounded-lg border overflow-hidden transition-colors duration-150 focus-within:ring-2 focus-within:ring-[#268596] focus-within:border-transparent ${
+                  errors.codigoInternacional || errors.telefone
+                    ? 'border-red-400 dark:border-red-500'
+                    : 'border-slate-300 dark:border-slate-600'
+                }`}>
+                  <input
+                    {...register('codigoInternacional')}
+                    value={codigoInternacional}
+                    onChange={(e) => {
+                      let val = e.target.value;
+                      val = '+' + val.replace(/[^0-9]/g, '');
+                      setValue('codigoInternacional', val.slice(0, 4), { shouldValidate: true });
+                    }}
+                    disabled={codeDisabled || isLoading}
+                    maxLength={4}
+                    className="w-14 border-0 bg-white dark:bg-slate-800 px-2 text-sm text-slate-900 dark:text-slate-100 text-center focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  />
+                  <div className="w-px bg-slate-300 dark:bg-slate-600 my-1.5" />
+                  <input
+                    {...register('telefone')}
+                    value={telefone}
+                    onChange={(e) => setValue('telefone', applyPhoneMask(e.target.value), { shouldValidate: true })}
+                    disabled={isLoading}
+                    maxLength={15}
+                    placeholder={t('establishment.phonePlaceholder')}
+                    className="flex-1 border-0 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  />
+                </div>
+                {(errors.codigoInternacional || errors.telefone) && (
+                  <p className="text-xs text-red-500 dark:text-red-400">
+                    {errors.codigoInternacional?.message ?? errors.telefone?.message}
+                  </p>
+                )}
+              </div>
 
               {/* Endereço */}
               <h3 className="text-sm font-semibold text-token-secondary pt-2 border-t border-slate-200 dark:border-slate-700">

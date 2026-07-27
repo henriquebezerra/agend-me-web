@@ -53,6 +53,8 @@
     "cityPlaceholder": "Nome da cidade",
     "stateLabel": "Estado",
     "statePlaceholder": "Selecione",
+    "phoneLabel": "Telefone",
+    "phonePlaceholder": "(11)9.1234-5678",
     "submitButton": "Criar estabelecimento",
     "loading": "Criando...",
     "successToast": "Estabelecimento criado com sucesso!",
@@ -127,7 +129,11 @@
     "cityMin": "Cidade deve ter no mínimo 2 caracteres",
     "cityMax": "Cidade muito longa",
     "stateLength": "Estado deve ter 2 letras (ex: PE)",
-    "complementMax": "Complemento muito longo"
+    "complementMax": "Complemento muito longo",
+    "codigoInternacionalRequired": "Código internacional obrigatório",
+    "codigoInternacionalInvalid": "Código inválido (ex: +55)",
+    "telefoneRequired": "Telefone é obrigatório",
+    "telefoneInvalid": "Telefone deve ter 11 dígitos"
   },
   "drawer": {
     "myProfile": "Meu perfil"
