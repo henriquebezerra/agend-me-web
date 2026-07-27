@@ -40,6 +40,7 @@ export const ROUTES = {
   SETTINGS: '/dashboard/settings',
   PROFILE: '/profile',
   NEW_ESTABLISHMENT: '/establishment/new-establishment',
+  EDIT_ESTABLISHMENT: (id: number) => `/establishment/new-establishment?id=${id}`,
 } as const;
 
 // Status Labels

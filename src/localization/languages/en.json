@@ -65,6 +65,13 @@
     "confirmDesc": "Do you want to create the establishment \"{{nome}}\"?",
     "confirmButton": "Create",
     "cancelButton": "Cancel",
+    "editTitle": "Edit establishment",
+    "submitButtonEdit": "Update establishment",
+    "loadingEdit": "Updating...",
+    "successToastEdit": "Establishment updated successfully!",
+    "confirmTitleEdit": "Update establishment?",
+    "confirmDescEdit": "Do you want to save changes to \"{{nome}}\"?",
+    "confirmButtonEdit": "Update",
     "errorDefault": "Error creating establishment. Please try again.",
     "errorHeader": "Could not create establishment"
   },

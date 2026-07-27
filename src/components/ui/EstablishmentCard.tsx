@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { Building2, Pencil, Star, Trash2 } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/Card';
@@ -8,6 +9,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { IconButton } from '@/components/ui/IconButton';
 import { getEstablishmentAvatarUrl } from '@/lib/utils';
 import establishmentService from '@/services/establishment.service';
+import { ROUTES } from '@/constants';
 import type { Establishment } from '@/types/establishment';
 
 interface EstablishmentCardProps {
@@ -16,6 +18,7 @@ interface EstablishmentCardProps {
 }
 
 export function EstablishmentCard({ establishment, onDelete }: EstablishmentCardProps) {
+  const router = useRouter();
   const { t } = useTranslation();
   const { nome, star, avatar, uuidStorage, endereco } = establishment;
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -95,7 +98,7 @@ export function EstablishmentCard({ establishment, onDelete }: EstablishmentCard
             tooltip={t('profile.editEstablishment')}
             className="h-full w-12 rounded-none"
             containerClassName="flex-1"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); router.push(ROUTES.EDIT_ESTABLISHMENT(establishment.id)); }}
           />
         </div>
       </Card>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,21 +15,25 @@ import { Dialog } from '@/components/ui/Dialog';
 import establishmentService from '@/services/establishment.service';
 import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentForm } from '@/types/establishment';
-import {ESTADOS_BR} from '@/constants';
+import { ESTADOS_BR } from '@/constants';
 import { IconButton } from '@/components/ui/IconButton';
-import { DIAL_CODES, applyPhoneMask } from '@/lib/utils';
+import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl } from '@/lib/utils';
 
 export default function NewEstablishmentPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const editId = searchParams.get('id') ? Number(searchParams.get('id')) : null;
+  const isEdit = editId !== null;
   const { t } = useTranslation();
+
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(isEdit);
   const [apiError, setApiError] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarErrorOpen, setAvatarErrorOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingData, setPendingData] = useState<EstablishmentFormData | null>(null);
-
   const [codeDisabled, setCodeDisabled] = useState(false);
 
   const schema = useMemo(() => createEstablishmentSchema(t), [t]);
@@ -45,6 +49,7 @@ export default function NewEstablishmentPage() {
   const codigoInternacional = watch('codigoInternacional', '+');
 
   useEffect(() => {
+    if (isEdit) return;
     try {
       const locale = navigator.language || '';
       const region = locale.includes('-') ? new Intl.Locale(locale).region : undefined;
@@ -58,14 +63,35 @@ export default function NewEstablishmentPage() {
     } catch {
       setValue('codigoInternacional', '+');
     }
-  }, [setValue]);
+  }, [isEdit, setValue]);
+
+  useEffect(() => {
+    if (!isEdit || editId === null) return;
+    establishmentService.getById(editId)
+      .then((est) => {
+        setValue('nome', est.nome);
+        setValue('codigoInternacional', est.codigoInternacional ?? '+');
+        setValue('telefone', applyPhoneMask(est.telefone ?? ''));
+        setValue('logradouro', est.endereco.rua);
+        setValue('bairro', est.endereco.bairro);
+        setValue('numero', String(est.endereco.numero));
+        setValue('cidade', est.endereco.cidade);
+        setValue('estado', est.endereco.estado);
+        setValue('complemento', est.endereco.complemento ?? '');
+        if (est.avatar && est.uuidStorage) {
+          setAvatarPreview(getEstablishmentAvatarUrl(est.uuidStorage, est.avatar));
+        }
+      })
+      .catch(() => setApiError(t('establishment.errorDefault')))
+      .finally(() => setIsFetching(false));
+  }, [isEdit, editId, setValue, t]);
 
   const onSubmit = (data: EstablishmentFormData) => {
     setPendingData(data);
     setConfirmOpen(true);
   };
 
-  const handleCreate = async () => {
+  const handleConfirm = async () => {
     if (!pendingData) return;
     setIsLoading(true);
     setApiError(null);
@@ -91,18 +117,25 @@ export default function NewEstablishmentPage() {
     };
 
     try {
-      const created = await establishmentService.create(payload);
+      let targetId: number;
+      if (isEdit && editId !== null) {
+        await establishmentService.update(editId, payload);
+        targetId = editId;
+      } else {
+        const created = await establishmentService.create(payload);
+        targetId = created.id;
+      }
 
       if (avatarFile) {
         try {
-          await establishmentService.uploadAvatar(created.id, avatarFile);
+          await establishmentService.uploadAvatar(targetId, avatarFile);
         } catch {
           setAvatarErrorOpen(true);
           return;
         }
       }
 
-      toast.success(t('establishment.successToast'));
+      toast.success(t(isEdit ? 'establishment.successToastEdit' : 'establishment.successToast'));
       router.back();
     } catch (error) {
       setApiError(error instanceof Error ? error.message : t('establishment.errorDefault'));
@@ -118,12 +151,14 @@ export default function NewEstablishmentPage() {
         {/* Header */}
         <div className="flex items-center gap-3">
           <IconButton
-            icon= {<ArrowLeft className="h-5 w-5" />}
+            icon={<ArrowLeft className="h-5 w-5" />}
             type="button"
             onClick={() => router.back()}
             aria-label={t('layout.back')}
           />
-          <h1 className="text-xl font-bold text-token-primary">{t('establishment.title')}</h1>
+          <h1 className="text-xl font-bold text-token-primary">
+            {t(isEdit ? 'establishment.editTitle' : 'establishment.title')}
+          </h1>
         </div>
 
         <Card>
@@ -136,7 +171,7 @@ export default function NewEstablishmentPage() {
                 setAvatarPreview(URL.createObjectURL(file));
               }}
               label={t('establishment.avatarLabel')}
-              disabled={isLoading}
+              disabled={isLoading || isFetching}
               placeholder={
                 <div className="flex flex-col items-center gap-1 text-slate-400">
                   <Building2 className="h-8 w-8" strokeWidth={1.5} />
@@ -164,7 +199,7 @@ export default function NewEstablishmentPage() {
                 autoComplete="organization"
                 {...register('nome')}
                 error={errors.nome?.message}
-                disabled={isLoading}
+                disabled={isLoading || isFetching}
               />
 
               {/* Telefone */}
@@ -185,7 +220,7 @@ export default function NewEstablishmentPage() {
                       val = '+' + val.replace(/[^0-9]/g, '');
                       setValue('codigoInternacional', val.slice(0, 4), { shouldValidate: true });
                     }}
-                    disabled={codeDisabled || isLoading}
+                    disabled={codeDisabled || isLoading || isFetching}
                     maxLength={4}
                     className="w-14 border-0 bg-white dark:bg-slate-800 px-2 text-sm text-slate-900 dark:text-slate-100 text-center focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
                   />
@@ -194,7 +229,7 @@ export default function NewEstablishmentPage() {
                     {...register('telefone')}
                     value={telefone}
                     onChange={(e) => setValue('telefone', applyPhoneMask(e.target.value), { shouldValidate: true })}
-                    disabled={isLoading}
+                    disabled={isLoading || isFetching}
                     maxLength={15}
                     placeholder={t('establishment.phonePlaceholder')}
                     className="flex-1 border-0 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -219,7 +254,7 @@ export default function NewEstablishmentPage() {
                 id="est-logradouro"
                 {...register('logradouro')}
                 error={errors.logradouro?.message}
-                disabled={isLoading}
+                disabled={isLoading || isFetching}
               />
 
               <div className="grid grid-cols-2 gap-4">
@@ -230,7 +265,7 @@ export default function NewEstablishmentPage() {
                   id="est-bairro"
                   {...register('bairro')}
                   error={errors.bairro?.message}
-                  disabled={isLoading}
+                  disabled={isLoading || isFetching}
                 />
                 <Input
                   label={t('establishment.numberLabel')}
@@ -240,7 +275,7 @@ export default function NewEstablishmentPage() {
                   min="1"
                   {...register('numero')}
                   error={errors.numero?.message}
-                  disabled={isLoading}
+                  disabled={isLoading || isFetching}
                 />
               </div>
 
@@ -251,7 +286,7 @@ export default function NewEstablishmentPage() {
                 id="est-complemento"
                 {...register('complemento')}
                 error={errors.complemento?.message}
-                disabled={isLoading}
+                disabled={isLoading || isFetching}
               />
 
               <div className="grid grid-cols-2 gap-4">
@@ -262,10 +297,9 @@ export default function NewEstablishmentPage() {
                   id="est-cidade"
                   {...register('cidade')}
                   error={errors.cidade?.message}
-                  disabled={isLoading}
+                  disabled={isLoading || isFetching}
                 />
 
-                {/* Estado — select estilizado como Input */}
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="est-estado"
@@ -276,7 +310,7 @@ export default function NewEstablishmentPage() {
                   <select
                     id="est-estado"
                     {...register('estado')}
-                    disabled={isLoading}
+                    disabled={isLoading || isFetching}
                     className={`flex h-10 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 ${
                       errors.estado
                         ? 'border-red-400 focus:ring-red-400 dark:border-red-500'
@@ -302,9 +336,11 @@ export default function NewEstablishmentPage() {
                 type="submit"
                 size="lg"
                 className="w-full mt-2 bg-[#268596] hover:bg-[#1f6377] text-white border-0"
-                disabled={isLoading}
+                disabled={isLoading || isFetching}
               >
-                {isLoading ? t('establishment.loading') : t('establishment.submitButton')}
+                {isLoading
+                  ? t(isEdit ? 'establishment.loadingEdit' : 'establishment.loading')
+                  : t(isEdit ? 'establishment.submitButtonEdit' : 'establishment.submitButton')}
               </Button>
             </form>
           </CardBody>
@@ -314,11 +350,14 @@ export default function NewEstablishmentPage() {
       <Dialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title={t('establishment.confirmTitle')}
-        description={t('establishment.confirmDesc', { nome: pendingData?.nome })}
-        confirmLabel={t('establishment.confirmButton')}
+        title={t(isEdit ? 'establishment.confirmTitleEdit' : 'establishment.confirmTitle')}
+        description={t(
+          isEdit ? 'establishment.confirmDescEdit' : 'establishment.confirmDesc',
+          { nome: pendingData?.nome },
+        )}
+        confirmLabel={t(isEdit ? 'establishment.confirmButtonEdit' : 'establishment.confirmButton')}
         cancelLabel={t('establishment.cancelButton')}
-        onConfirm={handleCreate}
+        onConfirm={handleConfirm}
         isLoading={isLoading}
       />
 

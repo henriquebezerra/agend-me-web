@@ -14,6 +14,8 @@ export interface Establishment {
   avatar?: string;
   endereco: Address;
   uuidStorage?: string;
+  codigoInternacional?: string;
+  telefone?: string;
 }
 
 export type EstablishmentForm = {

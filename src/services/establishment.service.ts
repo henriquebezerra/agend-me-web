@@ -9,8 +9,18 @@ const establishmentService = {
     return response.data;
   },
 
+  getById: async (id: number): Promise<Establishment> => {
+    const response = await api.get<Establishment>(`/estabelecimento/${id}`);
+    return response.data;
+  },
+
   create: async (payload: EstablishmentForm): Promise<Establishment> => {
     const response = await api.post<Establishment>('/estabelecimento', payload);
+    return response.data;
+  },
+
+  update: async (id: number, payload: EstablishmentForm): Promise<Establishment> => {
+    const response = await api.put<Establishment>(`/estabelecimento/${id}`, payload);
     return response.data;
   },
 

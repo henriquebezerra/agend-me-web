@@ -65,6 +65,13 @@
     "confirmDesc": "Deseja criar o estabelecimento \"{{nome}}\"?",
     "confirmButton": "Criar",
     "cancelButton": "Cancelar",
+    "editTitle": "Editar estabelecimento",
+    "submitButtonEdit": "Atualizar estabelecimento",
+    "loadingEdit": "Atualizando...",
+    "successToastEdit": "Estabelecimento atualizado com sucesso!",
+    "confirmTitleEdit": "Atualizar estabelecimento?",
+    "confirmDescEdit": "Deseja salvar as alterações em \"{{nome}}\"?",
+    "confirmButtonEdit": "Atualizar",
     "errorDefault": "Erro ao criar estabelecimento. Tente novamente.",
     "errorHeader": "Não foi possível criar o estabelecimento"
   },
