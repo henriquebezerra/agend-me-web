@@ -59,6 +59,9 @@ const AUTH_URLS = {
   logout: '/auth/logout',
 } as const;
 
+const PUBLIC_URLS = [AUTH_URLS.login, AUTH_URLS.logout] as const;
+const PUBLIC_POSTS = ['/usuario'] as const;
+
 // ============================================================
 // LocalStorage helpers
 // ============================================================
@@ -104,9 +107,11 @@ const forceLogout = (): void => {
 
 api.interceptors.request.use(
   (config) => {
-    const isLoginLogout = config.url?.includes(AUTH_URLS.logout) || config.url?.includes(AUTH_URLS.login);
+    const isPublic =
+      PUBLIC_URLS.some((url) => config.url?.includes(url)) ||
+      (config.method?.toUpperCase() === 'POST' && PUBLIC_POSTS.some((url) => config.url?.includes(url)));
     const token = getStoredToken();
-    if (token && !isLoginLogout) {
+    if (token && !isPublic) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     config.headers['Accept-Language'] =
