@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Building2, Pencil, Star, Trash2 } from 'lucide-react';
+import { Building2, Pencil, Phone, Star, Trash2 } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { IconButton } from '@/components/ui/IconButton';
@@ -20,7 +20,7 @@ interface EstablishmentCardProps {
 export function EstablishmentCard({ establishment, onDelete }: EstablishmentCardProps) {
   const router = useRouter();
   const { t } = useTranslation();
-  const { nome, star, avatar, uuidStorage, endereco } = establishment;
+  const { nome, star, avatar, uuidStorage, endereco, codigoInternacional, telefone } = establishment;
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -47,7 +47,7 @@ export function EstablishmentCard({ establishment, onDelete }: EstablishmentCard
   return (
     <>
       <Card className="relative cursor-pointer">
-        <CardBody className="flex items-center gap-4 pr-10">
+        <CardBody className="flex items-center gap-4 pr-14">
           {avatar && uuidStorage ? (
             <div className="relative h-14 w-14 flex-shrink-0">
               {!imgLoaded && (
@@ -67,18 +67,26 @@ export function EstablishmentCard({ establishment, onDelete }: EstablishmentCard
           )}
 
           <div className="flex flex-1 flex-col gap-0.5 min-w-0">
-            <span className="font-semibold text-token-primary truncate">
-              {nome}
-            </span>
-            <span className="text-sm text-token-muted truncate">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-semibold text-token-primary truncate">
+                {nome}
+              </span>
+              <div className="flex items-center gap-0.5 flex-shrink-0">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                <span className="text-xs text-token-muted">{star.toFixed(1)}</span>
+              </div>
+            </div>
+            <span className="text-sm text-token-muted break-words">
               {address}
             </span>
-            <div className="flex items-center gap-1 mt-0.5">
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-              <span className="text-xs text-token-muted">
-                {star.toFixed(1)}
-              </span>
-            </div>
+            {(codigoInternacional || telefone) && (
+              <div className="flex items-center gap-1">
+                <Phone className="h-3.5 w-3.5 flex-shrink-0 text-token-muted" />
+                <span className="text-sm text-token-muted">
+                  {[codigoInternacional, telefone].filter(Boolean).join(' ')}
+                </span>
+              </div>
+            )}
           </div>
         </CardBody>
 
