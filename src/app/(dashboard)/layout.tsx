@@ -1,4 +1,5 @@
 import { Header, BottomTabBar } from '@/components/layout';
+import { FloatingActionButton } from '@/components/ui';
 
 export default function DashboardLayout({
   children,
@@ -12,6 +13,7 @@ export default function DashboardLayout({
         <div className="mx-auto max-w-7xl">{children}</div>
       </main>
       <BottomTabBar />
+      <FloatingActionButton />
     </div>
   );
 }

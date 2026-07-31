@@ -146,6 +146,12 @@
     "telefoneRequired": "Phone is required",
     "telefoneInvalid": "Phone must have 11 digits"
   },
+  "fab": {
+    "open": "Open actions",
+    "close": "Close actions",
+    "newEstablishment": "Register Establishment",
+    "newService": "Register Service"
+  },
   "drawer": {
     "myProfile": "My profile"
   },

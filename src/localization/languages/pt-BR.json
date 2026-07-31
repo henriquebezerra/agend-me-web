@@ -146,6 +146,12 @@
     "telefoneRequired": "Telefone é obrigatório",
     "telefoneInvalid": "Telefone deve ter 11 dígitos"
   },
+  "fab": {
+    "open": "Abrir ações",
+    "close": "Fechar ações",
+    "newEstablishment": "Cadastrar Estabelecimento",
+    "newService": "Cadastrar Serviço"
+  },
   "drawer": {
     "myProfile": "Meu perfil"
   },
