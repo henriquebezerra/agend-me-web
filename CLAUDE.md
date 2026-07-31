@@ -53,7 +53,7 @@ Não há testes configurados ainda.
 
 **Feature folders** — `src/features/appointments/` e `src/features/clients/` guardam tipos de domínio; estrutura preparada para expansão futura.
 
-**Tipos de horário de funcionamento** vivem em `src/types/horario.ts`: `HorarioFuncionamento` (shape da API), `TurnoFuncionamento` (`{ startTime, endTime }`), `DiaFuncionamento` (`{ dayOfWeek, active, shifts }`). Mock padrão dos 7 dias exportado como `DEFAULT_BUSINESS_HOURS` em `src/lib/utils/index.ts`.
+**Tipos de horário de funcionamento** vivem em `src/types/businessHours.ts`: `Shift` (`startTime`, `endTime`), `BusinessHours` (shape da API — `id`, `establishmentId`, `dayOfWeek`, `active`), `BusinessDay` (estado local da tela — `dayOfWeek`, `active`, `shifts: Shift[]`). Mock padrão dos 7 dias exportado como `DEFAULT_BUSINESS_HOURS` em `src/lib/utils/index.ts`.
 
 **Padrão de URL como fonte de verdade em formulários multi-etapa:** a aba ativa e o ID do recurso vivem na URL (`?id=<id>&tab=<tab>`), nunca em `useState`. Após criar um recurso, usar `router.replace` com o novo ID para gravar na URL atomicamente — isso previne duplicação no F5 e habilita a aba seguinte. Em create mode, o submit navega para a próxima aba; em edit mode, o submit exibe o toast e permanece na aba atual.
 
