@@ -152,7 +152,7 @@ export default function EstablishmentDetailPage() {
             variant="primary"
             size="sm"
             leftIcon={<Plus className="h-4 w-4" />}
-            className="cursor-pointer bg-[#268596] hover:bg-[#1f6377]"
+            className="cursor-pointer"
           >
             {t('establishmentDetail.addService')}
           </Button>

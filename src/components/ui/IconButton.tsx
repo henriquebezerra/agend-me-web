@@ -20,7 +20,7 @@ export function IconButton({ icon, tooltip, tooltipSide = 'left', className, con
       <button
         className={cn(
           'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg',
-          'bg-[#268596] text-white hover:bg-[#1f6377] transition-colors',
+          'btn-brand transition-colors',
           className,
         )}
         onClick={onClick}

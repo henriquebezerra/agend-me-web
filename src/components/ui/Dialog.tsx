@@ -114,7 +114,7 @@ export function Dialog({
               isLoading={isLoading}
               className={cn(
                 'w-full sm:w-auto',
-                confirmVariant === 'primary' && 'bg-[#268596] hover:bg-[#1f6377] border-0',
+                confirmVariant === 'primary' && 'btn-brand',
               )}
             >
               {confirmLabel}

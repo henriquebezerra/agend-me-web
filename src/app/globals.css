@@ -9,6 +9,10 @@
   --color-primary: #268596;
   --color-primary-hover: #1f6377;
   --color-primary-light: #f0f8fa;
+
+  /* Brand button tokens — never overridden in .dark so the teal button stays teal */
+  --color-brand: #268596;
+  --color-brand-hover: #1f6377;
   
   /* Secondary Brand Colors */
   --color-secondary: #63C2D1;
@@ -87,6 +91,15 @@
   .card-floating {
     border: 1px solid var(--border-float);
     box-shadow: var(--shadow-float);
+  }
+
+  .btn-brand {
+    background-color: var(--color-brand);
+    color: white;
+    border: none;
+    &:hover:not(:disabled) {
+      background-color: var(--color-brand-hover);
+    }
   }
 }
 

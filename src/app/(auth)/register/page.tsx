@@ -118,7 +118,7 @@ export default function RegisterPage() {
             <Button
               type="submit"
               size="lg"
-              className="w-full mt-2 bg-[#268596] hover:bg-[#1f6377] text-white border-0"
+              className="w-full mt-2"
               disabled={isLoading}
             >
               {isLoading ? t('register.loading') : t('register.submitButton')}

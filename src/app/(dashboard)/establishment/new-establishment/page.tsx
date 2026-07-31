@@ -388,7 +388,7 @@ export default function NewEstablishmentPage() {
                 <Button
                   type="submit"
                   size="lg"
-                  className="w-full mt-2 bg-[#268596] hover:bg-[#1f6377] text-white border-0"
+                  className="w-full mt-2"
                   disabled={isLoading || isFetching}
                 >
                   {isLoading
@@ -423,7 +423,7 @@ export default function NewEstablishmentPage() {
               <Button
                 type="button"
                 size="lg"
-                className="w-full bg-[#268596] hover:bg-[#1f6377] text-white border-0 opacity-50 cursor-not-allowed"
+                className="w-full opacity-50 cursor-not-allowed"
                 disabled
               >
                 {t('establishment.saveHours')}
