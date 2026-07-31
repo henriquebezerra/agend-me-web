@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 interface CardProps {
   className?: string;
   children: React.ReactNode;
+  onClick?: React.MouseEventHandler<HTMLDivElement>;
 }
 
 interface CardHeaderProps {
@@ -24,9 +25,10 @@ interface CardFooterProps {
   children: React.ReactNode;
 }
 
-export function Card({ className, children }: CardProps) {
+export function Card({ className, children, onClick }: CardProps) {
   return (
     <div
+      onClick={onClick}
       className={cn(
         'rounded-2xl border border-slate-200 bg-white shadow-sm',
         'dark:border-slate-700 dark:bg-slate-800/50',

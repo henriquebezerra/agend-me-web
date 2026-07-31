@@ -46,7 +46,7 @@ export function EstablishmentCard({ establishment, onDelete }: EstablishmentCard
 
   return (
     <>
-      <Card className="relative cursor-pointer">
+      <Card className="relative cursor-pointer" onClick={() => router.push(ROUTES.ESTABLISHMENT_DETAIL(establishment.id))}>
         <CardBody className="flex items-center gap-4 pr-14">
           {avatar && uuidStorage ? (
             <div className="relative h-14 w-14 flex-shrink-0">

@@ -142,7 +142,19 @@
     "telefoneRequired": "Phone is required",
     "telefoneInvalid": "Phone must have 11 digits"
   },
-   "drawer": {
+  "drawer": {
     "myProfile": "My profile"
+  },
+  "establishmentDetail": {
+    "address": "Address",
+    "phone": "Phone",
+    "services": "Services",
+    "addService": "Add",
+    "appointments": "Appointments",
+    "emptyServicesTitle": "No services registered",
+    "emptyServicesSubtitle": "Add the first service for this establishment.",
+    "emptyAppointmentsTitle": "No appointments yet",
+    "emptyAppointmentsSubtitle": "This establishment's appointments will appear here.",
+    "errorLoading": "Error loading establishment. Please try again."
   }
 }

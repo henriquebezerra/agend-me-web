@@ -1,0 +1,181 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, Building2, CalendarCheck2, MapPin, Pencil, Phone, Plus, Scissors, Star } from 'lucide-react';
+import { Card, CardBody } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { getEstablishmentAvatarUrl } from '@/lib/utils';
+import establishmentService from '@/services/establishment.service';
+import { ROUTES } from '@/constants';
+import type { Establishment } from '@/types/establishment';
+
+export default function EstablishmentDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { t } = useTranslation();
+  const [establishment, setEstablishment] = useState<Establishment | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [imgLoaded, setImgLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    establishmentService
+      .getById(Number(id))
+      .then(setEstablishment)
+      .catch((err: Error) => setError(err.message ?? t('establishmentDetail.errorLoading')))
+      .finally(() => setIsLoading(false));
+  }, [id, t]);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-24">
+        <CalendarCheck2 className="h-8 w-8 text-token-brand animate-spin" strokeWidth={1.5} />
+      </div>
+    );
+  }
+
+  if (error || !establishment) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50/90 p-4 text-sm text-red-700 dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300">
+        {error ?? t('establishmentDetail.errorLoading')}
+      </div>
+    );
+  }
+
+  const { nome, star, avatar, uuidStorage, endereco, codigoInternacional, telefone } = establishment;
+
+  const addressLines = [
+    `${endereco.rua}, ${endereco.numero} — ${endereco.cidade}/${endereco.estado}`,
+    [endereco.bairro, endereco.complemento].filter(Boolean).join(', '),
+  ].filter(Boolean) as string[];
+
+  return (
+    <div className="flex flex-col gap-6 max-w-2xl mx-auto">
+      {/* Back button */}
+      <div className="flex items-center gap-3">
+        <IconButton
+          icon={<ArrowLeft className="h-5 w-5" />}
+          type="button"
+          onClick={() => router.back()}
+          aria-label={t('layout.back')}
+        />
+      </div>
+
+      {/* Header card */}
+      <Card className="relative">
+        <div className="absolute bottom-0 left-0">
+          <IconButton
+            icon={<Pencil className="h-4 w-4" />}
+            tooltip={t('profile.editEstablishment')}
+            tooltipSide="right"
+            className="h-12 w-12 rounded-none rounded-bl-2xl"
+            onClick={() => router.push(ROUTES.EDIT_ESTABLISHMENT(Number(id)))}
+          />
+        </div>
+        <CardBody className="flex flex-col items-center gap-4 pt-8 pb-14 text-center">
+          {avatar && uuidStorage ? (
+            <div className="relative h-24 w-24 flex-shrink-0">
+              {!imgLoaded && (
+                <div className="absolute inset-0 rounded-full bg-token-surface-raised animate-pulse" />
+              )}
+              <img
+                src={getEstablishmentAvatarUrl(uuidStorage, avatar)}
+                alt={nome}
+                onLoad={() => setImgLoaded(true)}
+                className={`h-24 w-24 rounded-full object-cover ring-4 ring-[#268596]/20 transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
+              />
+            </div>
+          ) : (
+            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#268596]/10 ring-4 ring-[#268596]/20">
+              <Building2 className="h-14 w-14 text-[#268596]" strokeWidth={1.5} />
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-bold text-token-primary">{nome}</h1>
+            <div className="flex items-center justify-center gap-1">
+              <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+              <span className="text-sm text-token-muted">{star.toFixed(1)}</span>
+            </div>
+          </div>
+
+          <div className="w-full flex flex-col gap-2 mt-1">
+            <div className="flex items-start gap-2 text-left">
+              <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5 text-[#268596]" />
+              <div className="flex flex-col text-sm text-token-muted">
+                {addressLines.map((line, i) => (
+                  <span key={i}>{line}</span>
+                ))}
+              </div>
+            </div>
+
+            {(codigoInternacional || telefone) && (
+              <div className="flex items-center gap-2">
+                <Phone className="h-4 w-4 flex-shrink-0 text-[#268596]" />
+                <span className="text-sm text-token-muted">
+                  {[codigoInternacional, telefone].filter(Boolean).join(' ')}
+                </span>
+              </div>
+            )}
+          </div>
+        </CardBody>
+      </Card>
+
+      {/* Services section */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-token-primary">
+            {t('establishmentDetail.services')}
+          </h2>
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<Plus className="h-4 w-4" />}
+            className="cursor-pointer bg-[#268596] hover:bg-[#1f6377]"
+          >
+            {t('establishmentDetail.addService')}
+          </Button>
+        </div>
+
+        <Card>
+          <CardBody className="flex flex-col items-center gap-4 py-16 text-center">
+            <Scissors className="h-12 w-12 text-[#268596]" strokeWidth={1.5} />
+            <div className="flex flex-col gap-1">
+              <p className="font-medium text-token-secondary">
+                {t('establishmentDetail.emptyServicesTitle')}
+              </p>
+              <p className="text-sm text-token-subtle">
+                {t('establishmentDetail.emptyServicesSubtitle')}
+              </p>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+
+      {/* Appointments section */}
+      <div className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-token-primary">
+          {t('establishmentDetail.appointments')}
+        </h2>
+
+        <Card>
+          <CardBody className="flex flex-col items-center gap-4 py-16 text-center">
+            <CalendarCheck2 className="h-12 w-12 text-[#268596]" strokeWidth={1.5} />
+            <div className="flex flex-col gap-1">
+              <p className="font-medium text-token-secondary">
+                {t('establishmentDetail.emptyAppointmentsTitle')}
+              </p>
+              <p className="text-sm text-token-subtle">
+                {t('establishmentDetail.emptyAppointmentsSubtitle')}
+              </p>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    </div>
+  );
+}

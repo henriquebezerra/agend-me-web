@@ -144,5 +144,17 @@
   },
   "drawer": {
     "myProfile": "Meu perfil"
+  },
+  "establishmentDetail": {
+    "address": "Endereço",
+    "phone": "Telefone",
+    "services": "Serviços",
+    "addService": "Adicionar",
+    "appointments": "Agendamentos",
+    "emptyServicesTitle": "Nenhum serviço cadastrado",
+    "emptyServicesSubtitle": "Adicione o primeiro serviço para este estabelecimento.",
+    "emptyAppointmentsTitle": "Nenhum agendamento ainda",
+    "emptyAppointmentsSubtitle": "Os agendamentos deste estabelecimento aparecerão aqui.",
+    "errorLoading": "Erro ao carregar estabelecimento. Tente novamente."
   }
 }
