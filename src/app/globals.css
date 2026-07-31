@@ -44,6 +44,10 @@
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* Floating Card */
+  --shadow-float: 0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.7);
+  --border-float: rgba(0,0,0,0.08);
 }
 
 @variant dark (&:where(.dark, .dark *));
@@ -62,6 +66,10 @@
   --text-subtle: hsl(215, 16%, 47%);
   --color-primary: var(--text-primary);
   --color-primary-hover: var(--surface);
+
+  /* Floating Card — dark mode: sombra profunda, borda clara translúcida */
+  --shadow-float: 0 8px 32px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.08);
+  --border-float: rgba(255,255,255,0.12);
 }
 
 /* ============================================================
@@ -74,7 +82,12 @@
   .text-token-muted         { color: var(--text-muted); }
   .text-token-subtle        { color: var(--text-subtle); }
   .bg-token-surface-raised  { background-color: var(--surface-raised); }
-  .color-primary-details    {color: var(--color-primary);} 
+  .color-primary-details    { color: var(--color-primary); }
+
+  .card-floating {
+    border: 1px solid var(--border-float);
+    box-shadow: var(--shadow-float);
+  }
 }
 
 /* ============================================================

@@ -1,47 +1,61 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Este arquivo fornece orientações ao Claude Code (claude.ai/code) ao trabalhar com este repositório.
 
 @AGENTS.md
 
-## Commands
+## Comandos
 
 ```bash
-npm run dev          # start dev server (Turbopack)
-npm run build        # production build
-npm run lint         # ESLint check
-npm run lint:fix     # ESLint auto-fix
-npm run type-check   # TypeScript check without emitting
-npm run format       # Prettier on src/**
+npm run dev          # inicia o servidor de desenvolvimento (Turbopack)
+npm run build        # build de produção
+npm run lint         # verificação com ESLint
+npm run lint:fix     # correção automática com ESLint
+npm run type-check   # verificação de tipos TypeScript sem emitir arquivos
+npm run format       # Prettier em src/**
 ```
 
-There are no tests configured yet.
+Não há testes configurados ainda.
 
-## Architecture
+## Arquitetura
 
-**Next.js 16 App Router** with two route groups:
-- `src/app/(auth)/` — public pages (login, register); layout wraps content in a gradient card centered on screen
-- `src/app/(dashboard)/` — protected pages; layout renders `<Header>` + `<main>`
+**Next.js 16 App Router** com dois grupos de rotas:
+- `src/app/(auth)/` — páginas públicas (login, cadastro); o layout envolve o conteúdo em um card gradiente centralizado na tela
+- `src/app/(dashboard)/` — páginas protegidas; o layout renderiza `<Header>` + `<main>`
 
-**Route protection** lives in `src/proxy.ts` (NOT `middleware.ts` — Next.js 16 renamed it). It reads the auth cookie `@agend-me-web:token` and redirects unauthenticated requests to `/login`.
+**Proteção de rotas** fica em `src/proxy.ts` (NÃO `middleware.ts` — o Next.js 16 renomeou). Lê o cookie de autenticação `@agend-me-web:token` e redireciona requisições não autenticadas para `/login`.
 
-**Auth state** is managed by Zustand with `persist` in `src/store/auth.store.ts`. On `login()`, the token is also written to a browser cookie so `proxy.ts` can read it server-side. On `logout()`, the cookie is cleared. The store key and cookie name are both `STORAGE_KEYS.AUTH_TOKEN` (`@agend-me-web:token`).
+**Estado de autenticação** é gerenciado pelo Zustand com `persist` em `src/store/auth.store.ts`. No `login()`, o token também é gravado em um cookie do navegador para que o `proxy.ts` possa lê-lo no servidor. No `logout()`, o cookie é apagado. A chave do store e o nome do cookie são ambos `STORAGE_KEYS.AUTH_TOKEN` (`@agend-me-web:token`).
 
-**Service layer** (`src/services/`) returns domain types directly — there is no API envelope wrapper. The API sends data directly in `response.data`. Services map form field names to API field names (e.g. form `password` → API `senha`).
+**Camada de serviços** (`src/services/`) retorna tipos de domínio diretamente — não há envelope de resposta da API. A API envia os dados diretamente em `response.data`. Os serviços mapeiam os nomes dos campos do formulário para os nomes da API (ex: campo `password` → API `senha`).
 
-**API client** is a configured Axios instance in `src/lib/api/axios.ts`. It attaches the Bearer token via a request interceptor by reading from localStorage (parsing the Zustand persist JSON). On 401, it clears storage and redirects to `/login`.
+**Cliente HTTP** é uma instância configurada do Axios em `src/lib/api/axios.ts`. Anexa o token Bearer via interceptor de requisição lendo do localStorage (parseando o JSON persistido pelo Zustand). Em caso de 401, limpa o storage e redireciona para `/login`.
 
-**Components** split into:
-- `src/components/ui/` — primitives: `Button`, `Card`, `Input`, `Dialog`
-- `src/components/layout/` — `Header`, `Drawer`, `Sidebar`
+**Componentes** divididos em:
+- `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`
+- `src/components/layout/` — `Header`, `Drawer`, `FooterDrawer`, `HeaderMobileProfile`
+- `src/components/providers/` — `ThemeProvider` (next-themes), `I18nProvider`
 
-**Dialog** (`src/components/ui/Dialog.tsx`) renders as a bottom sheet on mobile and a centered modal on desktop (`sm:` breakpoint).
+**Dialog** (`src/components/ui/Dialog.tsx`) renderiza como bottom sheet no mobile e modal centralizado no desktop (breakpoint `sm:`).
 
-## Key conventions
+**Tema** é gerenciado pelo `next-themes` via `ThemeProvider`. O hook `src/hooks/useTheme.ts` encapsula e alterna entre `light → dark → system`. A classe `.dark` é aplicada no `<html>`; persiste no localStorage em `STORAGE_KEYS.THEME`.
 
-- Brand color: `#268596` (teal), gradient: `from-[#268596] to-[#1f6377]`
-- API base URL comes from `NEXT_PUBLIC_API_URL` env var; defaults to `http://localhost:8082`
-- `src/constants/index.ts` is the single source for `ROUTES`, `STORAGE_KEYS`, `APP_NAME`, and API config
-- `src/types/index.ts` defines `User` and `UserRole` (`'PRESTADOR' | 'ADMIN' | 'CLIENTE'`)
-- Validations use Zod schemas in `src/lib/validations/index.ts`, consumed via `@hookform/resolvers/zod`
-- Path alias `@/` maps to `src/`
+**i18n** usa `i18next` + `react-i18next` + `i18next-browser-languagedetector`. Idiomas: `pt-BR` (fallback) e `en-US`, definidos em `src/localization/languages/`. Use `useTranslation()` do react-i18next nos componentes. Não crie mecanismos alternativos de i18n.
+
+**Feature folders** — `src/features/appointments/` e `src/features/clients/` guardam tipos de domínio; estrutura preparada para expansão futura.
+
+## Convenções principais
+
+- Cor da marca: `#268596` (teal), gradiente: `from-[#268596] to-[#1f6377]`
+- URL base da API vem da variável de ambiente `NEXT_PUBLIC_API_URL`; padrão: `http://localhost:8082`
+- `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME` e configurações da API
+- `src/types/index.ts` define `User` e `UserRole` (`'PRESTADOR' | 'ADMIN' | 'CLIENTE'`)
+- Validações usam schemas Zod em `src/lib/validations/index.ts`, consumidos via `@hookform/resolvers/zod`
+- Alias de caminho `@/` aponta para `src/`
+
+**Convenção de CSS / Estilos** — valores brutos de `rgba`/`hsl` e sombras complexas pertencem a tokens CSS (`src/app/globals.css`), nunca como valores arbitrários do Tailwind inline no JSX. Padrão:
+1. Adicionar `--nome-token` em `:root` (light) e sobrescrever em `.dark`
+2. Expor via utility class em `@layer utilities`
+3. Usar a utility class no JSX
+
+Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`. Utilities existentes: `.text-token-*`, `.bg-token-surface-raised`, `.card-floating`.

@@ -11,6 +11,7 @@ import { getEstablishmentAvatarUrl } from '@/lib/utils';
 import establishmentService from '@/services/establishment.service';
 import { ROUTES } from '@/constants';
 import type { Establishment } from '@/types/establishment';
+import { HeaderMobileProfile } from '@/components/layout/HeaderMobileProfile';
 
 export default function EstablishmentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -55,75 +56,91 @@ export default function EstablishmentDetailPage() {
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl mx-auto">
-      {/* Back button */}
-      <div className="flex items-center gap-3">
-        <IconButton
-          icon={<ArrowLeft className="h-5 w-5" />}
-          type="button"
-          onClick={() => router.back()}
-          aria-label={t('layout.back')}
+      {/* Mobile Header */}
+      <div className="block md:hidden">
+        <HeaderMobileProfile
+          avatarUrl={avatar && uuidStorage ? getEstablishmentAvatarUrl(uuidStorage, avatar) : null}
+          name={nome}
+          rating={star}
+          addressLines={addressLines}
+          contactInfo={[codigoInternacional, telefone].filter(Boolean).join(' ')}
+          onBack={() => router.back()}
+          onEdit={() => router.push(ROUTES.EDIT_ESTABLISHMENT(Number(id)))}
         />
       </div>
 
-      {/* Header card */}
-      <Card className="relative">
-        <div className="absolute bottom-0 left-0">
+      {/* Desktop Header */}
+      <div className="hidden md:flex flex-col gap-6">
+        {/* Back button */}
+        <div className="flex items-center gap-3">
           <IconButton
-            icon={<Pencil className="h-4 w-4" />}
-            tooltip={t('profile.editEstablishment')}
-            tooltipSide="right"
-            className="h-12 w-12 rounded-none rounded-bl-2xl"
-            onClick={() => router.push(ROUTES.EDIT_ESTABLISHMENT(Number(id)))}
+            icon={<ArrowLeft className="h-5 w-5" />}
+            type="button"
+            onClick={() => router.back()}
+            aria-label={t('layout.back')}
           />
         </div>
-        <CardBody className="flex flex-col items-center gap-4 pt-8 pb-14 text-center">
-          {avatar && uuidStorage ? (
-            <div className="relative h-24 w-24 flex-shrink-0">
-              {!imgLoaded && (
-                <div className="absolute inset-0 rounded-full bg-token-surface-raised animate-pulse" />
-              )}
-              <img
-                src={getEstablishmentAvatarUrl(uuidStorage, avatar)}
-                alt={nome}
-                onLoad={() => setImgLoaded(true)}
-                className={`h-24 w-24 rounded-full object-cover ring-4 ring-[#268596]/20 transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
-              />
-            </div>
-          ) : (
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#268596]/10 ring-4 ring-[#268596]/20">
-              <Building2 className="h-14 w-14 text-[#268596]" strokeWidth={1.5} />
-            </div>
-          )}
 
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-bold text-token-primary">{nome}</h1>
-            <div className="flex items-center justify-center gap-1">
-              <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-              <span className="text-sm text-token-muted">{star.toFixed(1)}</span>
-            </div>
+        {/* Header card */}
+        <Card className="relative">
+          <div className="absolute bottom-0 left-0">
+            <IconButton
+              icon={<Pencil className="h-4 w-4" />}
+              tooltip={t('profile.editEstablishment')}
+              tooltipSide="right"
+              className="h-12 w-12 rounded-none rounded-bl-2xl"
+              onClick={() => router.push(ROUTES.EDIT_ESTABLISHMENT(Number(id)))}
+            />
           </div>
-
-          <div className="w-full flex flex-col gap-2 mt-1">
-            <div className="flex items-start gap-2 text-left">
-              <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5 text-[#268596]" />
-              <div className="flex flex-col text-sm text-token-muted">
-                {addressLines.map((line, i) => (
-                  <span key={i}>{line}</span>
-                ))}
+          <CardBody className="flex flex-col items-center gap-4 pt-8 pb-14 text-center">
+            {avatar && uuidStorage ? (
+              <div className="relative h-24 w-24 flex-shrink-0">
+                {!imgLoaded && (
+                  <div className="absolute inset-0 rounded-full bg-token-surface-raised animate-pulse" />
+                )}
+                <img
+                  src={getEstablishmentAvatarUrl(uuidStorage, avatar)}
+                  alt={nome}
+                  onLoad={() => setImgLoaded(true)}
+                  className={`h-24 w-24 rounded-full object-cover ring-4 ring-[var(--color-primary)]/20 transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
+                />
               </div>
-            </div>
-
-            {(codigoInternacional || telefone) && (
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 flex-shrink-0 text-[#268596]" />
-                <span className="text-sm text-token-muted">
-                  {[codigoInternacional, telefone].filter(Boolean).join(' ')}
-                </span>
+            ) : (
+              <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[var(--color-primary)]/10 ring-4 ring-[var(--color-primary)]/20">
+                <Building2 className="h-14 w-14 text-[var(--color-primary)]" strokeWidth={1.5} />
               </div>
             )}
-          </div>
-        </CardBody>
-      </Card>
+
+            <div className="flex flex-col gap-1">
+              <h1 className="text-2xl font-bold text-token-primary">{nome}</h1>
+              <div className="flex items-center justify-center gap-1">
+                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                <span className="text-sm text-token-muted">{star.toFixed(1)}</span>
+              </div>
+            </div>
+
+            <div className="w-full flex flex-col gap-2 mt-1">
+              <div className="flex items-start gap-2 text-left">
+                <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5 text-[var(--color-primary)]" />
+                <div className="flex flex-col text-sm text-token-muted">
+                  {addressLines.map((line, i) => (
+                    <span key={i}>{line}</span>
+                  ))}
+                </div>
+              </div>
+
+              {(codigoInternacional || telefone) && (
+                <div className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 flex-shrink-0 text-[var(--color-primary)]" />
+                  <span className="text-sm text-token-muted">
+                    {[codigoInternacional, telefone].filter(Boolean).join(' ')}
+                  </span>
+                </div>
+              )}
+            </div>
+          </CardBody>
+        </Card>
+      </div>
 
       {/* Services section */}
       <div className="flex flex-col gap-3">
@@ -143,7 +160,7 @@ export default function EstablishmentDetailPage() {
 
         <Card>
           <CardBody className="flex flex-col items-center gap-4 py-16 text-center">
-            <Scissors className="h-12 w-12 text-[#268596]" strokeWidth={1.5} />
+            <Scissors className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />
             <div className="flex flex-col gap-1">
               <p className="font-medium text-token-secondary">
                 {t('establishmentDetail.emptyServicesTitle')}
@@ -164,7 +181,7 @@ export default function EstablishmentDetailPage() {
 
         <Card>
           <CardBody className="flex flex-col items-center gap-4 py-16 text-center">
-            <CalendarCheck2 className="h-12 w-12 text-[#268596]" strokeWidth={1.5} />
+            <CalendarCheck2 className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />
             <div className="flex flex-col gap-1">
               <p className="font-medium text-token-secondary">
                 {t('establishmentDetail.emptyAppointmentsTitle')}
