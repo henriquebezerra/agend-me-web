@@ -3,14 +3,14 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardBody } from '@/components/ui/Card';
-import type { DiaFuncionamento, TurnoFuncionamento } from '@/types/horario';
+import type { BusinessDay, Shift } from '@/types/businessHours';
 
 interface BusinessHoursCardProps {
-  day: DiaFuncionamento;
+  day: BusinessDay;
   onToggle: () => void;
   onAddShift: () => void;
   onRemoveShift: (shiftIndex: number) => void;
-  onUpdateShift: (shiftIndex: number, field: keyof TurnoFuncionamento, value: string) => void;
+  onUpdateShift: (shiftIndex: number, field: keyof Shift, value: string) => void;
 }
 
 export function BusinessHoursCard({

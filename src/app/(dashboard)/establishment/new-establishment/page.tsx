@@ -16,7 +16,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import establishmentService from '@/services/establishment.service';
 import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentForm } from '@/types/establishment';
-import type { DiaFuncionamento } from '@/types/horario';
+import type { BusinessDay, Shift } from '@/types/businessHours';
 import { ESTADOS_BR } from '@/constants';
 import { IconButton } from '@/components/ui/IconButton';
 import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS_HOURS } from '@/lib/utils';
@@ -45,7 +45,7 @@ export default function NewEstablishmentPage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarErrorOpen, setAvatarErrorOpen] = useState(false);
   const [codeDisabled, setCodeDisabled] = useState(false);
-  const [horarios, setHorarios] = useState<DiaFuncionamento[]>(DEFAULT_BUSINESS_HOURS);
+  const [horarios, setHorarios] = useState<BusinessDay[]>(DEFAULT_BUSINESS_HOURS);
 
   const schema = useMemo(() => createEstablishmentSchema(t), [t]);
   const {
@@ -158,7 +158,7 @@ export default function NewEstablishmentPage() {
   const updateTurno = (
     diaIndex: number,
     turnoIndex: number,
-    field: 'startTime' | 'endTime',
+    field: keyof Shift,
     value: string,
   ) => {
     setHorarios((prev) =>
@@ -414,7 +414,7 @@ export default function NewEstablishmentPage() {
                 onToggle={() => toggleDia(diaIndex)}
                 onAddShift={() => addTurno(diaIndex)}
                 onRemoveShift={(shiftIndex) => removeTurno(diaIndex, shiftIndex)}
-                onUpdateShift={(shiftIndex, field, value) => updateTurno(diaIndex, shiftIndex, field, value)}
+                onUpdateShift={(shiftIndex, field, value) => updateTurno(diaIndex, shiftIndex, field as keyof Shift, value)}
               />
             ))}
 
