@@ -32,11 +32,16 @@ Não há testes configurados ainda.
 **Cliente HTTP** é uma instância configurada do Axios em `src/lib/api/axios.ts`. Anexa o token Bearer via interceptor de requisição lendo do localStorage (parseando o JSON persistido pelo Zustand). Em caso de 401, limpa o storage e redireciona para `/login`.
 
 **Componentes** divididos em:
-- `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`
-- `src/components/layout/` — `Header`, `Drawer`, `FooterDrawer`, `HeaderMobileProfile`
+- `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`, `FloatingActionButton`
+- `src/components/layout/` — `Header`, `Drawer`, `FooterDrawer`, `HeaderMobileProfile`, `BottomTabBar`
 - `src/components/providers/` — `ThemeProvider` (next-themes), `I18nProvider`
 
 **Dialog** (`src/components/ui/Dialog.tsx`) renderiza como bottom sheet no mobile e modal centralizado no desktop (breakpoint `sm:`).
+
+**Navegação mobile** — visível apenas no mobile (`sm:hidden`), renderizada no `DashboardLayout`:
+- `BottomTabBar` — barra fixa no rodapé (`bottom-0`), 3 abas: Home (esquerda), Appointment (centro elevado com círculo flutuante), Profile (direita). O botão Home do `Header` é `hidden sm:flex` — no mobile ele vive aqui.
+- `FloatingActionButton` — FAB de 52px fixo em `bottom-20 right-4` (acima do BottomTabBar). Ícone `+` anima para `X` ao abrir; expande ações em stagger com backdrop blur. Ações atuais: Cadastrar Estabelecimento, Cadastrar Serviço. Novos atalhos rápidos devem ser adicionados aqui.
+- O `<main>` usa `pb-28 sm:pb-6` para o conteúdo não ficar atrás da barra no mobile.
 
 **Tema** é gerenciado pelo `next-themes` via `ThemeProvider`. O hook `src/hooks/useTheme.ts` encapsula e alterna entre `light → dark → system`. A classe `.dark` é aplicada no `<html>`; persiste no localStorage em `STORAGE_KEYS.THEME`.
 
