@@ -17,16 +17,25 @@ function useTabs() {
 }
 
 interface TabsProps {
-  defaultTab: string;
+  defaultTab?: string;
+  activeTab?: string;
+  onTabChange?: (key: string) => void;
   children: React.ReactNode;
   className?: string;
 }
 
-export function Tabs({ defaultTab, children, className }: TabsProps) {
-  const [activeTab, setActiveTab] = useState(defaultTab);
+export function Tabs({ defaultTab = '', activeTab: controlledTab, onTabChange, children, className }: TabsProps) {
+  const [internalTab, setInternalTab] = useState(defaultTab);
+  const isControlled = controlledTab !== undefined;
+  const activeTab = isControlled ? controlledTab : internalTab;
+
+  const onChange = (key: string) => {
+    if (!isControlled) setInternalTab(key);
+    onTabChange?.(key);
+  };
 
   return (
-    <TabsContext.Provider value={{ activeTab, onChange: setActiveTab }}>
+    <TabsContext.Provider value={{ activeTab, onChange }}>
       <div className={cn('flex flex-col gap-6', className)}>{children}</div>
     </TabsContext.Provider>
   );
@@ -51,9 +60,10 @@ export function TabList({ children, className }: TabListProps) {
 interface TabProps {
   id: string;
   children: React.ReactNode;
+  disabled?: boolean;
 }
 
-export function Tab({ id, children }: TabProps) {
+export function Tab({ id, children, disabled = false }: TabProps) {
   const { activeTab, onChange } = useTabs();
   const isActive = activeTab === id;
 
@@ -62,12 +72,14 @@ export function Tab({ id, children }: TabProps) {
       type="button"
       role="tab"
       aria-selected={isActive}
-      onClick={() => onChange(id)}
+      disabled={disabled}
+      onClick={() => !disabled && onChange(id)}
       className={cn(
         'px-4 py-2.5 text-sm font-medium transition-colors duration-150 border-b-2 -mb-px',
         isActive
           ? 'border-[#268596] text-[#268596]'
           : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
+        disabled && 'opacity-40 cursor-not-allowed hover:text-slate-500 dark:hover:text-slate-400',
       )}
     >
       {children}

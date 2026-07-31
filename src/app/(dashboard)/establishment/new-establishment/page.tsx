@@ -27,7 +27,16 @@ export default function NewEstablishmentPage() {
   const searchParams = useSearchParams();
   const editId = searchParams.get('id') ? Number(searchParams.get('id')) : null;
   const isEdit = editId !== null;
+  const activeTab = searchParams.get('tab') ?? 'dados';
   const { t } = useTranslation();
+
+  const navigateToTab = (tab: string, id?: number) => {
+    const targetId = id ?? editId;
+    const params = new URLSearchParams(searchParams.toString());
+    if (targetId !== null) params.set('id', String(targetId));
+    params.set('tab', tab);
+    router.replace(`?${params.toString()}`);
+  };
 
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(isEdit);
@@ -35,8 +44,6 @@ export default function NewEstablishmentPage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarErrorOpen, setAvatarErrorOpen] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pendingData, setPendingData] = useState<EstablishmentFormData | null>(null);
   const [codeDisabled, setCodeDisabled] = useState(false);
   const [horarios, setHorarios] = useState<DiaFuncionamento[]>(DEFAULT_BUSINESS_HOURS);
 
@@ -90,18 +97,12 @@ export default function NewEstablishmentPage() {
       .finally(() => setIsFetching(false));
   }, [isEdit, editId, setValue, t]);
 
-  const onSubmit = (data: EstablishmentFormData) => {
-    setPendingData(data);
-    setConfirmOpen(true);
-  };
-
-  const handleConfirm = async () => {
-    if (!pendingData) return;
+  const onSubmit = async (data: EstablishmentFormData) => {
     setIsLoading(true);
     setApiError(null);
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { avatar: _, complemento, numero, ...rest } = pendingData;
+    const { avatar: _, complemento, numero, ...rest } = data;
     const payload: EstablishmentForm = {
       id: null,
       star: 0,
@@ -140,12 +141,11 @@ export default function NewEstablishmentPage() {
       }
 
       toast.success(t(isEdit ? 'establishment.successToastEdit' : 'establishment.successToast'));
-      router.back();
+      if (!isEdit) navigateToTab('horarios', targetId);
     } catch (error) {
       setApiError(error instanceof Error ? error.message : t('establishment.errorDefault'));
     } finally {
       setIsLoading(false);
-      setConfirmOpen(false);
     }
   };
 
@@ -206,10 +206,10 @@ export default function NewEstablishmentPage() {
           </h1>
         </div>
 
-        <Tabs defaultTab="dados">
+        <Tabs activeTab={activeTab} onTabChange={navigateToTab}>
           <TabList>
             <Tab id="dados">{t('establishment.tabData')}</Tab>
-            <Tab id="horarios">{t('establishment.tabHours')}</Tab>
+            <Tab id="horarios" disabled={editId === null}>{t('establishment.tabHours')}</Tab>
           </TabList>
 
           {/* Aba: Dados */}
@@ -436,20 +436,6 @@ export default function NewEstablishmentPage() {
           </TabPanel>
         </Tabs>
       </div>
-
-      <Dialog
-        open={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        title={t(isEdit ? 'establishment.confirmTitleEdit' : 'establishment.confirmTitle')}
-        description={t(
-          isEdit ? 'establishment.confirmDescEdit' : 'establishment.confirmDesc',
-          { nome: pendingData?.nome },
-        )}
-        confirmLabel={t(isEdit ? 'establishment.confirmButtonEdit' : 'establishment.confirmButton')}
-        cancelLabel={t('establishment.cancelButton')}
-        onConfirm={handleConfirm}
-        isLoading={isLoading}
-      />
 
       <Dialog
         open={avatarErrorOpen}

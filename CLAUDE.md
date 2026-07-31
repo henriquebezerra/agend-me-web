@@ -32,11 +32,15 @@ Não há testes configurados ainda.
 **Cliente HTTP** é uma instância configurada do Axios em `src/lib/api/axios.ts`. Anexa o token Bearer via interceptor de requisição lendo do localStorage (parseando o JSON persistido pelo Zustand). Em caso de 401, limpa o storage e redireciona para `/login`.
 
 **Componentes** divididos em:
-- `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`, `FloatingActionButton`
+- `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`, `FloatingActionButton`, `Tabs`, `BusinessHoursCard`
 - `src/components/layout/` — `Header`, `Drawer`, `FooterDrawer`, `HeaderMobileProfile`, `BottomTabBar`
 - `src/components/providers/` — `ThemeProvider` (next-themes), `I18nProvider`
 
 **Dialog** (`src/components/ui/Dialog.tsx`) renderiza como bottom sheet no mobile e modal centralizado no desktop (breakpoint `sm:`).
+
+**Tabs** (`src/components/ui/Tabs.tsx`) — compound component: `<Tabs>`, `<TabList>`, `<Tab>`, `<TabPanel>`. Suporta modo não-controlado (`defaultTab`) e modo controlado (`activeTab` + `onTabChange`). `<Tab>` aceita prop `disabled`. Em formulários multi-etapa, usar sempre em modo controlado com a URL como fonte de verdade (ver padrão abaixo).
+
+**BusinessHoursCard** (`src/components/ui/BusinessHoursCard.tsx`) — card de horários de funcionamento por dia da semana. Props: `day: DiaFuncionamento`, `onToggle`, `onAddShift`, `onRemoveShift`, `onUpdateShift`. Limite de 3 turnos por dia (botão "Adicionar turno" some ao atingir o limite).
 
 **Navegação mobile** — visível apenas no mobile (`sm:hidden`), renderizada no `DashboardLayout`:
 - `BottomTabBar` — barra fixa no rodapé (`bottom-0`), 3 abas: Home (esquerda), Appointment (centro elevado com círculo flutuante), Profile (direita). O botão Home do `Header` é `hidden sm:flex` — no mobile ele vive aqui.
@@ -48,6 +52,10 @@ Não há testes configurados ainda.
 **i18n** usa `i18next` + `react-i18next` + `i18next-browser-languagedetector`. Idiomas: `pt-BR` (fallback) e `en-US`, definidos em `src/localization/languages/`. Use `useTranslation()` do react-i18next nos componentes. Não crie mecanismos alternativos de i18n.
 
 **Feature folders** — `src/features/appointments/` e `src/features/clients/` guardam tipos de domínio; estrutura preparada para expansão futura.
+
+**Tipos de horário de funcionamento** vivem em `src/types/horario.ts`: `HorarioFuncionamento` (shape da API), `TurnoFuncionamento` (`{ startTime, endTime }`), `DiaFuncionamento` (`{ dayOfWeek, active, shifts }`). Mock padrão dos 7 dias exportado como `DEFAULT_BUSINESS_HOURS` em `src/lib/utils/index.ts`.
+
+**Padrão de URL como fonte de verdade em formulários multi-etapa:** a aba ativa e o ID do recurso vivem na URL (`?id=<id>&tab=<tab>`), nunca em `useState`. Após criar um recurso, usar `router.replace` com o novo ID para gravar na URL atomicamente — isso previne duplicação no F5 e habilita a aba seguinte. Em create mode, o submit navega para a próxima aba; em edit mode, o submit exibe o toast e permanece na aba atual.
 
 ## Convenções principais
 
@@ -63,4 +71,6 @@ Não há testes configurados ainda.
 2. Expor via utility class em `@layer utilities`
 3. Usar a utility class no JSX
 
-Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`. Utilities existentes: `.text-token-*`, `.bg-token-surface-raised`, `.card-floating`.
+Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`, `--color-brand`, `--color-brand-hover`. Utilities existentes: `.text-token-*`, `.bg-token-surface-raised`, `.card-floating`, `.btn-brand`.
+
+**`.btn-brand`** é a utility do botão primário da marca (teal). O `<Button variant="primary">` já a usa internamente — nunca passar `bg-[#268596] hover:bg-[#1f6377]` inline. Os tokens `--color-brand` e `--color-brand-hover` **não são sobrescritos no `.dark`** (o botão permanece teal em ambos os modos).
