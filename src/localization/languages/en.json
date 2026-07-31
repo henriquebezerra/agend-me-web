@@ -93,7 +93,11 @@
     "logoutDialogCancel": "Cancel",
     "closeMenu": "Close menu",
     "back": "Back",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "bottomTabBarLabel": "Main navigation",
+    "tabHome": "Home",
+    "tabAppointment": "Appointment",
+    "tabProfile": "Profile"
   },
   "profile": {
     "myEstablishments": "My Establishments",

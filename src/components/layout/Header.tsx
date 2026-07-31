@@ -54,16 +54,17 @@ export function Header({ className }: HeaderProps) {
             onClick={() => setDrawerOpen(true)}
           />
 
-          <div className="h-5 w-px bg-white/20" />
-
-          {/* Home */}
-          <IconButton
-            icon={<Home className="h-5 w-5" />}
-            tooltip={t('layout.navDashboard')}
-            tooltipSide="right"
-            className="rounded-lg bg-transparent hover:bg-white/10 text-white/80 hover:text-white"
-            onClick={() => router.push(ROUTES.DASHBOARD)}
-          />
+          {/* Home — oculto no mobile (movido para BottomTabBar) */}
+          <div className="hidden sm:flex items-center gap-1">
+            <div className="h-5 w-px bg-white/20" />
+            <IconButton
+              icon={<Home className="h-5 w-5" />}
+              tooltip={t('layout.navDashboard')}
+              tooltipSide="right"
+              className="rounded-lg bg-transparent hover:bg-white/10 text-white/80 hover:text-white"
+              onClick={() => router.push(ROUTES.DASHBOARD)}
+            />
+          </div>
         </div>
 
         {/* Logout */}
