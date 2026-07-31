@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Building2, ImagePlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardBody } from '@/components/ui/Card';
+import { BusinessHoursCard } from '@/components/ui/BusinessHoursCard';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { InputFile } from '@/components/ui/InputFile';
@@ -15,9 +16,11 @@ import { Dialog } from '@/components/ui/Dialog';
 import establishmentService from '@/services/establishment.service';
 import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentForm } from '@/types/establishment';
+import type { DiaFuncionamento } from '@/types/horario';
 import { ESTADOS_BR } from '@/constants';
 import { IconButton } from '@/components/ui/IconButton';
-import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl } from '@/lib/utils';
+import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS_HOURS } from '@/lib/utils';
+import { Tabs, TabList, Tab, TabPanel } from '@/components/ui/Tabs';
 
 export default function NewEstablishmentPage() {
   const router = useRouter();
@@ -35,6 +38,7 @@ export default function NewEstablishmentPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingData, setPendingData] = useState<EstablishmentFormData | null>(null);
   const [codeDisabled, setCodeDisabled] = useState(false);
+  const [horarios, setHorarios] = useState<DiaFuncionamento[]>(DEFAULT_BUSINESS_HOURS);
 
   const schema = useMemo(() => createEstablishmentSchema(t), [t]);
   const {
@@ -145,6 +149,47 @@ export default function NewEstablishmentPage() {
     }
   };
 
+  const toggleDia = (index: number) => {
+    setHorarios((prev) =>
+      prev.map((dia, i) => (i === index ? { ...dia, active: !dia.active } : dia)),
+    );
+  };
+
+  const updateTurno = (
+    diaIndex: number,
+    turnoIndex: number,
+    field: 'startTime' | 'endTime',
+    value: string,
+  ) => {
+    setHorarios((prev) =>
+      prev.map((dia, i) => {
+        if (i !== diaIndex) return dia;
+        const shifts = dia.shifts.map((turno, j) =>
+          j === turnoIndex ? { ...turno, [field]: value } : turno,
+        );
+        return { ...dia, shifts };
+      }),
+    );
+  };
+
+  const addTurno = (diaIndex: number) => {
+    setHorarios((prev) =>
+      prev.map((dia, i) => {
+        if (i !== diaIndex) return dia;
+        return { ...dia, shifts: [...dia.shifts, { startTime: '08:00', endTime: '18:00' }] };
+      }),
+    );
+  };
+
+  const removeTurno = (diaIndex: number, turnoIndex: number) => {
+    setHorarios((prev) =>
+      prev.map((dia, i) => {
+        if (i !== diaIndex) return dia;
+        return { ...dia, shifts: dia.shifts.filter((_, j) => j !== turnoIndex) };
+      }),
+    );
+  };
+
   return (
     <>
       <div className="flex flex-col gap-6 max-w-2xl mx-auto">
@@ -161,190 +206,235 @@ export default function NewEstablishmentPage() {
           </h1>
         </div>
 
-        <Card>
-          <CardBody className="flex flex-col gap-6 p-6 sm:p-8">
-            {/* Avatar picker */}
-            <InputFile
-              preview={avatarPreview}
-              onChange={(file) => {
-                setAvatarFile(file);
-                setAvatarPreview(URL.createObjectURL(file));
-              }}
-              label={t('establishment.avatarLabel')}
-              disabled={isLoading || isFetching}
-              placeholder={
-                <div className="flex flex-col items-center gap-1 text-slate-400">
-                  <Building2 className="h-8 w-8" strokeWidth={1.5} />
-                  <ImagePlus className="h-4 w-4" />
+        <Tabs defaultTab="dados">
+          <TabList>
+            <Tab id="dados">{t('establishment.tabData')}</Tab>
+            <Tab id="horarios">{t('establishment.tabHours')}</Tab>
+          </TabList>
+
+          {/* Aba: Dados */}
+          <TabPanel id="dados">
+          <Card>
+            <CardBody className="flex flex-col gap-6 p-6 sm:p-8">
+              {/* Avatar picker */}
+              <InputFile
+                preview={avatarPreview}
+                onChange={(file) => {
+                  setAvatarFile(file);
+                  setAvatarPreview(URL.createObjectURL(file));
+                }}
+                label={t('establishment.avatarLabel')}
+                disabled={isLoading || isFetching}
+                placeholder={
+                  <div className="flex flex-col items-center gap-1 text-slate-400">
+                    <Building2 className="h-8 w-8" strokeWidth={1.5} />
+                    <ImagePlus className="h-4 w-4" />
+                  </div>
+                }
+              />
+
+              {/* API error */}
+              {apiError && (
+                <div className="rounded-xl border border-red-200 bg-red-50/90 p-3 text-sm text-red-700 shadow-sm dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300">
+                  <div className="font-medium">{t('establishment.errorHeader')}</div>
+                  <div className="mt-1">{apiError}</div>
                 </div>
-              }
-            />
+              )}
 
-            {/* API error */}
-            {apiError && (
-              <div className="rounded-xl border border-red-200 bg-red-50/90 p-3 text-sm text-red-700 shadow-sm dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300">
-                <div className="font-medium">{t('establishment.errorHeader')}</div>
-                <div className="mt-1">{apiError}</div>
-              </div>
-            )}
-
-            {/* Form */}
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-              {/* Nome */}
-              <Input
-                label={t('establishment.nameLabel')}
-                type="text"
-                placeholder={t('establishment.namePlaceholder')}
-                id="est-nome"
-                autoComplete="organization"
-                {...register('nome')}
-                error={errors.nome?.message}
-                disabled={isLoading || isFetching}
-              />
-
-              {/* Telefone */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-slate-700 color-primary-details dark:text-slate-200">
-                  {t('establishment.phoneLabel')}
-                </label>
-                <div className={`flex h-10 rounded-lg border overflow-hidden transition-colors duration-150 focus-within:ring-2 focus-within:ring-[#268596] focus-within:border-transparent ${
-                  errors.codigoInternacional || errors.telefone
-                    ? 'border-red-400 dark:border-red-500'
-                    : 'border-slate-300 dark:border-slate-600'
-                }`}>
-                  <input
-                    {...register('codigoInternacional')}
-                    value={codigoInternacional}
-                    onChange={(e) => {
-                      let val = e.target.value;
-                      val = '+' + val.replace(/[^0-9]/g, '');
-                      setValue('codigoInternacional', val.slice(0, 4), { shouldValidate: true });
-                    }}
-                    disabled={codeDisabled || isLoading || isFetching}
-                    maxLength={4}
-                    className="w-14 border-0 bg-white dark:bg-slate-800 px-2 text-sm text-slate-900 dark:text-slate-100 text-center focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                  />
-                  <div className="w-px bg-slate-300 dark:bg-slate-600 my-1.5" />
-                  <input
-                    {...register('telefone')}
-                    value={telefone}
-                    onChange={(e) => setValue('telefone', applyPhoneMask(e.target.value), { shouldValidate: true })}
-                    disabled={isLoading || isFetching}
-                    maxLength={15}
-                    placeholder={t('establishment.phonePlaceholder')}
-                    className="flex-1 border-0 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                  />
-                </div>
-                {(errors.codigoInternacional || errors.telefone) && (
-                  <p className="text-xs text-red-500 dark:text-red-400">
-                    {errors.codigoInternacional?.message ?? errors.telefone?.message}
-                  </p>
-                )}
-              </div>
-
-              {/* Endereço */}
-              <h3 className="text-sm font-semibold text-token-secondary pt-2 border-t border-slate-200 dark:border-slate-700">
-                {t('establishment.addressSection')}
-              </h3>
-
-              <Input
-                label={t('establishment.streetLabel')}
-                type="text"
-                placeholder={t('establishment.streetPlaceholder')}
-                id="est-logradouro"
-                {...register('logradouro')}
-                error={errors.logradouro?.message}
-                disabled={isLoading || isFetching}
-              />
-
-              <div className="grid grid-cols-2 gap-4">
+              {/* Form */}
+              <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+                {/* Nome */}
                 <Input
-                  label={t('establishment.neighborhoodLabel')}
+                  label={t('establishment.nameLabel')}
                   type="text"
-                  placeholder={t('establishment.neighborhoodPlaceholder')}
-                  id="est-bairro"
-                  {...register('bairro')}
-                  error={errors.bairro?.message}
-                  disabled={isLoading || isFetching}
-                />
-                <Input
-                  label={t('establishment.numberLabel')}
-                  type="number"
-                  placeholder={t('establishment.numberPlaceholder')}
-                  id="est-numero"
-                  min="1"
-                  {...register('numero')}
-                  error={errors.numero?.message}
-                  disabled={isLoading || isFetching}
-                />
-              </div>
-
-              <Input
-                label={t('establishment.complementLabel')}
-                type="text"
-                placeholder={t('establishment.complementPlaceholder')}
-                id="est-complemento"
-                {...register('complemento')}
-                error={errors.complemento?.message}
-                disabled={isLoading || isFetching}
-              />
-
-              <div className="grid grid-cols-2 gap-4">
-                <Input
-                  label={t('establishment.cityLabel')}
-                  type="text"
-                  placeholder={t('establishment.cityPlaceholder')}
-                  id="est-cidade"
-                  {...register('cidade')}
-                  error={errors.cidade?.message}
+                  placeholder={t('establishment.namePlaceholder')}
+                  id="est-nome"
+                  autoComplete="organization"
+                  {...register('nome')}
+                  error={errors.nome?.message}
                   disabled={isLoading || isFetching}
                 />
 
+                {/* Telefone */}
                 <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="est-estado"
-                    className="text-sm font-medium text-slate-700 color-primary-details dark:text-slate-200"
-                  >
-                    {t('establishment.stateLabel')}
+                  <label className="text-sm font-medium text-slate-700 color-primary-details dark:text-slate-200">
+                    {t('establishment.phoneLabel')}
                   </label>
-                  <select
-                    id="est-estado"
-                    {...register('estado')}
-                    disabled={isLoading || isFetching}
-                    className={`flex h-10 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 ${
-                      errors.estado
-                        ? 'border-red-400 focus:ring-red-400 dark:border-red-500'
-                        : 'border-slate-300 dark:border-slate-600'
-                    }`}
-                  >
-                    <option value="">{t('establishment.statePlaceholder')}</option>
-                    {ESTADOS_BR.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.value} — {s.label}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.estado && (
+                  <div className={`flex h-10 rounded-lg border overflow-hidden transition-colors duration-150 focus-within:ring-2 focus-within:ring-[#268596] focus-within:border-transparent ${
+                    errors.codigoInternacional || errors.telefone
+                      ? 'border-red-400 dark:border-red-500'
+                      : 'border-slate-300 dark:border-slate-600'
+                  }`}>
+                    <input
+                      {...register('codigoInternacional')}
+                      value={codigoInternacional}
+                      onChange={(e) => {
+                        let val = e.target.value;
+                        val = '+' + val.replace(/[^0-9]/g, '');
+                        setValue('codigoInternacional', val.slice(0, 4), { shouldValidate: true });
+                      }}
+                      disabled={codeDisabled || isLoading || isFetching}
+                      maxLength={4}
+                      className="w-14 border-0 bg-white dark:bg-slate-800 px-2 text-sm text-slate-900 dark:text-slate-100 text-center focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                    <div className="w-px bg-slate-300 dark:bg-slate-600 my-1.5" />
+                    <input
+                      {...register('telefone')}
+                      value={telefone}
+                      onChange={(e) => setValue('telefone', applyPhoneMask(e.target.value), { shouldValidate: true })}
+                      disabled={isLoading || isFetching}
+                      maxLength={15}
+                      placeholder={t('establishment.phonePlaceholder')}
+                      className="flex-1 border-0 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:bg-slate-50 dark:disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                  </div>
+                  {(errors.codigoInternacional || errors.telefone) && (
                     <p className="text-xs text-red-500 dark:text-red-400">
-                      {errors.estado.message}
+                      {errors.codigoInternacional?.message ?? errors.telefone?.message}
                     </p>
                   )}
                 </div>
-              </div>
 
+                {/* Endereço */}
+                <h3 className="text-sm font-semibold text-token-secondary pt-2 border-t border-slate-200 dark:border-slate-700">
+                  {t('establishment.addressSection')}
+                </h3>
+
+                <Input
+                  label={t('establishment.streetLabel')}
+                  type="text"
+                  placeholder={t('establishment.streetPlaceholder')}
+                  id="est-logradouro"
+                  {...register('logradouro')}
+                  error={errors.logradouro?.message}
+                  disabled={isLoading || isFetching}
+                />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <Input
+                    label={t('establishment.neighborhoodLabel')}
+                    type="text"
+                    placeholder={t('establishment.neighborhoodPlaceholder')}
+                    id="est-bairro"
+                    {...register('bairro')}
+                    error={errors.bairro?.message}
+                    disabled={isLoading || isFetching}
+                  />
+                  <Input
+                    label={t('establishment.numberLabel')}
+                    type="number"
+                    placeholder={t('establishment.numberPlaceholder')}
+                    id="est-numero"
+                    min="1"
+                    {...register('numero')}
+                    error={errors.numero?.message}
+                    disabled={isLoading || isFetching}
+                  />
+                </div>
+
+                <Input
+                  label={t('establishment.complementLabel')}
+                  type="text"
+                  placeholder={t('establishment.complementPlaceholder')}
+                  id="est-complemento"
+                  {...register('complemento')}
+                  error={errors.complemento?.message}
+                  disabled={isLoading || isFetching}
+                />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <Input
+                    label={t('establishment.cityLabel')}
+                    type="text"
+                    placeholder={t('establishment.cityPlaceholder')}
+                    id="est-cidade"
+                    {...register('cidade')}
+                    error={errors.cidade?.message}
+                    disabled={isLoading || isFetching}
+                  />
+
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="est-estado"
+                      className="text-sm font-medium text-slate-700 color-primary-details dark:text-slate-200"
+                    >
+                      {t('establishment.stateLabel')}
+                    </label>
+                    <select
+                      id="est-estado"
+                      {...register('estado')}
+                      disabled={isLoading || isFetching}
+                      className={`flex h-10 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 ${
+                        errors.estado
+                          ? 'border-red-400 focus:ring-red-400 dark:border-red-500'
+                          : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                    >
+                      <option value="">{t('establishment.statePlaceholder')}</option>
+                      {ESTADOS_BR.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.value} — {s.label}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.estado && (
+                      <p className="text-xs text-red-500 dark:text-red-400">
+                        {errors.estado.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full mt-2 bg-[#268596] hover:bg-[#1f6377] text-white border-0"
+                  disabled={isLoading || isFetching}
+                >
+                  {isLoading
+                    ? t(isEdit ? 'establishment.loadingEdit' : 'establishment.loading')
+                    : t(isEdit ? 'establishment.submitButtonEdit' : 'establishment.submitButton')}
+                </Button>
+              </form>
+            </CardBody>
+          </Card>
+          </TabPanel>
+
+          {/* Aba: Horários de funcionamento */}
+          <TabPanel id="horarios">
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {t('establishment.hoursSubtitle')}
+            </p>
+
+            {horarios.map((dia, diaIndex) => (
+              <BusinessHoursCard
+                key={dia.dayOfWeek}
+                day={dia}
+                onToggle={() => toggleDia(diaIndex)}
+                onAddShift={() => addTurno(diaIndex)}
+                onRemoveShift={(shiftIndex) => removeTurno(diaIndex, shiftIndex)}
+                onUpdateShift={(shiftIndex, field, value) => updateTurno(diaIndex, shiftIndex, field, value)}
+              />
+            ))}
+
+            {/* Botão salvar (desabilitado até ter endpoint) */}
+            <div className="flex flex-col gap-2">
               <Button
-                type="submit"
+                type="button"
                 size="lg"
-                className="w-full mt-2 bg-[#268596] hover:bg-[#1f6377] text-white border-0"
-                disabled={isLoading || isFetching}
+                className="w-full bg-[#268596] hover:bg-[#1f6377] text-white border-0 opacity-50 cursor-not-allowed"
+                disabled
               >
-                {isLoading
-                  ? t(isEdit ? 'establishment.loadingEdit' : 'establishment.loading')
-                  : t(isEdit ? 'establishment.submitButtonEdit' : 'establishment.submitButton')}
+                {t('establishment.saveHours')}
               </Button>
-            </form>
-          </CardBody>
-        </Card>
+              <p className="text-center text-xs text-slate-400 dark:text-slate-500">
+                {t('establishment.hoursSoon')}
+              </p>
+            </div>
+          </div>
+          </TabPanel>
+        </Tabs>
       </div>
 
       <Dialog

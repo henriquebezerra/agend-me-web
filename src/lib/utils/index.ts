@@ -86,6 +86,16 @@ export const DIAL_CODES: Record<string, string> = {
   CN: '+86', IN: '+91', AU: '+61',
 };
 
+export const DEFAULT_BUSINESS_HOURS = [
+  { dayOfWeek: 1, active: true,  shifts: [{ startTime: '08:00', endTime: '18:00' }] },
+  { dayOfWeek: 2, active: true,  shifts: [{ startTime: '08:00', endTime: '18:00' }] },
+  { dayOfWeek: 3, active: true,  shifts: [{ startTime: '08:00', endTime: '18:00' }] },
+  { dayOfWeek: 4, active: true,  shifts: [{ startTime: '08:00', endTime: '18:00' }] },
+  { dayOfWeek: 5, active: true,  shifts: [{ startTime: '08:00', endTime: '18:00' }] },
+  { dayOfWeek: 6, active: true,  shifts: [{ startTime: '08:00', endTime: '12:00' }] },
+  { dayOfWeek: 0, active: false, shifts: [{ startTime: '08:00', endTime: '12:00' }] },
+];
+
 export function applyPhoneMask(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11);
   if (!digits.length) return '';
