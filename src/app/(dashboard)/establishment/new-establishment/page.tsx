@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/Input';
 import { InputFile } from '@/components/ui/InputFile';
 import { Dialog } from '@/components/ui/Dialog';
 import establishmentService from '@/services/establishment.service';
+import businessHoursService from '@/services/businessHours.service';
 import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentForm } from '@/types/establishment';
 import type { BusinessDay, Shift } from '@/types/businessHours';
@@ -39,6 +40,7 @@ export default function NewEstablishmentPage() {
   };
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isSavingHorarios, setIsSavingHorarios] = useState(false);
   const [isFetching, setIsFetching] = useState(isEdit);
   const [apiError, setApiError] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -78,8 +80,11 @@ export default function NewEstablishmentPage() {
 
   useEffect(() => {
     if (!isEdit || editId === null) return;
-    establishmentService.getById(editId)
-      .then((est) => {
+    Promise.all([
+      establishmentService.getById(editId),
+      businessHoursService.getByEstabelecimento(editId),
+    ])
+      .then(([est, horariosSalvos]) => {
         setValue('nome', est.nome);
         setValue('codigoInternacional', est.codigoInternacional ?? '+');
         setValue('telefone', applyPhoneMask(est.telefone ?? ''));
@@ -91,6 +96,13 @@ export default function NewEstablishmentPage() {
         setValue('complemento', est.endereco.complemento ?? '');
         if (est.avatar && est.uuidStorage) {
           setAvatarPreview(getEstablishmentAvatarUrl(est.uuidStorage, est.avatar));
+        }
+        if (horariosSalvos.length > 0) {
+          setHorarios(horariosSalvos.map(({ diaSemana, ativo, turnos }) => ({
+            diaSemana,
+            ativo,
+            turnos,
+          })));
         }
       })
       .catch(() => setApiError(t('establishment.errorDefault')))
@@ -179,6 +191,27 @@ export default function NewEstablishmentPage() {
         return { ...dia, turnos: [...dia.turnos, { horaInicio: '08:00', horaFim: '18:00' }] };
       }),
     );
+  };
+
+  const handleSaveHorarios = async () => {
+    if (editId === null) return;
+    setIsSavingHorarios(true);
+    try {
+      const payload = horarios.map((dia) => ({
+        id: 0,
+        idEstabelecimento: editId,
+        diaSemana: dia.diaSemana,
+        ativo: dia.ativo,
+        turnos: dia.turnos,
+      }));
+      await businessHoursService.save(editId, payload);
+      toast.success(t('establishment.successToastHours'));
+      router.back();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('establishment.errorDefault'));
+    } finally {
+      setIsSavingHorarios(false);
+    }
   };
 
   const removeTurno = (diaIndex: number, turnoIndex: number) => {
@@ -418,20 +451,15 @@ export default function NewEstablishmentPage() {
               />
             ))}
 
-            {/* Botão salvar (desabilitado até ter endpoint) */}
-            <div className="flex flex-col gap-2">
-              <Button
-                type="button"
-                size="lg"
-                className="w-full opacity-50 cursor-not-allowed"
-                disabled
-              >
-                {t('establishment.saveHours')}
-              </Button>
-              <p className="text-center text-xs text-slate-400 dark:text-slate-500">
-                {t('establishment.hoursSoon')}
-              </p>
-            </div>
+            <Button
+              type="button"
+              size="lg"
+              className="w-full"
+              disabled={isSavingHorarios}
+              onClick={handleSaveHorarios}
+            >
+              {t(isSavingHorarios ? 'establishment.loadingHours' : 'establishment.saveHours')}
+            </Button>
           </div>
           </TabPanel>
         </Tabs>

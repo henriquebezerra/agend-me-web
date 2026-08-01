@@ -91,7 +91,8 @@
     "shiftEnd": "Fechamento",
     "closedDay": "Fechado",
     "saveHours": "Salvar horários",
-    "hoursSoon": "A integração com a API será disponibilizada em breve."
+    "loadingHours": "Salvando horários...",
+    "successToastHours": "Horários salvos com sucesso!"
   },
   "dashboard": {
     "title": "Dashboard",
