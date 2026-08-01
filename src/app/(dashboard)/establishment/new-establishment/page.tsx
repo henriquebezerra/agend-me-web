@@ -151,7 +151,7 @@ export default function NewEstablishmentPage() {
 
   const toggleDia = (index: number) => {
     setHorarios((prev) =>
-      prev.map((dia, i) => (i === index ? { ...dia, active: !dia.active } : dia)),
+      prev.map((dia, i) => (i === index ? { ...dia, ativo: !dia.ativo } : dia)),
     );
   };
 
@@ -164,10 +164,10 @@ export default function NewEstablishmentPage() {
     setHorarios((prev) =>
       prev.map((dia, i) => {
         if (i !== diaIndex) return dia;
-        const shifts = dia.shifts.map((turno, j) =>
+        const turnos = dia.turnos.map((turno, j) =>
           j === turnoIndex ? { ...turno, [field]: value } : turno,
         );
-        return { ...dia, shifts };
+        return { ...dia, turnos };
       }),
     );
   };
@@ -176,7 +176,7 @@ export default function NewEstablishmentPage() {
     setHorarios((prev) =>
       prev.map((dia, i) => {
         if (i !== diaIndex) return dia;
-        return { ...dia, shifts: [...dia.shifts, { startTime: '08:00', endTime: '18:00' }] };
+        return { ...dia, turnos: [...dia.turnos, { horaInicio: '08:00', horaFim: '18:00' }] };
       }),
     );
   };
@@ -185,7 +185,7 @@ export default function NewEstablishmentPage() {
     setHorarios((prev) =>
       prev.map((dia, i) => {
         if (i !== diaIndex) return dia;
-        return { ...dia, shifts: dia.shifts.filter((_, j) => j !== turnoIndex) };
+        return { ...dia, turnos: dia.turnos.filter((_, j) => j !== turnoIndex) };
       }),
     );
   };
@@ -409,12 +409,12 @@ export default function NewEstablishmentPage() {
 
             {horarios.map((dia, diaIndex) => (
               <BusinessHoursCard
-                key={dia.dayOfWeek}
+                key={dia.diaSemana}
                 day={dia}
                 onToggle={() => toggleDia(diaIndex)}
-                onAddShift={() => addTurno(diaIndex)}
-                onRemoveShift={(shiftIndex) => removeTurno(diaIndex, shiftIndex)}
-                onUpdateShift={(shiftIndex, field, value) => updateTurno(diaIndex, shiftIndex, field as keyof Shift, value)}
+                onAddTurno={() => addTurno(diaIndex)}
+                onRemoveTurno={(turnoIndex) => removeTurno(diaIndex, turnoIndex)}
+                onUpdateTurno={(turnoIndex, field, value) => updateTurno(diaIndex, turnoIndex, field as keyof Shift, value)}
               />
             ))}
 
