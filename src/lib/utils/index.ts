@@ -87,13 +87,13 @@ export const DIAL_CODES: Record<string, string> = {
 };
 
 export const DEFAULT_BUSINESS_HOURS = [
+  { diaSemana: 0, ativo: false, turnos: [{ horaInicio: '08:00', horaFim: '12:00' }] },
   { diaSemana: 1, ativo: true,  turnos: [{ horaInicio: '08:00', horaFim: '18:00' }] },
   { diaSemana: 2, ativo: true,  turnos: [{ horaInicio: '08:00', horaFim: '18:00' }] },
   { diaSemana: 3, ativo: true,  turnos: [{ horaInicio: '08:00', horaFim: '18:00' }] },
   { diaSemana: 4, ativo: true,  turnos: [{ horaInicio: '08:00', horaFim: '18:00' }] },
   { diaSemana: 5, ativo: true,  turnos: [{ horaInicio: '08:00', horaFim: '18:00' }] },
-  { diaSemana: 6, ativo: true,  turnos: [{ horaInicio: '08:00', horaFim: '12:00' }] },
-  { diaSemana: 0, ativo: false, turnos: [{ horaInicio: '08:00', horaFim: '12:00' }] },
+  { diaSemana: 6, ativo: true,  turnos: [{ horaInicio: '08:00', horaFim: '12:00' }] }
 ];
 
 export function applyPhoneMask(value: string): string {
