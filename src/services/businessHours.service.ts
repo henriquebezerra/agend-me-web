@@ -16,6 +16,14 @@ const businessHoursService = {
     );
     return response.data;
   },
+
+  update: async (idEstabelecimento: number, horarios: BusinessHours[]): Promise<BusinessHours[]> => {
+    const response = await api.put<BusinessHours[]>(
+      `/horario-funcionamento/estabelecimento/${idEstabelecimento}`,
+      horarios,
+    );
+    return response.data;
+  },
 };
 
 export default businessHoursService;

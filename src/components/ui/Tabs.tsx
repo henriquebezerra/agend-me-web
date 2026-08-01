@@ -75,7 +75,7 @@ export function Tab({ id, children, disabled = false }: TabProps) {
       disabled={disabled}
       onClick={() => !disabled && onChange(id)}
       className={cn(
-        'px-4 py-2.5 text-sm font-medium transition-colors duration-150 border-b-2 -mb-px',
+        'px-4 py-2.5 text-sm font-medium transition-colors duration-150 border-b-2 -mb-px cursor-pointer',
         isActive
           ? 'border-[#268596] text-[#268596]'
           : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',

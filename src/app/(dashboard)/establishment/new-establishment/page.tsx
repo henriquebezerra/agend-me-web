@@ -48,6 +48,7 @@ export default function NewEstablishmentPage() {
   const [avatarErrorOpen, setAvatarErrorOpen] = useState(false);
   const [codeDisabled, setCodeDisabled] = useState(false);
   const [horarios, setHorarios] = useState<BusinessDay[]>(DEFAULT_BUSINESS_HOURS);
+  const [horariosExistentes, setHorariosExistentes] = useState(false);
 
   const schema = useMemo(() => createEstablishmentSchema(t), [t]);
   const {
@@ -98,11 +99,13 @@ export default function NewEstablishmentPage() {
           setAvatarPreview(getEstablishmentAvatarUrl(est.uuidStorage, est.avatar));
         }
         if (horariosSalvos.length > 0) {
-          setHorarios(horariosSalvos.map(({ diaSemana, ativo, turnos }) => ({
+          setHorarios(horariosSalvos.map(({id, diaSemana, ativo, turnos }) => ({
+            id,
             diaSemana,
             ativo,
             turnos,
           })));
+          setHorariosExistentes(true);
         }
       })
       .catch(() => setApiError(t('establishment.errorDefault')))
@@ -198,13 +201,17 @@ export default function NewEstablishmentPage() {
     setIsSavingHorarios(true);
     try {
       const payload = horarios.map((dia) => ({
-        id: 0,
+        id: dia.id,
         idEstabelecimento: editId,
         diaSemana: dia.diaSemana,
         ativo: dia.ativo,
         turnos: dia.turnos,
       }));
-      await businessHoursService.save(editId, payload);
+      if (horariosExistentes) {
+        await businessHoursService.update(editId, payload);
+      } else {
+        await businessHoursService.save(editId, payload);
+      }
       toast.success(t('establishment.successToastHours'));
       router.back();
     } catch (error) {

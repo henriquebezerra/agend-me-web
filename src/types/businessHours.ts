@@ -3,15 +3,12 @@ export interface Shift {
   horaFim: string;
 }
 
-export interface BusinessHours {
-  id: number;
+export interface BusinessHours extends BusinessDay {
   idEstabelecimento: number;
-  diaSemana: number;
-  ativo: boolean;
-  turnos: Shift[];
 }
 
 export interface BusinessDay {
+  id: number | null;
   diaSemana: number;
   ativo: boolean;
   turnos: Shift[];
