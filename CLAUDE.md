@@ -40,7 +40,7 @@ Não há testes configurados ainda.
 
 **Tabs** (`src/components/ui/Tabs.tsx`) — compound component: `<Tabs>`, `<TabList>`, `<Tab>`, `<TabPanel>`. Suporta modo não-controlado (`defaultTab`) e modo controlado (`activeTab` + `onTabChange`). `<Tab>` aceita prop `disabled`. Em formulários multi-etapa, usar sempre em modo controlado com a URL como fonte de verdade (ver padrão abaixo).
 
-**BusinessHoursCard** (`src/components/ui/BusinessHoursCard.tsx`) — card de horários de funcionamento por dia da semana. Props: `day: DiaFuncionamento`, `onToggle`, `onAddShift`, `onRemoveShift`, `onUpdateShift`. Limite de 3 turnos por dia (botão "Adicionar turno" some ao atingir o limite).
+**BusinessHoursCard** (`src/components/ui/BusinessHoursCard.tsx`) — card de horários de funcionamento por dia da semana. Props: `day: BusinessDay`, `onToggle`, `onAddTurno`, `onRemoveTurno`, `onUpdateTurno`. Limite de 3 turnos por dia (botão "Adicionar turno" some ao atingir o limite).
 
 **Navegação mobile** — visível apenas no mobile (`sm:hidden`), renderizada no `DashboardLayout`:
 - `BottomTabBar` — barra fixa no rodapé (`bottom-0`), 3 abas: Home (esquerda), Appointment (centro elevado com círculo flutuante), Profile (direita). O botão Home do `Header` é `hidden sm:flex` — no mobile ele vive aqui.
@@ -53,9 +53,11 @@ Não há testes configurados ainda.
 
 **Feature folders** — `src/features/appointments/` e `src/features/clients/` guardam tipos de domínio; estrutura preparada para expansão futura.
 
-**Tipos de horário de funcionamento** vivem em `src/types/businessHours.ts`: `Shift` (`startTime`, `endTime`), `BusinessHours` (shape da API — `id`, `establishmentId`, `dayOfWeek`, `active`), `BusinessDay` (estado local da tela — `dayOfWeek`, `active`, `shifts: Shift[]`). Mock padrão dos 7 dias exportado como `DEFAULT_BUSINESS_HOURS` em `src/lib/utils/index.ts`.
+**Tipos de horário de funcionamento** vivem em `src/types/businessHours.ts`: `Shift` (`horaInicio`, `horaFim`), `BusinessHours` (shape da API — `id: number | null`, `idEstabelecimento`, `diaSemana`, `ativo`, `turnos: Shift[]`), `BusinessDay` (estado local da tela — `id: number | null`, `diaSemana`, `ativo`, `turnos: Shift[]`). `id: null` representa registros ainda não persistidos. Mock padrão dos 7 dias exportado como `DEFAULT_BUSINESS_HOURS` em `src/lib/utils/index.ts` (todos com `id: null`).
 
-**Padrão de URL como fonte de verdade em formulários multi-etapa:** a aba ativa e o ID do recurso vivem na URL (`?id=<id>&tab=<tab>`), nunca em `useState`. Após criar um recurso, usar `router.replace` com o novo ID para gravar na URL atomicamente — isso previne duplicação no F5 e habilita a aba seguinte. Em create mode, o submit navega para a próxima aba; em edit mode, o submit exibe o toast e permanece na aba atual.
+**Service de horários** em `src/services/businessHours.service.ts`: `getByEstabelecimento(id)` — GET `/horario-funcionamento/estabelecimento/{id}`; `save(id, horarios)` — POST (criação); `update(id, horarios)` — PUT (edição). A página controla qual chamar via flag `horariosExistentes` (true quando o GET retornou registros). Ao salvar, exibe toast de sucesso e volta para a tela anterior com `router.back()`.
+
+**Padrão de URL como fonte de verdade em formulários multi-etapa:** a aba ativa e o ID do recurso vivem na URL (`?id=<id>&tab=<tab>`), nunca em `useState`. Após criar um recurso, usar `router.replace` com o novo ID para gravar na URL atomicamente — isso previne duplicação no F5 e habilita a aba seguinte. Em create mode, o submit navega para a próxima aba; em edit mode, o submit exibe o toast e volta para a tela anterior com `router.back()` (aba de horários).
 
 ## Convenções principais
 
