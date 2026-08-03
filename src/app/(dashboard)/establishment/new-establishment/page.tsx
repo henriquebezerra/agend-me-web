@@ -213,7 +213,8 @@ export default function NewEstablishmentPage() {
         await businessHoursService.save(editId, payload);
       }
       toast.success(t('establishment.successToastHours'));
-      router.back();
+      if(!isEdit) 
+        router.back();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('establishment.errorDefault'));
     } finally {
