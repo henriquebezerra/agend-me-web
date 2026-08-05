@@ -17,7 +17,7 @@ import establishmentService from '@/services/establishment.service';
 import businessHoursService from '@/services/businessHours.service';
 import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentForm } from '@/types/establishment';
-import type { BusinessDay, Shift } from '@/types/businessHours';
+import type { BusinessDay, BusinessHours, Shift } from '@/types/businessHours';
 import { ESTADOS_BR } from '@/constants';
 import { IconButton } from '@/components/ui/IconButton';
 import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS_HOURS } from '@/lib/utils';
@@ -99,8 +99,7 @@ export default function NewEstablishmentPage() {
           setAvatarPreview(getEstablishmentAvatarUrl(est.uuidStorage, est.avatar));
         }
         if (horariosSalvos.length > 0) {
-          setHorarios(horariosSalvos.map(({id, diaSemana, ativo, turnos }) => ({
-            id,
+          setHorarios(horariosSalvos.map(({ diaSemana, ativo, turnos }) => ({
             diaSemana,
             ativo,
             turnos,
@@ -166,7 +165,23 @@ export default function NewEstablishmentPage() {
 
   const toggleDia = (index: number) => {
     setHorarios((prev) =>
-      prev.map((dia, i) => (i === index ? { ...dia, ativo: !dia.ativo } : dia)),
+      prev.map((dia, i) => {
+        if (i !== index) return dia;
+        const abrindo = !dia.ativo;
+        if (!abrindo) {
+          return { ...dia, ativo: false };
+        }
+        // Ao abrir: preenche defaults só nos turnos que vieram nulos da API (dia estava fechado)
+        return {
+          ...dia,
+          ativo: true,
+          turnos: dia.turnos.map((t, j) => ({
+            ...t,
+            horaInicio: t.horaInicio ?? (j === 0 ? '08:00' : '13:00'),
+            horaFim: t.horaFim ?? (j === 0 ? '12:00' : '18:00'),
+          })),
+        };
+      }),
     );
   };
 
@@ -191,7 +206,7 @@ export default function NewEstablishmentPage() {
     setHorarios((prev) =>
       prev.map((dia, i) => {
         if (i !== diaIndex) return dia;
-        return { ...dia, turnos: [...dia.turnos, { horaInicio: '08:00', horaFim: '18:00' }] };
+        return { ...dia, turnos: [...dia.turnos, { id: null, horaInicio: '08:00', horaFim: '18:00' }] };
       }),
     );
   };
@@ -200,20 +215,29 @@ export default function NewEstablishmentPage() {
     if (editId === null) return;
     setIsSavingHorarios(true);
     try {
-      const payload = horarios.map((dia) => ({
-        id: dia.id,
+      const payload: BusinessHours[] = horarios.map((dia) => ({
         idEstabelecimento: editId,
         diaSemana: dia.diaSemana,
         ativo: dia.ativo,
-        turnos: dia.turnos,
+        turnos: dia.ativo
+          ? dia.turnos
+          : dia.turnos.map((t) => ({ id: t.id, horaInicio: null, horaFim: null })),
       }));
       if (horariosExistentes) {
-        await businessHoursService.update(editId, payload);
+        const updatedHorarios = await businessHoursService.update(editId, payload);
+        setHorarios((prev) =>
+          prev.map((dia) => {
+            const updated = updatedHorarios.find((h) => h.diaSemana === dia.diaSemana);
+            if (!updated) return dia;
+            return { ...dia, turnos: updated.turnos };
+          }),
+        );
       } else {
         await businessHoursService.save(editId, payload);
       }
+
       toast.success(t('establishment.successToastHours'));
-      if(!isEdit) 
+      if(!isEdit)
         router.back();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('establishment.errorDefault'));

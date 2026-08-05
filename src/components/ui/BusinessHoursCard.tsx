@@ -62,7 +62,7 @@ export function BusinessHoursCard({
                   )}
                   <input
                     type="time"
-                    value={turno.horaInicio}
+                    value={turno.horaInicio ?? ''}
                     onChange={(e) => onUpdateTurno(turnoIndex, 'horaInicio', e.target.value)}
                     className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                   />
@@ -78,7 +78,7 @@ export function BusinessHoursCard({
                   )}
                   <input
                     type="time"
-                    value={turno.horaFim}
+                    value={turno.horaFim ?? ''}
                     onChange={(e) => onUpdateTurno(turnoIndex, 'horaFim', e.target.value)}
                     className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                   />
