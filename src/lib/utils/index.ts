@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { API_BASE_URL } from '@/constants';
+import type { BusinessDay, ShiftError } from '@/types/businessHours';
 
 /**
  * Merges Tailwind CSS classes safely, resolving conflicts.
@@ -95,6 +96,51 @@ export const DEFAULT_BUSINESS_HOURS = [
   { diaSemana: 5, ativo: true,  turnos: [{ id: null, horaInicio: '08:00', horaFim: '18:00' }] },
   { diaSemana: 6, ativo: true,  turnos: [{ id: null, horaInicio: '08:00', horaFim: '12:00' }] },
 ];
+
+function isValidTime(value: string | null | undefined): boolean {
+  if (!value || !/^\d{2}:\d{2}(:\d{2})?$/.test(value)) return false;
+  const [hh, mm] = value.split(':').map(Number);
+  return hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59;
+}
+
+export function validateBusinessHours(days: BusinessDay[]): ShiftError[][] {
+  return days.map((dia) => {
+    if (!dia.ativo) return dia.turnos.map(() => ({}));
+
+    const errors: ShiftError[] = dia.turnos.map(() => ({}));
+
+    dia.turnos.forEach((turno, i) => {
+      if (!turno.horaInicio) {
+        errors[i].horaInicio = 'establishment.errorShiftStartRequired';
+      } else if (!isValidTime(turno.horaInicio)) {
+        errors[i].horaInicio = 'establishment.errorShiftInvalidTime';
+      }
+
+      if (!turno.horaFim) {
+        errors[i].horaFim = 'establishment.errorShiftEndRequired';
+      } else if (!isValidTime(turno.horaFim)) {
+        errors[i].horaFim = 'establishment.errorShiftInvalidTime';
+      }
+
+      if (!errors[i].horaInicio && !errors[i].horaFim && turno.horaFim! <= turno.horaInicio!) {
+        errors[i].horaFim = 'establishment.errorShiftEndBeforeStart';
+      }
+    });
+
+    dia.turnos.forEach((turnoJ, j) => {
+      if (errors[j].horaInicio || errors[j].horaFim) return;
+      for (let i = 0; i < j; i++) {
+        if (errors[i].horaInicio || errors[i].horaFim) continue;
+        if (turnoJ.horaInicio! < dia.turnos[i].horaFim!) {
+          errors[j].overlap = `establishment.errorShiftOverlap:${i + 1}`;
+          break;
+        }
+      }
+    });
+
+    return errors;
+  });
+}
 
 export function applyPhoneMask(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11);

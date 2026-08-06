@@ -92,7 +92,12 @@
     "closedDay": "Closed",
     "saveHours": "Save hours",
     "loadingHours": "Saving hours...",
-    "successToastHours": "Hours saved successfully!"
+    "successToastHours": "Hours saved successfully!",
+    "errorShiftStartRequired": "Start time required",
+    "errorShiftEndRequired": "End time required",
+    "errorShiftInvalidTime": "Invalid time",
+    "errorShiftEndBeforeStart": "End time must be after start time",
+    "errorShiftOverlap": "Shift {{n}} overlaps with this one"
   },
   "dashboard": {
     "title": "Dashboard",

@@ -17,10 +17,10 @@ import establishmentService from '@/services/establishment.service';
 import businessHoursService from '@/services/businessHours.service';
 import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentForm } from '@/types/establishment';
-import type { BusinessDay, BusinessHours, Shift } from '@/types/businessHours';
+import type { BusinessDay, BusinessHours, Shift, ShiftError } from '@/types/businessHours';
 import { ESTADOS_BR } from '@/constants';
 import { IconButton } from '@/components/ui/IconButton';
-import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS_HOURS } from '@/lib/utils';
+import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS_HOURS, validateBusinessHours } from '@/lib/utils';
 import { Tabs, TabList, Tab, TabPanel } from '@/components/ui/Tabs';
 
 export default function NewEstablishmentPage() {
@@ -49,6 +49,7 @@ export default function NewEstablishmentPage() {
   const [codeDisabled, setCodeDisabled] = useState(false);
   const [horarios, setHorarios] = useState<BusinessDay[]>(DEFAULT_BUSINESS_HOURS);
   const [horariosExistentes, setHorariosExistentes] = useState(false);
+  const [horariosErrors, setHorariosErrors] = useState<ShiftError[][]>([]);
 
   const schema = useMemo(() => createEstablishmentSchema(t), [t]);
   const {
@@ -110,6 +111,11 @@ export default function NewEstablishmentPage() {
       .catch(() => setApiError(t('establishment.errorDefault')))
       .finally(() => setIsFetching(false));
   }, [isEdit, editId, setValue, t]);
+
+  useEffect(() => {
+    if (horariosErrors.length === 0) return;
+    setHorariosErrors(validateBusinessHours(horarios));
+  }, [horarios]);
 
   const onSubmit = async (data: EstablishmentFormData) => {
     setIsLoading(true);
@@ -213,6 +219,11 @@ export default function NewEstablishmentPage() {
 
   const handleSaveHorarios = async () => {
     if (editId === null) return;
+
+    const errors = validateBusinessHours(horarios);
+    setHorariosErrors(errors);
+    if (errors.some((day) => day.some((e) => e.horaInicio || e.horaFim || e.overlap))) return;
+
     setIsSavingHorarios(true);
     try {
       const payload: BusinessHours[] = horarios.map((dia) => ({
@@ -236,6 +247,7 @@ export default function NewEstablishmentPage() {
         await businessHoursService.save(editId, payload);
       }
 
+      setHorariosErrors([]);
       toast.success(t('establishment.successToastHours'));
       if(!isEdit)
         router.back();
@@ -480,6 +492,7 @@ export default function NewEstablishmentPage() {
                 onAddTurno={() => addTurno(diaIndex)}
                 onRemoveTurno={(turnoIndex) => removeTurno(diaIndex, turnoIndex)}
                 onUpdateTurno={(turnoIndex, field, value) => updateTurno(diaIndex, turnoIndex, field as keyof Shift, value)}
+                shiftErrors={horariosErrors[diaIndex]}
               />
             ))}
 

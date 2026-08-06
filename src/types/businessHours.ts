@@ -1,3 +1,9 @@
+export type ShiftError = {
+  horaInicio?: string;
+  horaFim?: string;
+  overlap?: string;
+};
+
 export interface Shift {
   id: number | null;
   horaInicio: string | null;

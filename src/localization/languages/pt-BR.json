@@ -92,7 +92,12 @@
     "closedDay": "Fechado",
     "saveHours": "Salvar horários",
     "loadingHours": "Salvando horários...",
-    "successToastHours": "Horários salvos com sucesso!"
+    "successToastHours": "Horários salvos com sucesso!",
+    "errorShiftStartRequired": "Hora de início obrigatória",
+    "errorShiftEndRequired": "Hora de fim obrigatória",
+    "errorShiftInvalidTime": "Hora inválida",
+    "errorShiftEndBeforeStart": "Hora de fim deve ser maior que a de início",
+    "errorShiftOverlap": "Turno {{n}} se sobrepõe com este"
   },
   "dashboard": {
     "title": "Dashboard",

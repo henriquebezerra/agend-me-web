@@ -3,7 +3,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardBody } from '@/components/ui/Card';
-import type { BusinessDay, Shift } from '@/types/businessHours';
+import type { BusinessDay, Shift, ShiftError } from '@/types/businessHours';
 
 interface BusinessHoursCardProps {
   day: BusinessDay;
@@ -11,6 +11,7 @@ interface BusinessHoursCardProps {
   onAddTurno: () => void;
   onRemoveTurno: (turnoIndex: number) => void;
   onUpdateTurno: (turnoIndex: number, field: keyof Shift, value: string) => void;
+  shiftErrors?: ShiftError[];
 }
 
 export function BusinessHoursCard({
@@ -19,6 +20,7 @@ export function BusinessHoursCard({
   onAddTurno,
   onRemoveTurno,
   onUpdateTurno,
+  shiftErrors,
 }: BusinessHoursCardProps) {
   const { t } = useTranslation();
   const dayName = t(`establishment.day${day.diaSemana}`);
@@ -52,50 +54,74 @@ export function BusinessHoursCard({
 
         {day.ativo ? (
           <div className="flex flex-col gap-2">
-            {day.turnos.map((turno, turnoIndex) => (
-              <div key={turnoIndex} className="flex items-end gap-2">
-                <div className="flex flex-col gap-1 flex-1">
-                  {turnoIndex === 0 && (
-                    <label className="text-xs text-slate-500 dark:text-slate-400">
-                      {t('establishment.shiftStart')}
-                    </label>
-                  )}
-                  <input
-                    type="time"
-                    value={turno.horaInicio ?? ''}
-                    onChange={(e) => onUpdateTurno(turnoIndex, 'horaInicio', e.target.value)}
-                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-                  />
+            {day.turnos.map((turno, turnoIndex) => {
+              const err = shiftErrors?.[turnoIndex];
+              const inputBase = 'h-9 w-full rounded-lg border bg-white px-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:border-transparent dark:bg-slate-800 dark:text-slate-100';
+              const inputOk = 'border-slate-300 dark:border-slate-600 focus:ring-[#268596]';
+              const inputErr = 'border-red-400 dark:border-red-500 focus:ring-red-400';
+
+              return (
+                <div key={turnoIndex} className="flex flex-col gap-1">
+                  <div className="flex items-end gap-2">
+                    <div className="flex flex-col gap-1 flex-1">
+                      {turnoIndex === 0 && (
+                        <label className="text-xs text-slate-500 dark:text-slate-400">
+                          {t('establishment.shiftStart')}
+                        </label>
+                      )}
+                      <input
+                        type="time"
+                        value={turno.horaInicio ?? ''}
+                        onChange={(e) => onUpdateTurno(turnoIndex, 'horaInicio', e.target.value)}
+                        className={`${inputBase} ${err?.horaInicio ? inputErr : inputOk}`}
+                      />
+                      {err?.horaInicio && (
+                        <p className="text-xs text-red-500 dark:text-red-400">{t(err.horaInicio)}</p>
+                      )}
+                    </div>
+
+                    <span className="pb-1.5 text-slate-400 text-sm">→</span>
+
+                    <div className="flex flex-col gap-1 flex-1">
+                      {turnoIndex === 0 && (
+                        <label className="text-xs text-slate-500 dark:text-slate-400">
+                          {t('establishment.shiftEnd')}
+                        </label>
+                      )}
+                      <input
+                        type="time"
+                        value={turno.horaFim ?? ''}
+                        onChange={(e) => onUpdateTurno(turnoIndex, 'horaFim', e.target.value)}
+                        className={`${inputBase} ${err?.horaFim ? inputErr : inputOk}`}
+                      />
+                      {err?.horaFim && (
+                        <p className="text-xs text-red-500 dark:text-red-400">{t(err.horaFim)}</p>
+                      )}
+                    </div>
+
+                    {day.turnos.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveTurno(turnoIndex)}
+                        aria-label={t('establishment.removeShift')}
+                        className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  {err?.overlap && (() => {
+                    const [key, n] = err.overlap.split(':');
+                    return (
+                      <p className="text-xs text-red-500 dark:text-red-400">
+                        {t(key, { n })}
+                      </p>
+                    );
+                  })()}
                 </div>
-
-                <span className="pb-1.5 text-slate-400 text-sm">→</span>
-
-                <div className="flex flex-col gap-1 flex-1">
-                  {turnoIndex === 0 && (
-                    <label className="text-xs text-slate-500 dark:text-slate-400">
-                      {t('establishment.shiftEnd')}
-                    </label>
-                  )}
-                  <input
-                    type="time"
-                    value={turno.horaFim ?? ''}
-                    onChange={(e) => onUpdateTurno(turnoIndex, 'horaFim', e.target.value)}
-                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                </div>
-
-                {day.turnos.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => onRemoveTurno(turnoIndex)}
-                    aria-label={t('establishment.removeShift')}
-                    className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
 
             {day.turnos.length < 3 && (
               <button
