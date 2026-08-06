@@ -7,6 +7,12 @@ export interface CreateUsuarioPayload {
   password: string;
 }
 
+export interface UpdateUsuarioPayload {
+  nome: string;
+  email: string;
+}
+
+
 const usuarioService = {
   create: async (payload: CreateUsuarioPayload): Promise<User> => {
     const {password, ...rest} = payload;
@@ -14,6 +20,11 @@ const usuarioService = {
       ...rest,
       senha: payload.password,
     });
+    return response.data;
+  },
+
+  update: async (payload: UpdateUsuarioPayload): Promise<User> => {
+    const response = await api.put<User>('/usuario', payload);
     return response.data;
   },
 };
