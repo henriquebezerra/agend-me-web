@@ -258,6 +258,22 @@ export default function NewEstablishmentPage() {
     }
   };
 
+  const replicarSegunda = () => {
+    const segunda = horarios.find((d) => d.diaSemana === 1);
+    if (!segunda || !segunda.ativo) return;
+    setHorarios((prev) =>
+      prev.map((dia) => {
+        if (dia.diaSemana === 1 || !dia.ativo) return dia;
+        const turnosReplicados = segunda.turnos.map((t, i) => ({
+          id: dia.turnos[i]?.id ?? null,
+          horaInicio: t.horaInicio,
+          horaFim: t.horaFim,
+        }));
+        return { ...dia, turnos: turnosReplicados };
+      }),
+    );
+  };
+
   const removeTurno = (diaIndex: number, turnoIndex: number) => {
     setHorarios((prev) =>
       prev.map((dia, i) => {
@@ -493,6 +509,7 @@ export default function NewEstablishmentPage() {
                 onRemoveTurno={(turnoIndex) => removeTurno(diaIndex, turnoIndex)}
                 onUpdateTurno={(turnoIndex, field, value) => updateTurno(diaIndex, turnoIndex, field as keyof Shift, value)}
                 shiftErrors={horariosErrors[diaIndex]}
+                onReplicate={dia.diaSemana === 1 ? replicarSegunda : undefined}
               />
             ))}
 

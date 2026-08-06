@@ -84,6 +84,7 @@
     "day5": "Friday",
     "day6": "Saturday",
     "hoursSubtitle": "Set the days and shifts your establishment will be open.",
+    "replicate": "Replicate",
     "dayClosed": "Closed",
     "addShift": "Add shift",
     "removeShift": "Remove shift",
