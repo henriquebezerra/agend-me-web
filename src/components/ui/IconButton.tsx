@@ -20,7 +20,8 @@ export function IconButton({ icon, tooltip, tooltipSide = 'left', className, con
       <button
         className={cn(
           'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg',
-          'btn-brand transition-colors',
+          'transition-colors',
+          props.disabled ? 'btn-brand-disabled' : 'btn-brand',
           className,
         )}
         onClick={onClick}

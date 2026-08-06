@@ -101,6 +101,14 @@
       background-color: var(--color-brand-hover);
     }
   }
+
+  .btn-brand-disabled {
+    background-color: hsl(215, 16%, 47%);
+    color: white;
+    border: none;
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 }
 
 /* ============================================================
