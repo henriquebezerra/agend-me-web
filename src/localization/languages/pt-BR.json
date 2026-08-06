@@ -133,6 +133,7 @@
     "deleteEstablishment": "Excluir estabelecimento",
     "editEstablishment": "Editar estabelecimento",
     "editProfile": "Editar perfil",
+    "cancelEditProfile": "Cancelar edição",
     "saveProfile": "Salvar perfil",
     "savingProfile": "Salvando...",
     "errorSavingProfile": "Erro ao salvar perfil. Tente novamente.",

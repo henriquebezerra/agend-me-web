@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Calendar, Camera, Pencil, Plus, Save, UserCircle2 } from 'lucide-react';
+import { Calendar, Camera, Pencil, Plus, Save, UserCircle2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store/auth.store';
 import { ROUTES } from '@/constants';
@@ -43,6 +43,12 @@ export default function ProfilePage() {
       .catch((err: Error) => setError(err.message ?? t('profile.errorLoading')))
       .finally(() => setIsLoading(false));
   }, [t]);
+
+  const handleCancelEdit = () => {
+    setIsEditMode(false);
+    setAvatarFile(null);
+    setAvatarPreview(null);
+  };
 
   const handleEnterEdit = () => {
     setEditNome(user?.nome ?? '');
@@ -85,15 +91,14 @@ export default function ProfilePage() {
   return (
     <div className="flex flex-col gap-6 max-w-2xl mx-auto">
       <Card className="relative">
-        {/* Botão editar — canto inferior esquerdo */}
+        {/* Botão editar/cancelar — canto inferior esquerdo */}
         <div className="absolute bottom-0 left-0">
           <IconButton
-            icon={<Pencil className="h-4 w-4" />}
-            tooltip={t('profile.editProfile')}
+            icon={isEditMode ? <X className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
+            tooltip={t(isEditMode ? 'profile.cancelEditProfile' : 'profile.editProfile')}
             tooltipSide="right"
             className="h-12 w-12 rounded-none rounded-bl-2xl"
-            disabled={isEditMode}
-            onClick={handleEnterEdit}
+            onClick={isEditMode ? handleCancelEdit : handleEnterEdit}
           />
         </div>
 

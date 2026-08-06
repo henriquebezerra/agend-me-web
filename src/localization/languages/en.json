@@ -133,6 +133,7 @@
     "deleteEstablishment": "Delete establishment",
     "editEstablishment": "Edit establishment",
     "editProfile": "Edit profile",
+    "cancelEditProfile": "Cancel editing",
     "saveProfile": "Save profile",
     "savingProfile": "Saving...",
     "errorSavingProfile": "Error saving profile. Please try again.",
