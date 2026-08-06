@@ -75,13 +75,12 @@ export default function ProfilePage() {
               size="sm"
               leftIcon={<Plus className="h-4 w-4" />}
               className="cursor-pointer"
+              tooltip={t('profile.addEstablishmentTooltip')}
+              tooltipSide='top'
               onClick={() => router.push(ROUTES.NEW_ESTABLISHMENT)}
             >
               {t('profile.addEstablishment')}
             </Button>
-            <span className="pointer-events-none absolute bottom-full mb-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover/add:opacity-100">
-              {t('profile.addEstablishmentTooltip')}
-            </span>
           </div>
         </div>
         {isLoading && (

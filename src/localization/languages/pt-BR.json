@@ -85,6 +85,7 @@
     "day6": "Sábado",
     "hoursSubtitle": "Configure os dias e turnos em que seu estabelecimento estará aberto.",
     "replicate": "Replicar",
+    "replicateTooltip": "Replicar para os demais dias",
     "dayClosed": "Fechado",
     "addShift": "Adicionar turno",
     "removeShift": "Remover turno",

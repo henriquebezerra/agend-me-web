@@ -3,7 +3,6 @@
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardBody } from '@/components/ui/Card';
-import { IconButton } from '@/components/ui/IconButton';
 import type { BusinessDay, Shift, ShiftError } from '@/types/businessHours';
 import { Button } from './Button';
 
@@ -32,17 +31,21 @@ export function BusinessHoursCard({
   return (
     <Card className="relative">
       {onReplicate && (
+        <div className="absolute bottom-0 right-0">
           <Button
             leftIcon={<Copy className="h-4 w-4" />}
             variant="primary"
-            className="h-12 w-25 rounded-none rounded-br-2xl disabled:opacity-40 absolute bottom-0 right-0"
+            className="h-10 w-25 rounded-none rounded-br-2xl disabled:opacity-40"
             onClick={onReplicate}
             disabled={!day.ativo}
+            tooltip={t('establishment.replicateTooltip')}
+            tooltipSide="top"
           >
             {t('establishment.replicate')}
           </Button>
+        </div>
       )}
-      <CardBody className="p-4 sm:p-5">
+      <CardBody className={onReplicate ? 'p-4 sm:p-5 pb-14 sm:pb-13' : 'p-4 sm:p-5'}>
         <div className="flex items-center justify-between mb-3">
           <span className="text-sm font-semibold text-token-primary">{dayName}</span>
 

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
+type TooltipSide = 'top' | 'bottom' | 'left' | 'right';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -14,6 +15,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  tooltip?: string;
+  tooltipSide?: TooltipSide;
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
@@ -35,6 +38,13 @@ const sizeStyles: Record<ButtonSize, string> = {
   lg: 'h-12 px-6 text-base rounded-xl gap-2.5',
 };
 
+const tooltipPositionStyles: Record<TooltipSide, string> = {
+  top: 'bottom-full mb-2 left-1/2 -translate-x-1/2',
+  bottom: 'top-full mt-2 left-1/2 -translate-x-1/2',
+  left: 'right-full mr-2 top-1/2 -translate-y-1/2',
+  right: 'left-full ml-2 top-1/2 -translate-y-1/2',
+};
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -43,6 +53,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       isLoading = false,
       leftIcon,
       rightIcon,
+      tooltip,
+      tooltipSide = 'top',
       className,
       disabled,
       children,
@@ -52,7 +64,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const isDisabled = disabled || isLoading;
 
-    return (
+    const button = (
       <button
         ref={ref}
         disabled={isDisabled}
@@ -75,6 +87,23 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {children}
         {!isLoading && rightIcon}
       </button>
+    );
+
+    if (!tooltip) return button;
+
+    return (
+      <div className="group/btn relative inline-flex">
+        {button}
+        <span
+          className={cn(
+            'pointer-events-none absolute whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-xs text-white',
+            'opacity-0 transition-opacity group-hover/btn:opacity-100',
+            tooltipPositionStyles[tooltipSide],
+          )}
+        >
+          {tooltip}
+        </span>
+      </div>
     );
   },
 );
