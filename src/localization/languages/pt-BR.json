@@ -93,8 +93,8 @@
     "saveHours": "Salvar horários",
     "loadingHours": "Salvando horários...",
     "successToastHours": "Horários salvos com sucesso!",
-    "errorShiftStartRequired": "Hora de início obrigatória",
-    "errorShiftEndRequired": "Hora de fim obrigatória",
+    "errorShiftStartRequired": "Hora inicial obrigatória",
+    "errorShiftEndRequired": "Hora final obrigatória",
     "errorShiftInvalidTime": "Hora inválida",
     "errorShiftEndBeforeStart": "Hora de fim deve ser maior que a de início",
     "errorShiftOverlap": "Este horário se sobrepõe ao Turno {{n}}"
