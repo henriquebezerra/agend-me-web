@@ -96,6 +96,7 @@
     "errorShiftStartRequired": "Hora inicial obrigatória",
     "errorShiftEndRequired": "Hora final obrigatória",
     "errorShiftInvalidTime": "Hora inválida",
+    "errorShiftEqualTimes": "Hora de início e fim não podem ser iguais",
     "errorShiftEndBeforeStart": "Hora de fim deve ser maior que a de início",
     "errorShiftOverlap": "Este horário se sobrepõe ao Turno {{n}}"
   },

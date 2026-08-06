@@ -96,6 +96,7 @@
     "errorShiftStartRequired": "Start time required",
     "errorShiftEndRequired": "End time required",
     "errorShiftInvalidTime": "Invalid time",
+    "errorShiftEqualTimes": "Start and end time cannot be equal",
     "errorShiftEndBeforeStart": "End time must be after start time",
     "errorShiftOverlap": "This time slot overlaps with Shift {{n}}"
   },

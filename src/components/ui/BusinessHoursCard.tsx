@@ -75,9 +75,6 @@ export function BusinessHoursCard({
                         onChange={(e) => onUpdateTurno(turnoIndex, 'horaInicio', e.target.value)}
                         className={`${inputBase} ${err?.horaInicio ? inputErr : inputOk}`}
                       />
-                      {err?.horaInicio && (
-                        <p className="text-xs text-red-500 dark:text-red-400">{t(err.horaInicio)}</p>
-                      )}
                     </div>
 
                     <span className="pb-1.5 text-slate-400 text-sm">→</span>
@@ -94,9 +91,6 @@ export function BusinessHoursCard({
                         onChange={(e) => onUpdateTurno(turnoIndex, 'horaFim', e.target.value)}
                         className={`${inputBase} ${err?.horaFim ? inputErr : inputOk}`}
                       />
-                      {err?.horaFim && (
-                        <p className="text-xs text-red-500 dark:text-red-400">{t(err.horaFim)}</p>
-                      )}
                     </div>
 
                     {day.turnos.length > 1 && (
@@ -111,6 +105,22 @@ export function BusinessHoursCard({
                     )}
                   </div>
 
+                  {(err?.horaInicio || err?.horaFim) && (
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        {err?.horaInicio && (
+                          <p className="text-xs text-red-500 dark:text-red-400">{t(err.horaInicio)}</p>
+                        )}
+                      </div>
+                      <span className="invisible text-sm">→</span>
+                      <div className="flex-1">
+                        {err?.horaFim && (
+                          <p className="text-xs text-red-500 dark:text-red-400">{t(err.horaFim)}</p>
+                        )}
+                      </div>
+                      {day.turnos.length > 1 && <div className="w-9 shrink-0" />}
+                    </div>
+                  )}
                   {err?.overlap && (() => {
                     const [key, n] = err.overlap.split(':');
                     return (

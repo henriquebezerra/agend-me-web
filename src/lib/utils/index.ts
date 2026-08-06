@@ -122,8 +122,12 @@ export function validateBusinessHours(days: BusinessDay[]): ShiftError[][] {
         errors[i].horaFim = 'establishment.errorShiftInvalidTime';
       }
 
-      if (!errors[i].horaInicio && !errors[i].horaFim && turno.horaFim! <= turno.horaInicio!) {
-        errors[i].horaFim = 'establishment.errorShiftEndBeforeStart';
+      if (!errors[i].horaInicio && !errors[i].horaFim) {
+        if (turno.horaFim! === turno.horaInicio!) {
+          errors[i].horaFim = 'establishment.errorShiftEqualTimes';
+        } else if (turno.horaFim! < turno.horaInicio!) {
+          errors[i].horaFim = 'establishment.errorShiftEndBeforeStart';
+        }
       }
     });
 
@@ -131,7 +135,7 @@ export function validateBusinessHours(days: BusinessDay[]): ShiftError[][] {
       if (errors[j].horaInicio || errors[j].horaFim) return;
       for (let i = 0; i < j; i++) {
         if (errors[i].horaInicio || errors[i].horaFim) continue;
-        if (turnoJ.horaInicio! < dia.turnos[i].horaFim!) {
+        if (turnoJ.horaInicio! <= dia.turnos[i].horaFim!) {
           errors[j].overlap = `establishment.errorShiftOverlap:${i + 1}`;
           break;
         }
