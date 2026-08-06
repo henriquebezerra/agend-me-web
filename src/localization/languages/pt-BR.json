@@ -97,7 +97,7 @@
     "errorShiftEndRequired": "Hora de fim obrigatória",
     "errorShiftInvalidTime": "Hora inválida",
     "errorShiftEndBeforeStart": "Hora de fim deve ser maior que a de início",
-    "errorShiftOverlap": "Turno {{n}} se sobrepõe com este"
+    "errorShiftOverlap": "Este horário se sobrepõe ao Turno {{n}}"
   },
   "dashboard": {
     "title": "Dashboard",

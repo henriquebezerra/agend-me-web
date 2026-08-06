@@ -97,7 +97,7 @@
     "errorShiftEndRequired": "End time required",
     "errorShiftInvalidTime": "Invalid time",
     "errorShiftEndBeforeStart": "End time must be after start time",
-    "errorShiftOverlap": "Shift {{n}} overlaps with this one"
+    "errorShiftOverlap": "This time slot overlaps with Shift {{n}}"
   },
   "dashboard": {
     "title": "Dashboard",

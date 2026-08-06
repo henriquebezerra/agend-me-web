@@ -212,7 +212,7 @@ export default function NewEstablishmentPage() {
     setHorarios((prev) =>
       prev.map((dia, i) => {
         if (i !== diaIndex) return dia;
-        return { ...dia, turnos: [...dia.turnos, { id: null, horaInicio: '08:00', horaFim: '18:00' }] };
+        return { ...dia, turnos: [...dia.turnos, { id: null, horaInicio: '--:--', horaFim: '--:--' }] };
       }),
     );
   };
