@@ -137,6 +137,7 @@
     "saveProfile": "Salvar perfil",
     "savingProfile": "Salvando...",
     "errorSavingProfile": "Erro ao salvar perfil. Tente novamente.",
+    "errorUploadingAvatar": "Erro ao enviar a foto. Tente novamente.",
     "deleteDialogTitle": "Excluir estabelecimento",
     "deleteDialogDesc": "Tem certeza que deseja excluir \"{{nome}}\"? Essa ação não pode ser desfeita.",
     "deleteDialogConfirm": "Excluir",

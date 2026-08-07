@@ -137,6 +137,7 @@
     "saveProfile": "Save profile",
     "savingProfile": "Saving...",
     "errorSavingProfile": "Error saving profile. Please try again.",
+    "errorUploadingAvatar": "Error uploading photo. Please try again.",
     "deleteDialogTitle": "Delete establishment",
     "deleteDialogDesc": "Are you sure you want to delete \"{{nome}}\"? This action cannot be undone.",
     "deleteDialogConfirm": "Delete",

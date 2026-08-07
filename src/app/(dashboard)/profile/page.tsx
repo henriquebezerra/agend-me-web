@@ -71,12 +71,20 @@ export default function ProfilePage() {
     setIsSaving(true);
     try {
       const updated = await usuarioService.update({ nome: editNome, email: editEmail });
-      const merged = { ...user, ...updated };
-      if (updated.token) {
-        login(merged);
-      } else {
-        setUser(merged);
+      let merged = { ...user, ...updated };
+      login(merged);
+
+      if (avatarFile) {
+        try {
+          const avatarUpdated = await usuarioService.uploadAvatar(avatarFile);
+          merged = { ...merged, avatar: avatarUpdated.avatar };
+          setUser(merged);
+        } catch {
+          toast.error(t('profile.errorUploadingAvatar'));
+          return;
+        }
       }
+
       setIsEditMode(false);
     } catch {
       toast.error(t('profile.errorSavingProfile'));
