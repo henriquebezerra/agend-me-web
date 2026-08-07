@@ -197,6 +197,12 @@
     "emptyServicesSubtitle": "Add the first service for this establishment.",
     "emptyAppointmentsTitle": "No appointments yet",
     "emptyAppointmentsSubtitle": "This establishment's appointments will appear here.",
-    "errorLoading": "Error loading establishment. Please try again."
+    "errorLoading": "Error loading establishment. Please try again.",
+    "errorLoadingServices": "Failed to load services. Please try again.",
+    "editService": "Edit service",
+    "deleteServiceDialogTitle": "Delete service",
+    "deleteServiceDialogDesc": "Are you sure you want to delete \"{{titulo}}\"? This action cannot be undone.",
+    "deleteServiceDialogConfirm": "Delete",
+    "deleteServiceDialogCancel": "Cancel"
   }
 }

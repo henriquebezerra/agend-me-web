@@ -197,6 +197,12 @@
     "emptyServicesSubtitle": "Adicione o primeiro serviço para este estabelecimento.",
     "emptyAppointmentsTitle": "Nenhum agendamento ainda",
     "emptyAppointmentsSubtitle": "Os agendamentos deste estabelecimento aparecerão aqui.",
-    "errorLoading": "Erro ao carregar estabelecimento. Tente novamente."
+    "errorLoading": "Erro ao carregar estabelecimento. Tente novamente.",
+    "errorLoadingServices": "Erro ao carregar serviços. Tente novamente.",
+    "editService": "Editar serviço",
+    "deleteServiceDialogTitle": "Excluir serviço",
+    "deleteServiceDialogDesc": "Tem certeza que deseja excluir \"{{titulo}}\"? Essa ação não pode ser desfeita.",
+    "deleteServiceDialogConfirm": "Excluir",
+    "deleteServiceDialogCancel": "Cancelar"
   }
 }

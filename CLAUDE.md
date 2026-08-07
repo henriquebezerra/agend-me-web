@@ -57,6 +57,12 @@ Não há testes configurados ainda.
 
 **Service de horários** em `src/services/businessHours.service.ts`: `getByEstabelecimento(id)` — GET `/horario-funcionamento/estabelecimento/{id}`; `save(id, horarios)` — POST (criação); `update(id, horarios)` — PUT (edição). A página controla qual chamar via flag `horariosExistentes` (true quando o GET retornou registros). Ao salvar, exibe toast de sucesso e volta para a tela anterior com `router.back()`.
 
+**Edição inline de perfil** em `src/app/(dashboard)/profile/page.tsx`: modo edição ativado pelo botão lápis (canto inferior esquerdo do card), botão Save (disquete, canto inferior direito). Em `handleSave`, o fluxo é **serial e ordenado**:
+1. `usuarioService.update` → persiste imediatamente o novo user no store: se retornar `token`, chamar `login(merged)` (store + cookie + localStorage); senão `setUser(merged)`
+2. `usuarioService.uploadAvatar` (se houver arquivo) → depois `setUser(merged)` com o avatar
+
+O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o interceptor de request lê o token do localStorage a cada chamada — se o `update` rotacionar o token e ele não for persistido antes, o upload dispara com o token antigo e recebe 401. **Não usar `Promise.all`** para `update` + `uploadAvatar` — as requisições precisam ser seriais por essa dependência.
+
 **Padrão de URL como fonte de verdade em formulários multi-etapa:** a aba ativa e o ID do recurso vivem na URL (`?id=<id>&tab=<tab>`), nunca em `useState`. Após criar um recurso, usar `router.replace` com o novo ID para gravar na URL atomicamente — isso previne duplicação no F5 e habilita a aba seguinte. Em create mode, o submit navega para a próxima aba; em edit mode, o submit exibe o toast e volta para a tela anterior com `router.back()` (aba de horários).
 
 ## Convenções principais

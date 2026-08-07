@@ -7,10 +7,13 @@ import { ArrowLeft, Building2, CalendarCheck2, MapPin, Pencil, Phone, Plus, Scis
 import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
+import { ServiceCard } from '@/components/ui/ServiceCard';
 import { getEstablishmentAvatarUrl } from '@/lib/utils';
 import establishmentService from '@/services/establishment.service';
+import servicoService from '@/services/servico.service';
 import { ROUTES } from '@/constants';
 import type { Establishment } from '@/types/establishment';
+import type { Service } from '@/types/service';
 import { HeaderMobileProfile } from '@/components/layout/HeaderMobileProfile';
 
 export default function EstablishmentDetailPage() {
@@ -21,14 +24,25 @@ export default function EstablishmentDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [services, setServices] = useState<Service[]>([]);
+  const [isLoadingServices, setIsLoadingServices] = useState(true);
+  const [errorServices, setErrorServices] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
+    const numericId = Number(id);
+
     establishmentService
-      .getById(Number(id))
+      .getById(numericId)
       .then(setEstablishment)
       .catch((err: Error) => setError(err.message ?? t('establishmentDetail.errorLoading')))
       .finally(() => setIsLoading(false));
+
+    servicoService
+      .getByEstabelecimento(numericId)
+      .then(setServices)
+      .catch((err: Error) => setErrorServices(err.message ?? t('establishmentDetail.errorLoadingServices')))
+      .finally(() => setIsLoadingServices(false));
   }, [id, t]);
 
   if (isLoading) {
@@ -158,19 +172,41 @@ export default function EstablishmentDetailPage() {
           </Button>
         </div>
 
-        <Card>
-          <CardBody className="flex flex-col items-center gap-4 py-16 text-center">
-            <Scissors className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />
-            <div className="flex flex-col gap-1">
-              <p className="font-medium text-token-secondary">
-                {t('establishmentDetail.emptyServicesTitle')}
-              </p>
-              <p className="text-sm text-token-subtle">
-                {t('establishmentDetail.emptyServicesSubtitle')}
-              </p>
-            </div>
-          </CardBody>
-        </Card>
+        {isLoadingServices && (
+          <div className="flex justify-center py-8">
+            <Scissors className="h-6 w-6 text-token-brand animate-spin" strokeWidth={1.5} />
+          </div>
+        )}
+
+        {!isLoadingServices && errorServices && (
+          <div className="rounded-xl border border-red-200 bg-red-50/90 p-3 text-sm text-red-700 dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300">
+            {errorServices}
+          </div>
+        )}
+
+        {!isLoadingServices && !errorServices && services.length === 0 && (
+          <Card>
+            <CardBody className="flex flex-col items-center gap-4 py-16 text-center">
+              <Scissors className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />
+              <div className="flex flex-col gap-1">
+                <p className="font-medium text-token-secondary">
+                  {t('establishmentDetail.emptyServicesTitle')}
+                </p>
+                <p className="text-sm text-token-subtle">
+                  {t('establishmentDetail.emptyServicesSubtitle')}
+                </p>
+              </div>
+            </CardBody>
+          </Card>
+        )}
+
+        {!isLoadingServices && !errorServices && services.map((service) => (
+          <ServiceCard
+            key={service.id}
+            service={service}
+            onDelete={() => setServices((prev) => prev.filter((s) => s.id !== service.id))}
+          />
+        ))}
       </div>
 
       {/* Appointments section */}
