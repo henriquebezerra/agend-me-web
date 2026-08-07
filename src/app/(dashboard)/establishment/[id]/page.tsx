@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Building2, CalendarCheck2, MapPin, Pencil, Phone, Plus, Scissors, Star } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { ServiceCard } from '@/components/ui/ServiceCard';
@@ -185,19 +186,11 @@ export default function EstablishmentDetailPage() {
         )}
 
         {!isLoadingServices && !errorServices && services.length === 0 && (
-          <Card>
-            <CardBody className="flex flex-col items-center gap-4 py-16 text-center">
-              <Scissors className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />
-              <div className="flex flex-col gap-1">
-                <p className="font-medium text-token-secondary">
-                  {t('establishmentDetail.emptyServicesTitle')}
-                </p>
-                <p className="text-sm text-token-subtle">
-                  {t('establishmentDetail.emptyServicesSubtitle')}
-                </p>
-              </div>
-            </CardBody>
-          </Card>
+          <EmptyState
+            icon={<Scissors className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />}
+            title={t('establishmentDetail.emptyServicesTitle')}
+            subtitle={t('establishmentDetail.emptyServicesSubtitle')}
+          />
         )}
 
         {!isLoadingServices && !errorServices && services.map((service) => (
@@ -215,19 +208,11 @@ export default function EstablishmentDetailPage() {
           {t('establishmentDetail.appointments')}
         </h2>
 
-        <Card>
-          <CardBody className="flex flex-col items-center gap-4 py-16 text-center">
-            <CalendarCheck2 className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />
-            <div className="flex flex-col gap-1">
-              <p className="font-medium text-token-secondary">
-                {t('establishmentDetail.emptyAppointmentsTitle')}
-              </p>
-              <p className="text-sm text-token-subtle">
-                {t('establishmentDetail.emptyAppointmentsSubtitle')}
-              </p>
-            </div>
-          </CardBody>
-        </Card>
+        <EmptyState
+          icon={<CalendarCheck2 className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />}
+          title={t('establishmentDetail.emptyAppointmentsTitle')}
+          subtitle={t('establishmentDetail.emptyAppointmentsSubtitle')}
+        />
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { ROUTES } from '@/constants';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { EstablishmentCard } from '@/components/ui/EstablishmentCard';
 import establishmentService from '@/services/establishment.service';
@@ -230,19 +231,11 @@ export default function ProfilePage() {
         )}
 
         {!isLoading && !error && establishments.length === 0 && (
-          <Card>
-            <CardBody className="flex flex-col items-center gap-4 py-16 text-center">
-              <Calendar className="h-12 w-12 text-token-brand color-primary-details" strokeWidth={1.5} />
-              <div className="flex flex-col gap-1">
-                <p className="font-medium text-token-secondary">
-                  {t('profile.emptyEstablishmentsTitle')}
-                </p>
-                <p className="text-sm text-token-subtle">
-                  {t('profile.emptyEstablishmentsSubtitle')}
-                </p>
-              </div>
-            </CardBody>
-          </Card>
+          <EmptyState
+            icon={<Calendar className="h-12 w-12 text-token-brand color-primary-details" strokeWidth={1.5} />}
+            title={t('profile.emptyEstablishmentsTitle')}
+            subtitle={t('profile.emptyEstablishmentsSubtitle')}
+          />
         )}
 
         {!isLoading && !error && establishments.map((establishment) => (
