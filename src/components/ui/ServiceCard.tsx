@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Clock, Pencil, Scissors, Trash2 } from 'lucide-react';
+import { Clock, Pencil, Briefcase, Trash2 } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { IconButton } from '@/components/ui/IconButton';
@@ -28,7 +28,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
       <Card className="relative">
         <CardBody className="flex items-center gap-4 pr-14">
           <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-token-surface-raised">
-            <Scissors className="h-6 w-6 text-token-muted" />
+            <Briefcase className="h-6 w-6 text-token-muted" />
           </div>
 
           <div className="flex flex-1 flex-col gap-0.5 min-w-0">

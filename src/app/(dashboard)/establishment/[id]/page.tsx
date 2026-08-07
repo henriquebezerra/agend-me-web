@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Building2, CalendarCheck2, MapPin, Pencil, Phone, Plus, Scissors, Star } from 'lucide-react';
+import { ArrowLeft, Building2, CalendarCheck2, MapPin, Pencil, Phone, Plus, Briefcase, Star } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ScrollableList } from '@/components/ui/ScrollableList';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { ServiceCard } from '@/components/ui/ServiceCard';
@@ -175,7 +176,7 @@ export default function EstablishmentDetailPage() {
 
         {isLoadingServices && (
           <div className="flex justify-center py-8">
-            <Scissors className="h-6 w-6 text-token-brand animate-spin" strokeWidth={1.5} />
+            <Briefcase className="h-6 w-6 text-token-brand animate-spin" strokeWidth={1.5} />
           </div>
         )}
 
@@ -187,19 +188,25 @@ export default function EstablishmentDetailPage() {
 
         {!isLoadingServices && !errorServices && services.length === 0 && (
           <EmptyState
-            icon={<Scissors className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />}
+            icon={<Briefcase className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />}
             title={t('establishmentDetail.emptyServicesTitle')}
             subtitle={t('establishmentDetail.emptyServicesSubtitle')}
           />
         )}
 
-        {!isLoadingServices && !errorServices && services.map((service) => (
-          <ServiceCard
-            key={service.id}
-            service={service}
-            onDelete={() => setServices((prev) => prev.filter((s) => s.id !== service.id))}
-          />
-        ))}
+        {!isLoadingServices && !errorServices && services.length > 0 && (
+          <ScrollableList maxHeight="360px">
+            <div className="flex flex-col gap-3">
+              {services.map((service) => (
+                <ServiceCard
+                  key={service.id}
+                  service={service}
+                  onDelete={() => setServices((prev) => prev.filter((s) => s.id !== service.id))}
+                />
+              ))}
+            </div>
+          </ScrollableList>
+        )}
       </div>
 
       {/* Appointments section */}
