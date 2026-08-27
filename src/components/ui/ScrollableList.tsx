@@ -9,7 +9,7 @@ interface ScrollableListProps {
 export function ScrollableList({ children, maxHeight = '400px', className }: ScrollableListProps) {
   return (
     <div
-      className={cn('overflow-y-auto overflow-x-hidden', className)}
+      className={cn('overflow-y-auto overflow-x-hidden pr-2', className)}
       style={{ maxHeight }}
     >
       {children}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './Button';
@@ -10,9 +10,10 @@ interface DialogProps {
   onClose: () => void;
   title: string;
   description?: string;
+  children?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   confirmVariant?: 'primary' | 'danger';
   isLoading?: boolean;
 }
@@ -22,6 +23,7 @@ export function Dialog({
   onClose,
   title,
   description,
+  children,
   confirmLabel = 'Confirmar',
   cancelLabel,
   onConfirm,
@@ -68,7 +70,7 @@ export function Dialog({
           // Desktop: centered modal
           'sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:right-auto',
           'sm:-translate-x-1/2 sm:-translate-y-1/2',
-          'sm:w-full sm:max-w-sm sm:rounded-2xl',
+          'sm:w-full sm:max-w-md sm:rounded-2xl',
         )}
       >
         {/* Close button */}
@@ -88,38 +90,42 @@ export function Dialog({
             >
               {title}
             </h2>
-            {description && (
+            {!children && description && (
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {description}
               </p>
             )}
           </div>
 
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {cancelLabel && (
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={onClose}
-                disabled={isLoading}
-                className="w-full sm:w-auto"
-              >
-                {cancelLabel}
-              </Button>
-            )}
-            <Button
-              variant={confirmVariant}
-              size="lg"
-              onClick={onConfirm}
-              isLoading={isLoading}
-              className={cn(
-                'w-full sm:w-auto',
-                confirmVariant === 'primary' && 'btn-brand',
+          {children}
+
+          {onConfirm && (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              {cancelLabel && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={onClose}
+                  disabled={isLoading}
+                  className="w-full sm:w-auto"
+                >
+                  {cancelLabel}
+                </Button>
               )}
-            >
-              {confirmLabel}
-            </Button>
-          </div>
+              <Button
+                variant={confirmVariant}
+                size="lg"
+                onClick={onConfirm}
+                isLoading={isLoading}
+                className={cn(
+                  'w-full sm:w-auto',
+                  confirmVariant === 'primary' && 'btn-brand',
+                )}
+              >
+                {confirmLabel}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </>

@@ -176,7 +176,13 @@
     "codigoInternacionalRequired": "Código internacional obrigatório",
     "codigoInternacionalInvalid": "Código inválido (ex: +55)",
     "telefoneRequired": "Telefone é obrigatório",
-    "telefoneInvalid": "Telefone deve ter 11 dígitos"
+    "telefoneInvalid": "Telefone deve ter 11 dígitos",
+    "serviceTitleRequired": "O título é obrigatório",
+    "serviceTitleMax": "O título deve ter no máximo 30 caracteres",
+    "servicePriceInvalid": "Informe um valor numérico",
+    "servicePricePositive": "O valor deve ser maior que zero",
+    "serviceDurationInvalid": "Informe uma duração numérica",
+    "serviceDurationPositive": "A duração deve ser maior que zero"
   },
   "fab": {
     "open": "Abrir ações",
@@ -186,6 +192,21 @@
   },
   "drawer": {
     "myProfile": "Meu perfil"
+  },
+  "serviceForm": {
+    "title": "Cadastrar Serviço",
+    "titleLabel": "Título",
+    "titlePlaceholder": "Ex: Corte Simples",
+    "descriptionLabel": "Descrição",
+    "descriptionPlaceholder": "Ex: Corte masculino tradicional",
+    "priceLabel": "Valor (R$)",
+    "pricePlaceholder": "0,00",
+    "durationLabel": "Duração (minutos)",
+    "durationPlaceholder": "30",
+    "submit": "Salvar serviço",
+    "loading": "Salvando...",
+    "successToast": "Serviço cadastrado com sucesso!",
+    "errorDefault": "Erro ao cadastrar serviço. Tente novamente."
   },
   "establishmentDetail": {
     "address": "Endereço",

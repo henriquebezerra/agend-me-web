@@ -108,7 +108,28 @@ export const createClientSchema = (t: TFunction) =>
     notes: z.string().optional(),
   });
 
+// ============================================================
+// Service Validations
+// ============================================================
+
+export const createServiceSchema = (t: TFunction) =>
+  z.object({
+    titulo: z
+      .string()
+      .min(1, t('validation.serviceTitleRequired'))
+      .max(30, t('validation.serviceTitleMax')),
+    descricao: z.string().max(70).optional().or(z.literal('')),
+    valor: z
+      .number({ error: t('validation.servicePriceInvalid') })
+      .positive(t('validation.servicePricePositive')),
+    duracaoMinutos: z
+      .number({ error: t('validation.serviceDurationInvalid') })
+      .int()
+      .positive(t('validation.serviceDurationPositive')),
+  });
+
 export type LoginFormData = z.infer<ReturnType<typeof createLoginSchema>>;
 export type RegisterFormData = z.infer<ReturnType<typeof createRegisterSchema>>;
 export type AppointmentFormData = z.infer<ReturnType<typeof createAppointmentSchema>>;
 export type ClientFormData = z.infer<ReturnType<typeof createClientSchema>>;
+export type ServiceFormData = z.infer<ReturnType<typeof createServiceSchema>>;

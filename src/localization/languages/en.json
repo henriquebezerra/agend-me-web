@@ -176,7 +176,13 @@
     "codigoInternacionalRequired": "International code is required",
     "codigoInternacionalInvalid": "Invalid code (e.g. +1)",
     "telefoneRequired": "Phone is required",
-    "telefoneInvalid": "Phone must have 11 digits"
+    "telefoneInvalid": "Phone must have 11 digits",
+    "serviceTitleRequired": "Title is required",
+    "serviceTitleMax": "Title must have at most 30 characters",
+    "servicePriceInvalid": "Enter a numeric value",
+    "servicePricePositive": "Price must be greater than zero",
+    "serviceDurationInvalid": "Enter a numeric duration",
+    "serviceDurationPositive": "Duration must be greater than zero"
   },
   "fab": {
     "open": "Open actions",
@@ -186,6 +192,21 @@
   },
   "drawer": {
     "myProfile": "My profile"
+  },
+  "serviceForm": {
+    "title": "Register Service",
+    "titleLabel": "Title",
+    "titlePlaceholder": "E.g.: Simple Haircut",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "E.g.: Traditional men's haircut",
+    "priceLabel": "Price (R$)",
+    "pricePlaceholder": "0.00",
+    "durationLabel": "Duration (minutes)",
+    "durationPlaceholder": "30",
+    "submit": "Save service",
+    "loading": "Saving...",
+    "successToast": "Service registered successfully!",
+    "errorDefault": "Failed to register service. Please try again."
   },
   "establishmentDetail": {
     "address": "Address",
