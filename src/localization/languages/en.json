@@ -199,7 +199,7 @@
     "titlePlaceholder": "E.g.: Simple Haircut",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "E.g.: Traditional men's haircut",
-    "priceLabel": "Price (R$)",
+    "priceLabel": "Price ($)",
     "pricePlaceholder": "0.00",
     "durationLabel": "Duration (minutes)",
     "durationPlaceholder": "30",

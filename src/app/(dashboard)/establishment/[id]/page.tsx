@@ -1,17 +1,14 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Building2, CalendarCheck2, MapPin, Pencil, Phone, Plus, Briefcase, Star } from 'lucide-react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
-import { Input } from '@/components/ui/Input';
-import { Textarea } from '@/components/ui/Textarea';
-import { createServiceSchema, type ServiceFormData } from '@/lib/validations';
+import { ServiceForm } from '@/components/ui/ServiceForm';
+import type { ServiceFormData } from '@/lib/validations';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { Button } from '@/components/ui/Button';
@@ -40,17 +37,6 @@ export default function EstablishmentDetailPage() {
   const [serviceDialogOpen, setServiceDialogOpen] = useState(false);
   const [isCreatingService, setIsCreatingService] = useState(false);
 
-  const serviceSchema = useMemo(() => createServiceSchema(t), [t]);
-  const {
-    register: registerService,
-    handleSubmit: handleSubmitService,
-    formState: { errors: serviceErrors },
-    reset: resetService,
-  } = useForm<ServiceFormData>({
-    resolver: zodResolver(serviceSchema),
-    defaultValues: { duracaoMinutos: 30 },
-  });
-
   const onSubmitService = async (data: ServiceFormData) => {
     setIsCreatingService(true);
     try {
@@ -58,7 +44,6 @@ export default function EstablishmentDetailPage() {
       setServices((prev) => [...prev, novo]);
       toast.success(t('serviceForm.successToast'));
       setServiceDialogOpen(false);
-      resetService();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('serviceForm.errorDefault'));
     } finally {
@@ -248,48 +233,14 @@ export default function EstablishmentDetailPage() {
       {/* Dialog: cadastrar serviço */}
       <Dialog
         open={serviceDialogOpen}
-        onClose={() => { setServiceDialogOpen(false); resetService(); }}
+        onClose={() => setServiceDialogOpen(false)}
         title={t('serviceForm.title')}
       >
-        <form onSubmit={handleSubmitService(onSubmitService)} className="flex flex-col gap-4">
-          <Input
-            label={t('serviceForm.titleLabel')}
-            placeholder={t('serviceForm.titlePlaceholder')}
-            {...registerService('titulo')}
-            error={serviceErrors.titulo?.message}
-            disabled={isCreatingService}
-          />
-          <Textarea
-            label={t('serviceForm.descriptionLabel')}
-            placeholder={t('serviceForm.descriptionPlaceholder')}
-            {...registerService('descricao')}
-            error={serviceErrors.descricao?.message}
-            disabled={isCreatingService}
-          />
-          <Input
-            label={t('serviceForm.priceLabel')}
-            type="number"
-            step="0.01"
-            min="0.01"
-            placeholder={t('serviceForm.pricePlaceholder')}
-            {...registerService('valor', { valueAsNumber: true })}
-            error={serviceErrors.valor?.message}
-            disabled={isCreatingService}
-          />
-          <Input
-            label={t('serviceForm.durationLabel')}
-            type="number"
-            step="1"
-            min="1"
-            placeholder={t('serviceForm.durationPlaceholder')}
-            {...registerService('duracaoMinutos', { valueAsNumber: true })}
-            error={serviceErrors.duracaoMinutos?.message}
-            disabled={isCreatingService}
-          />
-          <Button type="submit" size="lg" className="w-full mt-2" isLoading={isCreatingService}>
-            {t(isCreatingService ? 'serviceForm.loading' : 'serviceForm.submit')}
-          </Button>
-        </form>
+        <ServiceForm
+          key={String(serviceDialogOpen)}
+          onSubmit={onSubmitService}
+          isLoading={isCreatingService}
+        />
       </Dialog>
 
       {/* Appointments section */}
