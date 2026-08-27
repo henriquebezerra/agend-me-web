@@ -10,18 +10,31 @@ import type { Service } from '@/types/service';
 
 interface ServiceCardProps {
   service: Service;
-  onDelete?: () => void;
+  onDelete?: (id: number) => Promise<void>;
+  onEdit?: (service: Service) => void;
 }
 
-export function ServiceCard({ service, onDelete }: ServiceCardProps) {
+export function ServiceCard({ service, onDelete, onEdit }: ServiceCardProps) {
   const { t } = useTranslation();
   const { titulo, descricao, valor, duracaoMinutos } = service;
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const formattedValor = valor.toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',
   });
+
+  const handleDelete = async () => {
+    if (!onDelete) return;
+    setIsDeleting(true);
+    try {
+      await onDelete(service.id);
+      setDeleteOpen(false);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <>
@@ -60,22 +73,23 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
           <IconButton
             icon={<Pencil className="h-4 w-4" />}
             tooltip={t('establishmentDetail.editService')}
-            className="h-full w-12 rounded-none"
+            className="h-full w-12 rounded-none rounded-br-2xl"
             containerClassName="flex-1"
-            onClick={() => {}}
+            onClick={() => onEdit?.(service)}
           />
         </div>
       </Card>
 
       <Dialog
         open={deleteOpen}
-        onClose={() => setDeleteOpen(false)}
-        onConfirm={() => { onDelete?.(); setDeleteOpen(false); }}
+        onClose={() => !isDeleting && setDeleteOpen(false)}
+        onConfirm={handleDelete}
         title={t('establishmentDetail.deleteServiceDialogTitle')}
         description={t('establishmentDetail.deleteServiceDialogDesc', { titulo })}
         confirmLabel={t('establishmentDetail.deleteServiceDialogConfirm')}
         cancelLabel={t('establishmentDetail.deleteServiceDialogCancel')}
         confirmVariant="danger"
+        isLoading={isDeleting}
       />
     </>
   );

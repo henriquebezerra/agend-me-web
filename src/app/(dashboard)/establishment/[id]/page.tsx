@@ -9,6 +9,7 @@ import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { ServiceForm } from '@/components/ui/ServiceForm';
 import type { ServiceFormData } from '@/lib/validations';
+import type { Service } from '@/types/service';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScrollableList } from '@/components/ui/ScrollableList';
 import { Button } from '@/components/ui/Button';
@@ -19,7 +20,6 @@ import establishmentService from '@/services/establishment.service';
 import servicoService from '@/services/servico.service';
 import { ROUTES } from '@/constants';
 import type { Establishment } from '@/types/establishment';
-import type { Service } from '@/types/service';
 import { HeaderMobileProfile } from '@/components/layout/HeaderMobileProfile';
 
 export default function EstablishmentDetailPage() {
@@ -36,6 +36,8 @@ export default function EstablishmentDetailPage() {
   const [errorServices, setErrorServices] = useState<string | null>(null);
   const [serviceDialogOpen, setServiceDialogOpen] = useState(false);
   const [isCreatingService, setIsCreatingService] = useState(false);
+  const [editingService, setEditingService] = useState<Service | null>(null);
+  const [isUpdatingService, setIsUpdatingService] = useState(false);
 
   const onSubmitService = async (data: ServiceFormData) => {
     setIsCreatingService(true);
@@ -48,6 +50,31 @@ export default function EstablishmentDetailPage() {
       toast.error(error instanceof Error ? error.message : t('serviceForm.errorDefault'));
     } finally {
       setIsCreatingService(false);
+    }
+  };
+
+  const onDeleteService = async (id: number) => {
+    await servicoService.delete(numericId, id).then(() => {
+      setServices((prev) => prev.filter((s) => s.id !== id));
+      toast.success(t('serviceForm.deleteSuccess'));
+    }).catch((error: unknown) => {
+      toast.error(error instanceof Error ? error.message : t('serviceForm.deleteError'));
+      throw error;
+    });
+  };
+
+  const onSubmitUpdate = async (data: ServiceFormData) => {
+    if (!editingService) return;
+    setIsUpdatingService(true);
+    try {
+      const updated = await servicoService.update(numericId, editingService.id, data);
+      setServices((prev) => prev.map((s) => (s.id === editingService.id ? updated : s)));
+      toast.success(t('serviceForm.updateSuccess'));
+      setEditingService(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('serviceForm.updateError'));
+    } finally {
+      setIsUpdatingService(false);
     }
   };
 
@@ -222,7 +249,8 @@ export default function EstablishmentDetailPage() {
                 <ServiceCard
                   key={service.id}
                   service={service}
-                  onDelete={() => setServices((prev) => prev.filter((s) => s.id !== service.id))}
+                  onDelete={onDeleteService}
+                  onEdit={setEditingService}
                 />
               ))}
             </div>
@@ -241,6 +269,28 @@ export default function EstablishmentDetailPage() {
           onSubmit={onSubmitService}
           isLoading={isCreatingService}
         />
+      </Dialog>
+
+      {/* Dialog: editar serviço */}
+      <Dialog
+        open={!!editingService}
+        onClose={() => !isUpdatingService && setEditingService(null)}
+        title={t('serviceForm.editTitle')}
+      >
+        {editingService && (
+          <ServiceForm
+            key={editingService.id}
+            onSubmit={onSubmitUpdate}
+            isLoading={isUpdatingService}
+            editMode
+            initialData={{
+              titulo: editingService.titulo,
+              descricao: editingService.descricao ?? '',
+              valor: editingService.valor,
+              duracaoMinutos: editingService.duracaoMinutos,
+            }}
+          />
+        )}
       </Dialog>
 
       {/* Appointments section */}

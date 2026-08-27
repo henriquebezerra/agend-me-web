@@ -195,6 +195,7 @@
   },
   "serviceForm": {
     "title": "Register Service",
+    "editTitle": "Edit Service",
     "titleLabel": "Title",
     "titlePlaceholder": "E.g.: Simple Haircut",
     "descriptionLabel": "Description",
@@ -204,9 +205,14 @@
     "durationLabel": "Duration (minutes)",
     "durationPlaceholder": "30",
     "submit": "Save service",
+    "updateSubmit": "Save changes",
     "loading": "Saving...",
     "successToast": "Service registered successfully!",
-    "errorDefault": "Failed to register service. Please try again."
+    "updateSuccess": "Service updated successfully!",
+    "deleteSuccess": "Service deleted successfully!",
+    "errorDefault": "Failed to register service. Please try again.",
+    "updateError": "Failed to update service. Please try again.",
+    "deleteError": "Failed to delete service. Please try again."
   },
   "establishmentDetail": {
     "address": "Address",
@@ -222,7 +228,7 @@
     "errorLoadingServices": "Failed to load services. Please try again.",
     "editService": "Edit service",
     "deleteServiceDialogTitle": "Delete service",
-    "deleteServiceDialogDesc": "Are you sure you want to delete \"{{titulo}}\"? This action cannot be undone.",
+    "deleteServiceDialogDesc": "Are you sure you want to delete \"{{titulo}}\"? All appointments for this service will be lost and this action cannot be undone.",
     "deleteServiceDialogConfirm": "Delete",
     "deleteServiceDialogCancel": "Cancel"
   }

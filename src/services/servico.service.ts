@@ -12,6 +12,15 @@ const servicoService = {
     const response = await api.post<Service>(`/estabelecimento/${estabelecimentoId}/servicos`, data);
     return response.data;
   },
+
+  update: async (estabelecimentoId: number, id: number, data: ServiceFormData): Promise<Service> => {
+    const response = await api.put<Service>(`/estabelecimento/${estabelecimentoId}/servicos/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (estabelecimentoId: number, id: number): Promise<void> => {
+    await api.delete(`/estabelecimento/${estabelecimentoId}/servicos/${id}`);
+  },
 };
 
 export default servicoService;

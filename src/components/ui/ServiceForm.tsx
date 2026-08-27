@@ -12,9 +12,11 @@ import { createServiceSchema, type ServiceFormData } from '@/lib/validations';
 interface ServiceFormProps {
   onSubmit: (data: ServiceFormData) => Promise<void>;
   isLoading: boolean;
+  editMode?: boolean;
+  initialData?: Partial<ServiceFormData>;
 }
 
-export function ServiceForm({ onSubmit, isLoading }: ServiceFormProps) {
+export function ServiceForm({ onSubmit, isLoading, editMode = false, initialData }: ServiceFormProps) {
   const { t } = useTranslation();
   const schema = useMemo(() => createServiceSchema(t), [t]);
   const {
@@ -23,8 +25,15 @@ export function ServiceForm({ onSubmit, isLoading }: ServiceFormProps) {
     formState: { errors },
   } = useForm<ServiceFormData>({
     resolver: zodResolver(schema),
-    defaultValues: { duracaoMinutos: 30 },
+    defaultValues: {
+      duracaoMinutos: 30,
+      ...initialData,
+    },
   });
+
+  const submitLabel = editMode
+    ? t(isLoading ? 'serviceForm.loading' : 'serviceForm.updateSubmit')
+    : t(isLoading ? 'serviceForm.loading' : 'serviceForm.submit');
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
@@ -63,7 +72,7 @@ export function ServiceForm({ onSubmit, isLoading }: ServiceFormProps) {
         disabled={isLoading}
       />
       <Button type="submit" size="lg" className="w-full mt-2" isLoading={isLoading}>
-        {t(isLoading ? 'serviceForm.loading' : 'serviceForm.submit')}
+        {submitLabel}
       </Button>
     </form>
   );

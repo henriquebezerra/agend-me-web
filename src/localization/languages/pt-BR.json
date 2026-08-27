@@ -195,6 +195,7 @@
   },
   "serviceForm": {
     "title": "Cadastrar Serviço",
+    "editTitle": "Editar Serviço",
     "titleLabel": "Título",
     "titlePlaceholder": "Ex: Corte Simples",
     "descriptionLabel": "Descrição",
@@ -204,9 +205,14 @@
     "durationLabel": "Duração (minutos)",
     "durationPlaceholder": "30",
     "submit": "Salvar serviço",
+    "updateSubmit": "Salvar alterações",
     "loading": "Salvando...",
     "successToast": "Serviço cadastrado com sucesso!",
-    "errorDefault": "Erro ao cadastrar serviço. Tente novamente."
+    "updateSuccess": "Serviço atualizado com sucesso!",
+    "deleteSuccess": "Serviço excluído com sucesso!",
+    "errorDefault": "Erro ao cadastrar serviço. Tente novamente.",
+    "updateError": "Erro ao atualizar serviço. Tente novamente.",
+    "deleteError": "Erro ao excluir serviço. Tente novamente."
   },
   "establishmentDetail": {
     "address": "Endereço",
@@ -222,7 +228,7 @@
     "errorLoadingServices": "Erro ao carregar serviços. Tente novamente.",
     "editService": "Editar serviço",
     "deleteServiceDialogTitle": "Excluir serviço",
-    "deleteServiceDialogDesc": "Tem certeza que deseja excluir \"{{titulo}}\"? Essa ação não pode ser desfeita.",
+    "deleteServiceDialogDesc": "Tem certeza que deseja excluir \"{{titulo}}\"? Todos os agendamentos deste serviço serão perdidos e a ação não pode ser desfeita.",
     "deleteServiceDialogConfirm": "Excluir",
     "deleteServiceDialogCancel": "Cancelar"
   }
