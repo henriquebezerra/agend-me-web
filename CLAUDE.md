@@ -36,7 +36,7 @@ Não há testes configurados ainda.
 - `src/components/layout/` — `Header`, `Drawer`, `FooterDrawer`, `HeaderMobileProfile`, `BottomTabBar`
 - `src/components/providers/` — `ThemeProvider` (next-themes), `I18nProvider`
 
-**Dialog** (`src/components/ui/Dialog.tsx`) renderiza como bottom sheet no mobile e modal centralizado no desktop (breakpoint `sm:`).
+**Dialog** (`src/components/ui/Dialog.tsx`) renderiza como bottom sheet no mobile e modal centralizado no desktop (breakpoint `sm:`). **Nunca renderizar um Dialog dentro de um componente aninhado em `ScrollableList` ou qualquer container com `overflow-y: auto`** — o `position: fixed` do Dialog conflita com o contexto de empilhamento criado pelo overflow, fazendo o modal não aparecer. Dialogs com formulário devem sempre ser declarados no nível da page. Dialogs de confirmação simples (sem `children`, apenas `onConfirm`) podem ficar no componente filho.
 
 **Tabs** (`src/components/ui/Tabs.tsx`) — compound component: `<Tabs>`, `<TabList>`, `<Tab>`, `<TabPanel>`. Suporta modo não-controlado (`defaultTab`) e modo controlado (`activeTab` + `onTabChange`). `<Tab>` aceita prop `disabled`. Em formulários multi-etapa, usar sempre em modo controlado com a URL como fonte de verdade (ver padrão abaixo).
 
@@ -62,6 +62,12 @@ Não há testes configurados ainda.
 2. `usuarioService.uploadAvatar` (se houver arquivo) → depois `setUser(merged)` com o avatar
 
 O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o interceptor de request lê o token do localStorage a cada chamada — se o `update` rotacionar o token e ele não for persistido antes, o upload dispara com o token antigo e recebe 401. **Não usar `Promise.all`** para `update` + `uploadAvatar` — as requisições precisam ser seriais por essa dependência.
+
+**Serviço de estabelecimento** em `src/services/servico.service.ts`: todos os endpoints usam `/estabelecimento/{id}/servicos` como base. `getByEstabelecimento(id)` — GET; `create(estabelecimentoId, data)` — POST; `update(estabelecimentoId, id, data)` — PUT `/estabelecimento/{id}/servicos/{idServico}`; `delete(estabelecimentoId, id)` — DELETE `/estabelecimento/{id}/servicos/{idServico}`. O `estabelecimentoId` é sempre o primeiro parâmetro nos métodos que precisam dele.
+
+**ServiceForm** (`src/components/ui/ServiceForm.tsx`) aceita `editMode?: boolean` (muda label do botão para "Salvar alterações") e `initialData?: Partial<ServiceFormData>` (pré-preenche os campos). Usar `key={recurso.id}` ao renderizar em modo edição para garantir remount ao trocar de item. Validações Zod: `z.number()` + `{ valueAsNumber: true }` nos campos numéricos — nunca `z.coerce.number()`.
+
+**Specs** de funcionalidades ficam em `.claude/specs/`. Criar uma spec antes de implementar features complexas.
 
 **Padrão de URL como fonte de verdade em formulários multi-etapa:** a aba ativa e o ID do recurso vivem na URL (`?id=<id>&tab=<tab>`), nunca em `useState`. Após criar um recurso, usar `router.replace` com o novo ID para gravar na URL atomicamente — isso previne duplicação no F5 e habilita a aba seguinte. Em create mode, o submit navega para a próxima aba; em edit mode, o submit exibe o toast e volta para a tela anterior com `router.back()` (aba de horários).
 
