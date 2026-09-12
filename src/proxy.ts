@@ -6,7 +6,7 @@ import { STORAGE_KEYS, ROUTES } from '@/constants';
 // Proxy — Route protection & auth guards (Next.js 16+)
 // ============================================================
 
-const publicRoutes = [ROUTES.LOGIN, ROUTES.REGISTER, '/forgot-password'];
+const publicRoutes = [ROUTES.LOGIN, ROUTES.REGISTER, '/forgot-password', '/agendar'];
 const authRoutes = [ROUTES.LOGIN, ROUTES.REGISTER];
 
 export function proxy(request: NextRequest) {

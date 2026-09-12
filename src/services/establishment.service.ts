@@ -28,6 +28,15 @@ const establishmentService = {
     await api.delete(`/estabelecimento/${id}`);
   },
 
+  checkSlug: async (slug: string, excludeId?: number): Promise<{ available: boolean }> => {
+    const params = new URLSearchParams({ slug });
+    if (excludeId !== undefined) params.set('excludeId', String(excludeId));
+    const response = await api.get<{ available: boolean }>(
+      `/estabelecimento/slug/check?${params.toString()}`,
+    );
+    return response.data;
+  },
+
   uploadAvatar: async (id: number, file: File): Promise<void> => {
     const formData = new FormData();
     formData.append('filename', file.name);

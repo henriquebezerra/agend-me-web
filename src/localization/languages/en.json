@@ -100,7 +100,14 @@
     "errorShiftInvalidTime": "Invalid time",
     "errorShiftEqualTimes": "Start and end time cannot be equal",
     "errorShiftEndBeforeStart": "End time must be after start time",
-    "errorShiftOverlap": "This time slot overlaps with Shift {{n}}"
+    "errorShiftOverlap": "This time slot overlaps with Shift {{n}}",
+    "slugLabel": "Booking link",
+    "slugPlaceholder": "my-establishment",
+    "slugPreviewLabel": "Your link:",
+    "slugCopied": "Link copied!",
+    "slugChecking": "Checking availability...",
+    "slugAvailable": "Link available",
+    "slugUnavailable": "This link is already taken"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -182,7 +189,9 @@
     "servicePriceInvalid": "Enter a numeric value",
     "servicePricePositive": "Price must be greater than zero",
     "serviceDurationInvalid": "Enter a numeric duration",
-    "serviceDurationPositive": "Duration must be greater than zero"
+    "serviceDurationPositive": "Duration must be greater than zero",
+    "slugMin": "Link must be at least 3 characters",
+    "slugInvalid": "Only lowercase letters, numbers and hyphens"
   },
   "fab": {
     "open": "Open actions",
@@ -213,6 +222,10 @@
     "errorDefault": "Failed to register service. Please try again.",
     "updateError": "Failed to update service. Please try again.",
     "deleteError": "Failed to delete service. Please try again."
+  },
+  "bookingPage": {
+    "loading": "Loading...",
+    "notFound": "Establishment not found."
   },
   "establishmentDetail": {
     "address": "Address",

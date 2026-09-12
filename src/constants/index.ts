@@ -8,6 +8,7 @@ export const APP_VERSION = '0.1.0';
 
 // API
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8082';
+export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 export const API_TIMEOUT = 10000; // 10s
 
 // Pagination
@@ -42,6 +43,7 @@ export const ROUTES = {
   NEW_ESTABLISHMENT: '/establishment/new-establishment',
   EDIT_ESTABLISHMENT: (id: number) => `/establishment/new-establishment?id=${id}`,
   ESTABLISHMENT_DETAIL: (id: number) => `/establishment/${id}`,
+  BOOKING: (slug: string) => `/agendar/${slug}`,
 } as const;
 
 // Status Labels

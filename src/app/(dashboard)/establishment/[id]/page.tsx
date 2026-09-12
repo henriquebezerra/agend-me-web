@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Building2, CalendarCheck2, MapPin, Pencil, Phone, Plus, Briefcase, Star } from 'lucide-react';
+import { ArrowLeft, Building2, CalendarCheck2, MapPin, Pencil, Phone, Plus, Briefcase, Star, Link, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
@@ -18,7 +18,7 @@ import { ServiceCard } from '@/components/ui/ServiceCard';
 import { getEstablishmentAvatarUrl } from '@/lib/utils';
 import establishmentService from '@/services/establishment.service';
 import servicoService from '@/services/servico.service';
-import { ROUTES } from '@/constants';
+import { ROUTES, APP_URL } from '@/constants';
 import type { Establishment } from '@/types/establishment';
 import { HeaderMobileProfile } from '@/components/layout/HeaderMobileProfile';
 
@@ -38,6 +38,7 @@ export default function EstablishmentDetailPage() {
   const [isCreatingService, setIsCreatingService] = useState(false);
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [isUpdatingService, setIsUpdatingService] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const onSubmitService = async (data: ServiceFormData) => {
     setIsCreatingService(true);
@@ -110,7 +111,18 @@ export default function EstablishmentDetailPage() {
     );
   }
 
-  const { nome, star, avatar, uuidStorage, endereco, codigoInternacional, telefone } = establishment;
+  const { nome, star, avatar, uuidStorage, endereco, codigoInternacional, telefone, slug } = establishment;
+
+  const bookingUrl = slug ? `${APP_URL}/agendar/${slug}` : null;
+
+  const handleCopyLink = () => {
+    if (!bookingUrl) return;
+    navigator.clipboard.writeText(bookingUrl).then(() => {
+      setLinkCopied(true);
+      toast.success(t('establishment.slugCopied'));
+      setTimeout(() => setLinkCopied(false), 2000);
+    });
+  };
 
   const addressLines = [
     `${endereco.rua}, ${endereco.numero} — ${endereco.cidade}/${endereco.estado}`,
@@ -204,6 +216,33 @@ export default function EstablishmentDetailPage() {
           </CardBody>
         </Card>
       </div>
+
+      {/* Booking link */}
+      {bookingUrl && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <Link className="h-4 w-4 text-[var(--color-primary)]" />
+            <span className="text-sm font-semibold text-token-primary">
+              {t('establishment.slugPreviewLabel')}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/50">
+            <span className="flex-1 truncate font-mono text-xs text-[#268596]">{bookingUrl}</span>
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="flex-shrink-0 rounded p-1 transition-colors hover:bg-slate-200 dark:hover:bg-slate-700"
+              aria-label={t('establishment.slugCopied')}
+            >
+              {linkCopied ? (
+                <Check className="h-4 w-4 text-green-500" />
+              ) : (
+                <Copy className="h-4 w-4 text-slate-500" />
+              )}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Services section */}
       <div className="flex flex-col gap-3">

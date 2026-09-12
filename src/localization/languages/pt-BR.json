@@ -100,7 +100,14 @@
     "errorShiftInvalidTime": "Hora inválida",
     "errorShiftEqualTimes": "Hora de início e fim não podem ser iguais",
     "errorShiftEndBeforeStart": "Hora de fim deve ser maior que a de início",
-    "errorShiftOverlap": "Este horário se sobrepõe ao Turno {{n}}"
+    "errorShiftOverlap": "Este horário se sobrepõe ao Turno {{n}}",
+    "slugLabel": "Link de agendamento",
+    "slugPlaceholder": "meu-estabelecimento",
+    "slugPreviewLabel": "Seu link:",
+    "slugCopied": "Link copiado!",
+    "slugChecking": "Verificando disponibilidade...",
+    "slugAvailable": "Link disponível",
+    "slugUnavailable": "Este link já está em uso"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -182,7 +189,9 @@
     "servicePriceInvalid": "Informe um valor numérico",
     "servicePricePositive": "O valor deve ser maior que zero",
     "serviceDurationInvalid": "Informe uma duração numérica",
-    "serviceDurationPositive": "A duração deve ser maior que zero"
+    "serviceDurationPositive": "A duração deve ser maior que zero",
+    "slugMin": "Link deve ter no mínimo 3 caracteres",
+    "slugInvalid": "Apenas letras minúsculas, números e hífens"
   },
   "fab": {
     "open": "Abrir ações",
@@ -213,6 +222,10 @@
     "errorDefault": "Erro ao cadastrar serviço. Tente novamente.",
     "updateError": "Erro ao atualizar serviço. Tente novamente.",
     "deleteError": "Erro ao excluir serviço. Tente novamente."
+  },
+  "bookingPage": {
+    "loading": "Carregando...",
+    "notFound": "Estabelecimento não encontrado."
   },
   "establishmentDetail": {
     "address": "Endereço",

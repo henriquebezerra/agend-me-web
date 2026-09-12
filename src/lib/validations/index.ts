@@ -48,6 +48,10 @@ export const createEstablishmentSchema = (t: TFunction) =>
       .string()
       .min(2, t('validation.nameMin', { count: 2 }))
       .max(100, t('validation.nameMax')),
+    slug: z
+      .string()
+      .min(3, t('validation.slugMin'))
+      .regex(/^[a-z0-9-]+$/, t('validation.slugInvalid')),
     codigoInternacional: z
       .string()
       .min(2, t('validation.codigoInternacionalRequired'))

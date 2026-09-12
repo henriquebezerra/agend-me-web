@@ -10,6 +10,7 @@ export interface Address {
 export interface Establishment {
   id: number;
   nome: string;
+  slug?: string;
   star: number;
   avatar?: string;
   endereco: Address;
@@ -21,6 +22,7 @@ export interface Establishment {
 export type EstablishmentForm = {
   id: null;
   nome: string;
+  slug: string;
   star: 0;
   avatar: null;
   uuidStorage: null;

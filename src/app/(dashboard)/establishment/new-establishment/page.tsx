@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Building2, ImagePlus } from 'lucide-react';
+import { ArrowLeft, Building2, ImagePlus, Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardBody } from '@/components/ui/Card';
 import { BusinessHoursCard } from '@/components/ui/BusinessHoursCard';
@@ -18,10 +18,12 @@ import businessHoursService from '@/services/businessHours.service';
 import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentForm } from '@/types/establishment';
 import type { BusinessDay, BusinessHours, Shift, ShiftError } from '@/types/businessHours';
-import { ESTADOS_BR } from '@/constants';
+import { ESTADOS_BR, APP_URL } from '@/constants';
 import { IconButton } from '@/components/ui/IconButton';
-import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS_HOURS, validateBusinessHours } from '@/lib/utils';
+import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS_HOURS, validateBusinessHours, generateSlug } from '@/lib/utils';
 import { Tabs, TabList, Tab, TabPanel } from '@/components/ui/Tabs';
+
+type SlugStatus = 'idle' | 'checking' | 'available' | 'unavailable';
 
 export default function NewEstablishmentPage() {
   const router = useRouter();
@@ -50,6 +52,9 @@ export default function NewEstablishmentPage() {
   const [horarios, setHorarios] = useState<BusinessDay[]>(DEFAULT_BUSINESS_HOURS);
   const [horariosExistentes, setHorariosExistentes] = useState(false);
   const [horariosErrors, setHorariosErrors] = useState<ShiftError[][]>([]);
+  const [slugStatus, setSlugStatus] = useState<SlugStatus>('idle');
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+  const slugDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const schema = useMemo(() => createEstablishmentSchema(t), [t]);
   const {
@@ -62,6 +67,42 @@ export default function NewEstablishmentPage() {
 
   const telefone = watch('telefone', '');
   const codigoInternacional = watch('codigoInternacional', '+');
+  const nomeValue = watch('nome', '');
+  const slugValue = watch('slug', '');
+
+  // Auto-gera slug a partir do nome (apenas se o usuário não editou manualmente)
+  useEffect(() => {
+    if (slugManuallyEdited || !nomeValue) return;
+    setValue('slug', generateSlug(nomeValue), { shouldValidate: slugValue.length > 0 });
+  }, [nomeValue]);
+
+  // Debounce para verificar unicidade do slug na API
+  useEffect(() => {
+    if (slugDebounceRef.current) clearTimeout(slugDebounceRef.current);
+
+    const isValid = slugValue.length >= 3 && /^[a-z0-9-]+$/.test(slugValue);
+    if (!isValid) {
+      setSlugStatus('idle');
+      return;
+    }
+
+    setSlugStatus('checking');
+    slugDebounceRef.current = setTimeout(async () => {
+      try {
+        const { available } = await establishmentService.checkSlug(
+          slugValue,
+          editId ?? undefined,
+        );
+        setSlugStatus(available ? 'available' : 'unavailable');
+      } catch {
+        setSlugStatus('idle');
+      }
+    }, 600);
+
+    return () => {
+      if (slugDebounceRef.current) clearTimeout(slugDebounceRef.current);
+    };
+  }, [slugValue, editId]);
 
   useEffect(() => {
     if (isEdit) return;
@@ -96,6 +137,10 @@ export default function NewEstablishmentPage() {
         setValue('cidade', est.endereco.cidade);
         setValue('estado', est.endereco.estado);
         setValue('complemento', est.endereco.complemento ?? '');
+        if (est.slug) {
+          setValue('slug', est.slug);
+          setSlugManuallyEdited(true);
+        }
         if (est.avatar && est.uuidStorage) {
           setAvatarPreview(getEstablishmentAvatarUrl(est.uuidStorage, est.avatar));
         }
@@ -118,6 +163,8 @@ export default function NewEstablishmentPage() {
   }, [horarios]);
 
   const onSubmit = async (data: EstablishmentFormData) => {
+    if (slugStatus === 'unavailable') return;
+
     setIsLoading(true);
     setApiError(null);
 
@@ -129,6 +176,7 @@ export default function NewEstablishmentPage() {
       avatar: null,
       uuidStorage: null,
       nome: rest.nome,
+      slug: rest.slug,
       codigoInternacional: rest.codigoInternacional,
       telefone: rest.telefone,
       endereco: {
@@ -177,7 +225,6 @@ export default function NewEstablishmentPage() {
         if (!abrindo) {
           return { ...dia, ativo: false };
         }
-        // Ao abrir: preenche defaults só nos turnos que vieram nulos da API (dia estava fechado)
         return {
           ...dia,
           ativo: true,
@@ -283,6 +330,9 @@ export default function NewEstablishmentPage() {
     );
   };
 
+  const bookingUrl = `${APP_URL}/agendar/${slugValue}`;
+  const isSubmitDisabled = isLoading || isFetching || slugStatus === 'checking' || slugStatus === 'unavailable';
+
   return (
     <>
       <div className="flex flex-col gap-6 max-w-2xl mx-auto">
@@ -347,6 +397,71 @@ export default function NewEstablishmentPage() {
                   error={errors.nome?.message}
                   disabled={isLoading || isFetching}
                 />
+
+                {/* Slug */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-slate-700 color-primary-details">
+                    {t('establishment.slugLabel')}
+                  </label>
+                  <div className="relative">
+                    <input
+                      {...register('slug')}
+                      id="est-slug"
+                      placeholder={t('establishment.slugPlaceholder')}
+                      disabled={isLoading || isFetching}
+                      onChange={(e) => {
+                        if(!e.target.value)
+                          setSlugManuallyEdited(false);
+                        else
+                          setSlugManuallyEdited(true);
+                        register('slug').onChange(e);
+                      }}
+                      className={`flex h-10 w-full rounded-lg border bg-white px-3 pr-10 py-2 text-sm text-slate-900 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 ${
+                        errors.slug || slugStatus === 'unavailable'
+                          ? 'border-red-400 focus:ring-red-400 dark:border-red-500'
+                          : slugStatus === 'available'
+                          ? 'border-green-400 focus:ring-green-400 dark:border-green-500'
+                          : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                      {slugStatus === 'checking' && (
+                        <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+                      )}
+                      {slugStatus === 'available' && (
+                        <Check className="h-4 w-4 text-green-500" />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Mensagens de status */}
+                  {errors.slug && (
+                    <p className="text-xs text-red-500 dark:text-red-400">{errors.slug.message}</p>
+                  )}
+                  {!errors.slug && slugStatus === 'unavailable' && (
+                    <p className="text-xs text-red-500 dark:text-red-400">
+                      {t('establishment.slugUnavailable')}
+                    </p>
+                  )}
+                  {!errors.slug && slugStatus === 'available' && (
+                    <p className="text-xs text-green-600 dark:text-green-400">
+                      {t('establishment.slugAvailable')}
+                    </p>
+                  )}
+                  {!errors.slug && slugStatus === 'checking' && (
+                    <p className="text-xs text-slate-400">
+                      {t('establishment.slugChecking')}
+                    </p>
+                  )}
+
+                  {/* Preview do link */}
+                  {slugValue.length >= 3 && !errors.slug && (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {t('establishment.slugPreviewLabel')}{' '}
+                      <span className="font-mono text-[#268596]">{bookingUrl}</span>
+                    </p>
+                  )}
+                </div>
 
                 {/* Telefone */}
                 <div className="flex flex-col gap-1.5">
@@ -482,7 +597,7 @@ export default function NewEstablishmentPage() {
                   type="submit"
                   size="lg"
                   className="w-full mt-2"
-                  disabled={isLoading || isFetching}
+                  disabled={isSubmitDisabled}
                 >
                   {isLoading
                     ? t(isEdit ? 'establishment.loadingEdit' : 'establishment.loading')

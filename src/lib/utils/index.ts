@@ -146,6 +146,18 @@ export function validateBusinessHours(days: BusinessDay[]): ShiftError[][] {
   });
 }
 
+export function generateSlug(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 export function applyPhoneMask(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11);
   if (!digits.length) return '';
