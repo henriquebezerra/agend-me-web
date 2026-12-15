@@ -3,9 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck2, Building2 } from 'lucide-react';
+import { CalendarCheck2, Building2, MapPin } from 'lucide-react';
 import bookingService from '@/services/booking.service';
-import type { PublicEstablishment } from '@/features/scheduling/types';
+import type { PublicEstablishment, PublicService } from '@/features/scheduling/types';
+import { PublicServiceCard } from '@/components/ui/PublicServiceCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ScrollableList } from '@/components/ui/ScrollableList';
+import { Scissors } from 'lucide-react';
 
 export default function BookingPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -30,6 +34,11 @@ export default function BookingPage() {
       .finally(() => setIsLoading(false));
   }, [slug]);
 
+  function handleSelectService(service: PublicService) {
+    // Fase 2: navegar para tela de detalhes do serviço
+    console.log('service selected', service);
+  }
+
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -49,12 +58,51 @@ export default function BookingPage() {
     );
   }
 
+  const { nome, foto, endereco, servicos } = establishment;
+
   return (
     <div className="flex min-h-screen flex-col items-center px-4 py-12">
-      <div className="w-full max-w-lg">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-          {establishment.nome}
-        </h1>
+      <div className="flex w-full max-w-lg flex-col gap-6">
+
+        {/* Cabeçalho do estabelecimento */}
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#268596] bg-token-surface-raised">
+            {foto ? (
+              <img src={foto} alt={nome} className="h-full w-full object-cover" />
+            ) : (
+              <Building2 className="h-10 w-10 text-token-muted" strokeWidth={1.5} />
+            )}
+          </div>
+          <h1 className="text-xl font-bold text-token-primary">{nome}</h1>
+          {endereco && (
+            <p className="flex items-center gap-1 text-sm text-token-muted">
+              <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+              {endereco.rua}, {endereco.numero} — {endereco.cidade}/{endereco.estado}
+            </p>
+          )}
+        </div>
+
+        {/* Listagem de serviços */}
+        <div className="flex flex-col gap-3">
+          <h2 className="text-base font-semibold text-token-primary">
+            {t('bookingPage.servicesTitle')}
+          </h2>
+          {servicos.length === 0 ? (
+            <EmptyState
+              icon={<Scissors className="h-10 w-10 text-slate-300" strokeWidth={1.5} />}
+              title={t('bookingPage.noServices')}
+            />
+          ) : (
+            <ScrollableList maxHeight="360px">
+              <div className="flex flex-col gap-3">
+                {servicos.map((s) => (
+                  <PublicServiceCard key={s.id} service={s} onClick={handleSelectService} />
+                ))}
+              </div>
+            </ScrollableList>
+          )}
+        </div>
+
       </div>
     </div>
   );

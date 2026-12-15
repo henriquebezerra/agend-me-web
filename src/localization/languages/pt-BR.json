@@ -225,7 +225,10 @@
   },
   "bookingPage": {
     "loading": "Carregando...",
-    "notFound": "Estabelecimento não encontrado."
+    "notFound": "Estabelecimento não encontrado.",
+    "servicesTitle": "Serviços disponíveis",
+    "noServices": "Nenhum serviço cadastrado.",
+    "duration": "{{minutes}} min"
   },
   "establishmentDetail": {
     "address": "Endereço",

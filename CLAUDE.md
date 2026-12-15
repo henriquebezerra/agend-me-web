@@ -19,17 +19,20 @@ Não há testes configurados ainda.
 
 ## Arquitetura
 
-**Next.js 16 App Router** com dois grupos de rotas:
+**Next.js 16 App Router** com três grupos de rotas:
 - `src/app/(auth)/` — páginas públicas (login, cadastro); o layout envolve o conteúdo em um card gradiente centralizado na tela
 - `src/app/(dashboard)/` — páginas protegidas; o layout renderiza `<Header>` + `<main>`
+- `src/app/(public)/` — páginas públicas sem autenticação (ex: tela de agendamento `/agendar/[slug]`); herda o root layout (ThemeProvider + I18nProvider) sem Header/Drawer do dashboard
 
-**Proteção de rotas** fica em `src/proxy.ts` (NÃO `middleware.ts` — o Next.js 16 renomeou). Lê o cookie de autenticação `@agend-me-web:token` e redireciona requisições não autenticadas para `/login`.
+**Proteção de rotas** fica em `src/proxy.ts` (NÃO `middleware.ts` — o Next.js 16 renomeou). Lê o cookie de autenticação `@agend-me-web:token` e redireciona requisições não autenticadas para `/login`. Rotas públicas listadas em `publicRoutes` — incluir `/agendar` ao adicionar novas rotas públicas.
 
 **Estado de autenticação** é gerenciado pelo Zustand com `persist` em `src/store/auth.store.ts`. No `login()`, o token também é gravado em um cookie do navegador para que o `proxy.ts` possa lê-lo no servidor. No `logout()`, o cookie é apagado. A chave do store e o nome do cookie são ambos `STORAGE_KEYS.AUTH_TOKEN` (`@agend-me-web:token`).
 
 **Camada de serviços** (`src/services/`) retorna tipos de domínio diretamente — não há envelope de resposta da API. A API envia os dados diretamente em `response.data`. Os serviços mapeiam os nomes dos campos do formulário para os nomes da API (ex: campo `password` → API `senha`).
 
 **Cliente HTTP** é uma instância configurada do Axios em `src/lib/api/axios.ts`. Anexa o token Bearer via interceptor de requisição lendo do localStorage (parseando o JSON persistido pelo Zustand). Em caso de 401, limpa o storage e redireciona para `/login`.
+
+**Cliente HTTP público** em `src/lib/api/publicAxios.ts` — instância Axios sem interceptor de Bearer token, para chamadas a endpoints públicos (ex: `booking.service.ts`). Usar sempre que o endpoint não exigir autenticação.
 
 **Componentes** divididos em:
 - `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`, `FloatingActionButton`, `Tabs`, `BusinessHoursCard`
@@ -63,6 +66,14 @@ Não há testes configurados ainda.
 
 O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o interceptor de request lê o token do localStorage a cada chamada — se o `update` rotacionar o token e ele não for persistido antes, o upload dispara com o token antigo e recebe 401. **Não usar `Promise.all`** para `update` + `uploadAvatar` — as requisições precisam ser seriais por essa dependência.
 
+**Slug do estabelecimento** — cada estabelecimento tem um `slug` único e amigável para URL (ex: `salao-amor-proprio`), gerado automaticamente a partir do nome via `generateSlug()` em `src/lib/utils/index.ts`. Regras:
+- Gerado no formulário de cadastro com debounce de 600ms para validação de unicidade via `establishmentService.checkSlug(slug, excludeId?)`
+- `excludeId` é o ID do estabelecimento em edição — o backend ignora esse registro na verificação de unicidade, permitindo que o prestador salve sem alterar o próprio slug
+- O link de agendamento público é `${APP_URL}/agendar/${slug}` e deve ser construído sempre com `APP_URL` (nunca hardcoded)
+- O submit do formulário fica desabilitado enquanto o status do slug for `checking` ou `unavailable`
+
+**Service de agendamento público** em `src/services/booking.service.ts`: `getBySlug(slug)` — GET `/estabelecimento/public/{slug}` via `publicAxios` (sem auth). Tipos em `src/features/scheduling/types/index.ts`: `PublicEstablishment`, `PublicService`.
+
 **Serviço de estabelecimento** em `src/services/servico.service.ts`: todos os endpoints usam `/estabelecimento/{id}/servicos` como base. `getByEstabelecimento(id)` — GET; `create(estabelecimentoId, data)` — POST; `update(estabelecimentoId, id, data)` — PUT `/estabelecimento/{id}/servicos/{idServico}`; `delete(estabelecimentoId, id)` — DELETE `/estabelecimento/{id}/servicos/{idServico}`. O `estabelecimentoId` é sempre o primeiro parâmetro nos métodos que precisam dele.
 
 **ServiceForm** (`src/components/ui/ServiceForm.tsx`) aceita `editMode?: boolean` (muda label do botão para "Salvar alterações") e `initialData?: Partial<ServiceFormData>` (pré-preenche os campos). Usar `key={recurso.id}` ao renderizar em modo edição para garantir remount ao trocar de item. Validações Zod: `z.number()` + `{ valueAsNumber: true }` nos campos numéricos — nunca `z.coerce.number()`.
@@ -75,7 +86,7 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 
 - Cor da marca: `#268596` (teal), gradiente: `from-[#268596] to-[#1f6377]`
 - URL base da API vem da variável de ambiente `NEXT_PUBLIC_API_URL`; padrão: `http://localhost:8082`
-- `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME` e configurações da API
+- `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME`, `APP_URL` e configurações da API. `APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'` — usar sempre para montar links públicos, nunca hardcodar o host
 - `src/types/index.ts` define `User` e `UserRole` (`'PRESTADOR' | 'ADMIN' | 'CLIENTE'`)
 - Validações usam schemas Zod em `src/lib/validations/index.ts`, consumidos via `@hookform/resolvers/zod`
 - Alias de caminho `@/` aponta para `src/`
@@ -88,3 +99,8 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`, `--color-brand`, `--color-brand-hover`. Utilities existentes: `.text-token-*`, `.bg-token-surface-raised`, `.card-floating`, `.btn-brand`.
 
 **`.btn-brand`** é a utility do botão primário da marca (teal). O `<Button variant="primary">` já a usa internamente — nunca passar `bg-[#268596] hover:bg-[#1f6377]` inline. Os tokens `--color-brand` e `--color-brand-hover` **não são sobrescritos no `.dark`** (o botão permanece teal em ambos os modos).
+
+**Arquivos de ambiente:**
+- `.env.local` — valores de desenvolvimento local; não commitado no git
+- `.env.prod` — template com chaves e valores vazios; serve apenas como referência para configurar as variáveis diretamente na plataforma AWS (EB / ECS / Amplify); não é carregado automaticamente por nenhum runtime
+- `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL` e `NEXT_PUBLIC_APP_NAME` são as três variáveis públicas do projeto
