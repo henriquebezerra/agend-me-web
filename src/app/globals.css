@@ -102,6 +102,11 @@
     }
   }
 
+  .scrollbar-hide {
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+
   .btn-brand-disabled {
     background-color: hsl(215, 16%, 47%);
     color: white;

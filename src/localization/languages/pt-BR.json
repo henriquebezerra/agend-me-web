@@ -228,7 +228,12 @@
     "notFound": "Estabelecimento não encontrado.",
     "servicesTitle": "Serviços disponíveis",
     "noServices": "Nenhum serviço cadastrado.",
-    "duration": "{{minutes}} min"
+    "duration": "{{minutes}} min",
+    "scheduleButton": "Agendar",
+    "noAvailability": "Nenhum horário disponível para este dia.",
+    "noHoursConfigured": "Horários de atendimento não configurados.",
+    "noHoursActive": "Este estabelecimento não está aceitando agendamentos no momento.",
+    "serviceNotFound": "Serviço não encontrado."
   },
   "establishmentDetail": {
     "address": "Endereço",

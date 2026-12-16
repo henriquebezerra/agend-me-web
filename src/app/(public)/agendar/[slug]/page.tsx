@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { CalendarCheck2, Building2, MapPin } from 'lucide-react';
 import bookingService from '@/services/booking.service';
@@ -13,6 +13,7 @@ import { Scissors } from 'lucide-react';
 
 export default function BookingPage() {
   const { slug } = useParams<{ slug: string }>();
+  const router = useRouter();
   const { t } = useTranslation();
   const [establishment, setEstablishment] = useState<PublicEstablishment | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,8 +36,7 @@ export default function BookingPage() {
   }, [slug]);
 
   function handleSelectService(service: PublicService) {
-    // Fase 2: navegar para tela de detalhes do serviço
-    console.log('service selected', service);
+    router.push(`/agendar/${slug}/servico/${service.id}`);
   }
 
   if (isLoading) {

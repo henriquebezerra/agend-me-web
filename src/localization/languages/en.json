@@ -228,7 +228,12 @@
     "notFound": "Establishment not found.",
     "servicesTitle": "Available services",
     "noServices": "No services registered.",
-    "duration": "{{minutes}} min"
+    "duration": "{{minutes}} min",
+    "scheduleButton": "Schedule",
+    "noAvailability": "No availability for this day.",
+    "noHoursConfigured": "Business hours not configured.",
+    "noHoursActive": "This establishment is not accepting appointments at the moment.",
+    "serviceNotFound": "Service not found."
   },
   "establishmentDetail": {
     "address": "Address",
