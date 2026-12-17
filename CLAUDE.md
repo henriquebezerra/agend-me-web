@@ -35,7 +35,7 @@ Não há testes configurados ainda.
 **Cliente HTTP público** em `src/lib/api/publicAxios.ts` — instância Axios sem interceptor de Bearer token, para chamadas a endpoints públicos (ex: `booking.service.ts`). Usar sempre que o endpoint não exigir autenticação.
 
 **Componentes** divididos em:
-- `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`, `FloatingActionButton`, `Tabs`, `BusinessHoursCard`
+- `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`, `FloatingActionButton`, `Tabs`, `BusinessHoursCard`, `ScrollableList`, `EmptyState`, `PublicServiceCard`, `ServiceDetailCard`, `ScheduleCalendar`, `CalendarHeader`, `DayStrip`, `TimeStrip`, `BookingIdentificationSheet`
 - `src/components/layout/` — `Header`, `Drawer`, `FooterDrawer`, `HeaderMobileProfile`, `BottomTabBar`
 - `src/components/providers/` — `ThemeProvider` (next-themes), `I18nProvider`
 
@@ -72,7 +72,33 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 - O link de agendamento público é `${APP_URL}/agendar/${slug}` e deve ser construído sempre com `APP_URL` (nunca hardcoded)
 - O submit do formulário fica desabilitado enquanto o status do slug for `checking` ou `unavailable`
 
-**Service de agendamento público** em `src/services/booking.service.ts`: `getBySlug(slug)` — GET `/estabelecimento/public/{slug}` via `publicAxios` (sem auth). Tipos em `src/features/scheduling/types/index.ts`: `PublicEstablishment`, `PublicService`.
+**Service de agendamento público** em `src/services/booking.service.ts`: `getBySlug(slug)` — GET `/estabelecimento/public/{slug}` via `publicAxios` (sem auth). Tipos em `src/features/scheduling/types/index.ts`: `PublicEstablishment` (id, nome, slug, foto?, endereco?, servicos, horarioFuncionamento), `PublicService` (id, titulo, descricao?, valor, duracaoMinutos), `PublicEstablishmentAddress` (rua, numero, cidade, estado).
+
+**Tela de agendamento público — fase 1** (`/agendar/[slug]`): exibe cabeçalho do estabelecimento (foto, nome, endereço) e lista de serviços via `PublicServiceCard`. Ao clicar em um serviço, navega para `/agendar/[slug]/servico/[serviceId]`.
+
+**Tela de agendamento público — fase 2** (`/agendar/[slug]/servico/[serviceId]`): exibe `ServiceDetailCard`, `ScheduleCalendar` e botão "Agendar" (desabilitado até data e hora selecionadas). Ao clicar em "Agendar", abre `BookingIdentificationSheet`. Fase 4 (chamada à API de criação do agendamento) ainda não implementada — `handleConfirmBooking` tem apenas `console.log`.
+
+**ScheduleCalendar** (`src/components/ui/ScheduleCalendar.tsx`) — compõe `CalendarHeader` + `DayStrip` + `TimeStrip`. Recebe `horarioFuncionamento`, `duracaoMinutos`, `selectedDate`, `selectedTime`, `onSelectDate`, `onSelectTime`. Ao trocar de dia, reseta a hora selecionada. Exibe `EmptyState` se não houver horários configurados ou nenhum dia ativo.
+
+**DayStrip** (`src/components/ui/DayStrip.tsx`) — scroll horizontal de dias do mês corrente. Dias passados e dias sem `horarioFuncionamento` ativo ficam desabilitados (`opacity-40 cursor-not-allowed`). Dia de hoje recebe borda teal. Ao mudar o mês (`currentMonth`), faz `scrollIntoView` no dia de hoje se ele estiver no mês; caso contrário, volta ao início. Usa `Intl.DateTimeFormat` com `i18n.language` para abreviação do dia da semana.
+
+**TimeStrip** (`src/components/ui/TimeStrip.tsx`) — scroll horizontal de horários gerados por `generateTimeSlots`. Slot selecionado em teal. Exibe mensagem de "sem disponibilidade" quando `slots` for vazio.
+
+**`generateTimeSlots`** em `src/lib/utils/scheduleUtils.ts` — gera slots a partir dos turnos do dia da semana correspondente, incrementando `duracaoMinutos` a cada iteração. **Para o dia corrente, filtra automaticamente os slots cujo horário já passou** (compara `current > now.getHours() * 60 + now.getMinutes()`). Para dias futuros, nenhum slot é filtrado. Nunca alterar essa lógica de filtragem no `TimeStrip` ou na page — ela pertence exclusivamente a esta função.
+
+**ServiceDetailCard** (`src/components/ui/ServiceDetailCard.tsx`) — card com título, descrição (opcional), valor formatado em BRL e duração do serviço.
+
+**PublicServiceCard** (`src/components/ui/PublicServiceCard.tsx`) — card clicável de serviço para a tela de listagem. Exibe título, valor em BRL e duração. Recebe `onClick: (service: PublicService) => void`.
+
+**BookingIdentificationSheet** (`src/components/ui/BookingIdentificationSheet.tsx`) — bottom sheet no mobile / modal centralizado no desktop para coleta de nome, WhatsApp e observação (opcional) antes de confirmar o agendamento. Comportamentos:
+- Sempre declarado na page (nunca dentro de container com `overflow-y: auto`)
+- Persiste `{ nome, whatsapp }` em `STORAGE_KEYS.BOOKING_CLIENT_INFO` (`'agendme_cliente_info'`) via `useLocalStorage` para pré-preenchimento em agendamentos futuros
+- Mascara o campo WhatsApp dinamicamente com `maskPhone()` (formato `(DD) DDDDD-DDDD` ou `(DD) DDDD-DDDD`)
+- Campo observação oculto por padrão, exibido por toggle
+- Fecha com ESC e bloqueia scroll do body enquanto aberto
+- Schema Zod criado via factory `createBookingClientSchema(t)` para suportar mensagens i18n
+
+**`useLocalStorage` hook** (`src/hooks/useLocalStorage.ts`) — hook tipado com SSR safety. Retorna `[value, setValue, removeValue]`. Sincroniza entre abas via `StorageEvent`. Usar sempre que precisar de localStorage tipado fora do Zustand.
 
 **Serviço de estabelecimento** em `src/services/servico.service.ts`: todos os endpoints usam `/estabelecimento/{id}/servicos` como base. `getByEstabelecimento(id)` — GET; `create(estabelecimentoId, data)` — POST; `update(estabelecimentoId, id, data)` — PUT `/estabelecimento/{id}/servicos/{idServico}`; `delete(estabelecimentoId, id)` — DELETE `/estabelecimento/{id}/servicos/{idServico}`. O `estabelecimentoId` é sempre o primeiro parâmetro nos métodos que precisam dele.
 
@@ -86,7 +112,7 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 
 - Cor da marca: `#268596` (teal), gradiente: `from-[#268596] to-[#1f6377]`
 - URL base da API vem da variável de ambiente `NEXT_PUBLIC_API_URL`; padrão: `http://localhost:8082`
-- `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME`, `APP_URL` e configurações da API. `APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'` — usar sempre para montar links públicos, nunca hardcodar o host
+- `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME`, `APP_URL` e configurações da API. `APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'` — usar sempre para montar links públicos, nunca hardcodar o host. `STORAGE_KEYS` inclui: `AUTH_TOKEN`, `THEME`, `LANGUAGE` (Zustand/cookie) e `BOOKING_CLIENT_INFO` (`'agendme_cliente_info'` — dados do cliente para pré-preenchimento no agendamento público)
 - `src/types/index.ts` define `User` e `UserRole` (`'PRESTADOR' | 'ADMIN' | 'CLIENTE'`)
 - Validações usam schemas Zod em `src/lib/validations/index.ts`, consumidos via `@hookform/resolvers/zod`
 - Alias de caminho `@/` aponta para `src/`
