@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { TextareaWithLimit } from '@/components/ui/TextareaWithLimit';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { createBookingClientSchema, type BookingClientFormData } from '@/lib/validations';
 import { STORAGE_KEYS } from '@/constants';
@@ -231,23 +232,14 @@ export function BookingIdentificationSheet({
                 {t('bookingPage.confirmSheet.noteToggle')}
               </button>
             ) : (
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                  {t('bookingPage.confirmSheet.noteLabel')}
-                </label>
-                <textarea
-                  maxLength={140}
-                  rows={3}
-                  placeholder={t('bookingPage.confirmSheet.notePlaceholder')}
-                  className={cn(
-                    'w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm',
-                    'text-slate-900 placeholder-slate-400',
-                    'transition-colors focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent',
-                    'dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500',
-                  )}
-                  {...register('observacao')}
-                />
-              </div>
+              <TextareaWithLimit
+                label={t('bookingPage.confirmSheet.noteLabel')}
+                maxLength={150}
+                rows={4}
+                placeholder={t('bookingPage.confirmSheet.notePlaceholder')}
+                error={errors.observacao?.message}
+                {...register('observacao')}
+              />
             )}
           </form>
         </div>

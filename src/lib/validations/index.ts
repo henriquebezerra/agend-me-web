@@ -150,7 +150,7 @@ export const createBookingClientSchema = (t: TFunction) =>
       .string()
       .min(1, t('validation.phoneInvalid'))
       .refine(v => v.replace(/\D/g, '').length >= 10, { message: t('validation.phoneInvalid') }),
-    observacao: z.string().max(140).optional().or(z.literal('')),
+    observacao: z.string().max(150).optional().or(z.literal('')),
   });
 
 export type LoginFormData = z.infer<ReturnType<typeof createLoginSchema>>;
