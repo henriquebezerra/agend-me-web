@@ -27,6 +27,7 @@ export const STORAGE_KEYS = {
   USER: '@agend-me-web:user',
   THEME: '@agend-me-web:theme',
   LANGUAGE: '@agend-me-web:language',
+  BOOKING_CLIENT_INFO: 'agendme_cliente_info',
 } as const;
 
 // Routes

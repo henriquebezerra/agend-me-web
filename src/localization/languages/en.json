@@ -233,7 +233,22 @@
     "noAvailability": "No availability for this day.",
     "noHoursConfigured": "Business hours not configured.",
     "noHoursActive": "This establishment is not accepting appointments at the moment.",
-    "serviceNotFound": "Service not found."
+    "serviceNotFound": "Service not found.",
+    "confirmSheet": {
+      "title": "Confirm Booking",
+      "summaryAt": "at",
+      "changeLink": "Change",
+      "nameLabel": "Your full name",
+      "namePlaceholder": "E.g.: Maria Silva",
+      "nameInvalid": "Please enter at least first and last name",
+      "whatsappLabel": "Your WhatsApp (to receive confirmation)",
+      "whatsappPlaceholder": "(11) 99999-9999",
+      "noteToggle": "+ Add note (optional)",
+      "noteLabel": "Note",
+      "notePlaceholder": "E.g.: I'll arrive 5 minutes early",
+      "confirmButton": "Confirm Booking",
+      "privacyNotice": "Your number will only be used to send the receipt and a reminder for this appointment."
+    }
   },
   "establishmentDetail": {
     "address": "Address",

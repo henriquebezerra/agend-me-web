@@ -233,7 +233,22 @@
     "noAvailability": "Nenhum horário disponível para este dia.",
     "noHoursConfigured": "Horários de atendimento não configurados.",
     "noHoursActive": "Este estabelecimento não está aceitando agendamentos no momento.",
-    "serviceNotFound": "Serviço não encontrado."
+    "serviceNotFound": "Serviço não encontrado.",
+    "confirmSheet": {
+      "title": "Confirmar Agendamento",
+      "summaryAt": "às",
+      "changeLink": "Alterar",
+      "nameLabel": "Seu nome completo",
+      "namePlaceholder": "Ex.: Maria Silva",
+      "nameInvalid": "Informe pelo menos nome e sobrenome",
+      "whatsappLabel": "Seu WhatsApp (para receber a confirmação)",
+      "whatsappPlaceholder": "(11) 99999-9999",
+      "noteToggle": "+ Adicionar observação (opcional)",
+      "noteLabel": "Observação",
+      "notePlaceholder": "Ex.: Chego 5 minutos antes",
+      "confirmButton": "Confirmar Agendamento",
+      "privacyNotice": "Seu número será usado apenas para envio do comprovante e lembrete deste agendamento."
+    }
   },
   "establishmentDetail": {
     "address": "Endereço",

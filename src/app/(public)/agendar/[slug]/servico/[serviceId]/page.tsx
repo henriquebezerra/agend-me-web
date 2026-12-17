@@ -8,8 +8,10 @@ import bookingService from '@/services/booking.service';
 import type { PublicEstablishment, PublicService } from '@/features/scheduling/types';
 import { ServiceDetailCard } from '@/components/ui/ServiceDetailCard';
 import { ScheduleCalendar } from '@/components/ui/ScheduleCalendar';
+import { BookingIdentificationSheet } from '@/components/ui/BookingIdentificationSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
+import type { BookingClientFormData } from '@/lib/validations';
 
 export default function BookingServicePage() {
   const { slug, serviceId } = useParams<{ slug: string; serviceId: string }>();
@@ -21,6 +23,7 @@ export default function BookingServicePage() {
   const [notFound, setNotFound] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -32,8 +35,12 @@ export default function BookingServicePage() {
   }, [slug]);
 
   function handleAgendar() {
-    // Fase 3: navegar para formulário do cliente
-    console.log({ selectedDate, selectedTime, service });
+    setIsSheetOpen(true);
+  }
+
+  function handleConfirmBooking(_data: BookingClientFormData) {
+    // Fase 4: implementar chamada à API de agendamento
+    console.log('Fase 4: implementar agendamento', { _data, selectedDate, selectedTime });
   }
 
   if (isLoading) {
@@ -71,45 +78,59 @@ export default function BookingServicePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center px-4 py-12">
-      <div className="flex w-full max-w-lg flex-col gap-6">
+    <>
+      <div className="flex min-h-screen flex-col items-center px-4 py-12">
+        <div className="flex w-full max-w-lg flex-col gap-6">
 
-        {/* Botão voltar */}
-        <button
-          onClick={() => router.back()}
-          className="flex items-center gap-1 self-start text-sm text-token-muted hover:text-token-primary transition-colors"
-        >
-          <ChevronLeft className="h-4 w-4" strokeWidth={2} />
-          {t('layout.back')}
-        </button>
+          {/* Botão voltar */}
+          <button
+            onClick={() => router.back()}
+            className="flex items-center gap-1 self-start text-sm text-token-muted hover:text-token-primary transition-colors"
+          >
+            <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+            {t('layout.back')}
+          </button>
 
-        {/* Detalhes do serviço */}
-        <ServiceDetailCard service={service} />
+          {/* Detalhes do serviço */}
+          <ServiceDetailCard service={service} />
 
-        {/* Calendário */}
-        <ScheduleCalendar
-          horarioFuncionamento={establishment.horarioFuncionamento}
-          duracaoMinutos={service.duracaoMinutos}
+          {/* Calendário */}
+          <ScheduleCalendar
+            horarioFuncionamento={establishment.horarioFuncionamento}
+            duracaoMinutos={service.duracaoMinutos}
+            selectedDate={selectedDate}
+            selectedTime={selectedTime}
+            onSelectDate={setSelectedDate}
+            onSelectTime={setSelectedTime}
+          />
+
+          {/* Botão agendar — fixo no rodapé em mobile */}
+          <div className="sticky bottom-0 pb-6 pt-2 bg-gradient-to-t from-[var(--background)] to-transparent">
+            <Button
+              variant="primary"
+              size="lg"
+              disabled={!selectedDate || !selectedTime}
+              onClick={handleAgendar}
+              className="w-full"
+            >
+              {t('bookingPage.scheduleButton')}
+            </Button>
+          </div>
+
+        </div>
+      </div>
+
+      {/* Sheet de identificação — declarado na page (fora de qualquer overflow container) */}
+      {selectedDate && selectedTime && (
+        <BookingIdentificationSheet
+          open={isSheetOpen}
+          onClose={() => setIsSheetOpen(false)}
+          service={service}
           selectedDate={selectedDate}
           selectedTime={selectedTime}
-          onSelectDate={setSelectedDate}
-          onSelectTime={setSelectedTime}
+          onConfirm={handleConfirmBooking}
         />
-
-        {/* Botão agendar — fixo no rodapé em mobile */}
-        <div className="sticky bottom-0 pb-6 pt-2 bg-gradient-to-t from-[var(--background)] to-transparent">
-          <Button
-            variant="primary"
-            size="lg"
-            disabled={!selectedDate || !selectedTime}
-            onClick={handleAgendar}
-            className="w-full"
-          >
-            {t('bookingPage.scheduleButton')}
-          </Button>
-        </div>
-
-      </div>
-    </div>
+      )}
+    </>
   );
 }

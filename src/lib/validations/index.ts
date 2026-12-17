@@ -132,8 +132,30 @@ export const createServiceSchema = (t: TFunction) =>
       .positive(t('validation.serviceDurationPositive')),
   });
 
+// ============================================================
+// Booking Client Validations (public flow)
+// ============================================================
+
+export const createBookingClientSchema = (t: TFunction) =>
+  z.object({
+    nome: z
+      .string()
+      .trim()
+      .min(1, t('bookingPage.confirmSheet.nameInvalid'))
+      .refine(
+        v => v.trim().split(/\s+/).filter(Boolean).length >= 2 || v.trim().length >= 3,
+        { message: t('bookingPage.confirmSheet.nameInvalid') },
+      ),
+    whatsapp: z
+      .string()
+      .min(1, t('validation.phoneInvalid'))
+      .refine(v => v.replace(/\D/g, '').length >= 10, { message: t('validation.phoneInvalid') }),
+    observacao: z.string().max(140).optional().or(z.literal('')),
+  });
+
 export type LoginFormData = z.infer<ReturnType<typeof createLoginSchema>>;
 export type RegisterFormData = z.infer<ReturnType<typeof createRegisterSchema>>;
 export type AppointmentFormData = z.infer<ReturnType<typeof createAppointmentSchema>>;
 export type ClientFormData = z.infer<ReturnType<typeof createClientSchema>>;
 export type ServiceFormData = z.infer<ReturnType<typeof createServiceSchema>>;
+export type BookingClientFormData = z.infer<ReturnType<typeof createBookingClientSchema>>;
