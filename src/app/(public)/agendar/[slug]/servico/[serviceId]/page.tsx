@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { CalendarCheck2, Building2, ChevronLeft, Scissors } from 'lucide-react';
+import { toast } from 'sonner';
 import bookingService from '@/services/booking.service';
 import type { PublicEstablishment, PublicService } from '@/features/scheduling/types';
 import { ServiceDetailCard } from '@/components/ui/ServiceDetailCard';
 import { ScheduleCalendar } from '@/components/ui/ScheduleCalendar';
 import { BookingIdentificationSheet } from '@/components/ui/BookingIdentificationSheet';
+import { Dialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import type { BookingClientFormData } from '@/lib/validations';
@@ -16,7 +18,7 @@ import type { BookingClientFormData } from '@/lib/validations';
 export default function BookingServicePage() {
   const { slug, serviceId } = useParams<{ slug: string; serviceId: string }>();
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [establishment, setEstablishment] = useState<PublicEstablishment | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -24,6 +26,9 @@ export default function BookingServicePage() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
+  const [pendingBookingData, setPendingBookingData] = useState<BookingClientFormData | null>(null);
+  const [isBooking, setIsBooking] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -38,9 +43,39 @@ export default function BookingServicePage() {
     setIsSheetOpen(true);
   }
 
-  function handleConfirmBooking(_data: BookingClientFormData) {
-    // Fase 4: implementar chamada à API de agendamento
-    console.log('Fase 4: implementar agendamento', { _data, selectedDate, selectedTime });
+  function handleConfirmBooking(data: BookingClientFormData) {
+    setPendingBookingData(data);
+    setIsSheetOpen(false);
+    setIsConfirmDialogOpen(true);
+  }
+
+  async function handleSubmitBooking() {
+    if (!selectedDate || !selectedTime || !pendingBookingData || !establishment || !service) return;
+
+    const year = selectedDate.getFullYear();
+    const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+    const day = String(selectedDate.getDate()).padStart(2, '0');
+    const dataAgendamento = `${year}-${month}-${day}`;
+    setIsBooking(true);
+    try {
+      await bookingService.create({
+        estabelecimento: { id: establishment.id },
+        servico: { id: service.id },
+        nome: pendingBookingData.nome,
+        contato: pendingBookingData.whatsapp,
+        observacao: pendingBookingData.observacao || null,
+        status: 'PENDING',
+        horaInicio: selectedTime,
+        dataAgendamento,
+      });
+      setIsConfirmDialogOpen(false);
+      toast.success(t('bookingPage.bookingSuccess'));
+      router.push(`/agendar/${slug}`);
+    } catch {
+      toast.error(t('bookingPage.bookingError'));
+    } finally {
+      setIsBooking(false);
+    }
   }
 
   if (isLoading) {
@@ -77,6 +112,15 @@ export default function BookingServicePage() {
     );
   }
 
+  const formattedDate = selectedDate
+    ? new Intl.DateTimeFormat(i18n.language, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(selectedDate)
+    : '';
+
   return (
     <>
       <div className="flex min-h-screen flex-col items-center px-4 py-12">
@@ -104,7 +148,7 @@ export default function BookingServicePage() {
             onSelectTime={setSelectedTime}
           />
 
-          {/* Botão agendar — fixo no rodapé em mobile */}
+          {/* Botão continuar — fixo no rodapé em mobile */}
           <div className="sticky bottom-0 pb-6 pt-2 bg-gradient-to-t from-[var(--background)] to-transparent">
             <Button
               variant="primary"
@@ -113,7 +157,7 @@ export default function BookingServicePage() {
               onClick={handleAgendar}
               className="w-full"
             >
-              {t('bookingPage.scheduleButton')}
+              {t('bookingPage.continueButton')}
             </Button>
           </div>
 
@@ -131,6 +175,36 @@ export default function BookingServicePage() {
           onConfirm={handleConfirmBooking}
         />
       )}
+
+      {/* Dialog de confirmação — declarado na page */}
+      <Dialog
+        open={isConfirmDialogOpen}
+        onClose={() => setIsConfirmDialogOpen(false)}
+        title={t('bookingPage.confirmDialog.title')}
+        confirmLabel={t('bookingPage.confirmDialog.ok')}
+        cancelLabel={t('bookingPage.confirmDialog.cancel')}
+        onConfirm={handleSubmitBooking}
+        isLoading={isBooking}
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-lg font-bold text-token-primary">{service.titulo}</span>
+            <span className="text-sm text-token-secondary">{establishment.nome}</span>
+          </div>
+          <div className="h-px bg-[var(--border-float)]" />
+          <div className="flex items-center justify-between text-sm">
+            <div className="flex flex-col gap-1 text-token-primary">
+              <span className="capitalize">{formattedDate}</span>
+              <span>
+                {t('bookingPage.confirmDialog.at')} {selectedTime}
+              </span>
+            </div>
+            <span className="text-base font-semibold text-[#268596]">
+              {service.valor.toLocaleString(i18n.language, { style: 'currency', currency: 'BRL' })}
+            </span>
+          </div>
+        </div>
+      </Dialog>
     </>
   );
 }

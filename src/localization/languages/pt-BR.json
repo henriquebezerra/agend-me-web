@@ -229,7 +229,15 @@
     "servicesTitle": "Serviços disponíveis",
     "noServices": "Nenhum serviço cadastrado.",
     "duration": "{{minutes}} min",
-    "scheduleButton": "Agendar",
+    "continueButton": "Continuar",
+    "confirmDialog": {
+      "title": "Confirmar agendamento",
+      "at": "às",
+      "ok": "Confirmar",
+      "cancel": "Cancelar"
+    },
+    "bookingSuccess": "Agendamento confirmado!",
+    "bookingError": "Erro ao confirmar agendamento. Tente novamente.",
     "noAvailability": "Nenhum horário disponível para este dia.",
     "noHoursConfigured": "Horários de atendimento não configurados.",
     "noHoursActive": "Este estabelecimento não está aceitando agendamentos no momento.",

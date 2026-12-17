@@ -24,3 +24,14 @@ export interface PublicService {
   valor: number;
   duracaoMinutos: number;
 }
+
+export interface CreateBookingRequest {
+  estabelecimento: { id: number };
+  servico: { id: number };
+  nome: string;
+  contato: string;
+  observacao?: string | null;
+  status: 'PENDING';
+  horaInicio: string;
+  dataAgendamento: string;
+}

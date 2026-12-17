@@ -229,7 +229,15 @@
     "servicesTitle": "Available services",
     "noServices": "No services registered.",
     "duration": "{{minutes}} min",
-    "scheduleButton": "Schedule",
+    "continueButton": "Continue",
+    "confirmDialog": {
+      "title": "Confirm booking",
+      "at": "at",
+      "ok": "Confirm",
+      "cancel": "Cancel"
+    },
+    "bookingSuccess": "Booking confirmed!",
+    "bookingError": "Failed to confirm booking. Please try again.",
     "noAvailability": "No availability for this day.",
     "noHoursConfigured": "Business hours not configured.",
     "noHoursActive": "This establishment is not accepting appointments at the moment.",
