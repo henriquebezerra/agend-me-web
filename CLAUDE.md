@@ -72,11 +72,11 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 - O link de agendamento público é `${APP_URL}/agendar/${slug}` e deve ser construído sempre com `APP_URL` (nunca hardcoded)
 - O submit do formulário fica desabilitado enquanto o status do slug for `checking` ou `unavailable`
 
-**Service de agendamento público** em `src/services/booking.service.ts`: `getBySlug(slug)` — GET `/estabelecimento/public/{slug}` via `publicAxios` (sem auth). Tipos em `src/features/scheduling/types/index.ts`: `PublicEstablishment` (id, nome, slug, foto?, endereco?, servicos, horarioFuncionamento), `PublicService` (id, titulo, descricao?, valor, duracaoMinutos), `PublicEstablishmentAddress` (rua, numero, cidade, estado).
+**Service de agendamento público** em `src/services/booking.service.ts`: `getBySlug(slug)` — GET `/estabelecimento/public/{slug}` via `publicAxios` (sem auth); `create(data)` — POST `/agendamento` via `publicAxios` (sem auth), recebe `CreateBookingRequest`. Tipos em `src/features/scheduling/types/index.ts`: `PublicEstablishment` (id, nome, slug, foto?, endereco?, servicos, horarioFuncionamento), `PublicService` (id, titulo, descricao?, valor, duracaoMinutos), `PublicEstablishmentAddress` (rua, numero, cidade, estado), `CreateBookingRequest` (estabelecimento, servico, nome, contato, observacao?, status, horaInicio, dataAgendamento — **sem `horaFim`**: o backend calcula a partir de `Servico.duracaoMinutos`).
 
 **Tela de agendamento público — fase 1** (`/agendar/[slug]`): exibe cabeçalho do estabelecimento (foto, nome, endereço) e lista de serviços via `PublicServiceCard`. Ao clicar em um serviço, navega para `/agendar/[slug]/servico/[serviceId]`.
 
-**Tela de agendamento público — fase 2** (`/agendar/[slug]/servico/[serviceId]`): exibe `ServiceDetailCard`, `ScheduleCalendar` e botão "Agendar" (desabilitado até data e hora selecionadas). Ao clicar em "Agendar", abre `BookingIdentificationSheet`. Fase 4 (chamada à API de criação do agendamento) ainda não implementada — `handleConfirmBooking` tem apenas `console.log`.
+**Tela de agendamento público — fase 2 e 3** (`/agendar/[slug]/servico/[serviceId]`): exibe `ServiceDetailCard`, `ScheduleCalendar` e botão "Continuar" (desabilitado até data e hora selecionadas). Ao clicar em "Continuar", abre `BookingIdentificationSheet`. Ao confirmar os dados, abre um `Dialog` de confirmação com resumo (serviço, estabelecimento, data, hora e preço). O clique em "Confirmar" chama `bookingService.create`, exibe toast de sucesso e navega para `/agendar/[slug]`. O campo `whatsapp` do formulário é mapeado para `contato` no payload da API.
 
 **ScheduleCalendar** (`src/components/ui/ScheduleCalendar.tsx`) — compõe `CalendarHeader` + `DayStrip` + `TimeStrip`. Recebe `horarioFuncionamento`, `duracaoMinutos`, `selectedDate`, `selectedTime`, `onSelectDate`, `onSelectTime`. Ao trocar de dia, reseta a hora selecionada. Exibe `EmptyState` se não houver horários configurados ou nenhum dia ativo.
 
@@ -84,7 +84,7 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 
 **TimeStrip** (`src/components/ui/TimeStrip.tsx`) — scroll horizontal de horários gerados por `generateTimeSlots`. Slot selecionado em teal. Exibe mensagem de "sem disponibilidade" quando `slots` for vazio.
 
-**`generateTimeSlots`** em `src/lib/utils/scheduleUtils.ts` — gera slots a partir dos turnos do dia da semana correspondente, incrementando `duracaoMinutos` a cada iteração. **Para o dia corrente, filtra automaticamente os slots cujo horário já passou** (compara `current > now.getHours() * 60 + now.getMinutes()`). Para dias futuros, nenhum slot é filtrado. Nunca alterar essa lógica de filtragem no `TimeStrip` ou na page — ela pertence exclusivamente a esta função.
+**`generateTimeSlots`** em `src/lib/utils/scheduleUtils.ts` — gera slots a partir dos turnos do dia da semana correspondente, incrementando `duracaoMinutos` a cada iteração. **Para o dia corrente, filtra automaticamente os slots cujo horário já passou** (compara `current > now.getHours() * 60 + now.getMinutes()`). Para dias futuros, nenhum slot é filtrado. Nunca alterar essa lógica de filtragem no `TimeStrip` ou na page — ela pertence exclusivamente a esta função. Os helpers `timeToMinutes(time)` e `minutesToTime(minutes)` também são exportados por este módulo.
 
 **ServiceDetailCard** (`src/components/ui/ServiceDetailCard.tsx`) — card com título, descrição (opcional), valor formatado em BRL e duração do serviço.
 
