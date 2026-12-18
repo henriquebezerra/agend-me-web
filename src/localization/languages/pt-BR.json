@@ -139,6 +139,8 @@
     "addEstablishmentTooltip": "Adicionar novo estabelecimento",
     "deleteEstablishment": "Excluir estabelecimento",
     "editEstablishment": "Editar estabelecimento",
+    "viewServices": "Ver serviços",
+    "viewServicesOf": "Ver serviços de {{nome}}",
     "editProfile": "Editar perfil",
     "cancelEditProfile": "Cancelar edição",
     "saveProfile": "Salvar perfil",

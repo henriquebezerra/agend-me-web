@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Building2, Pencil, Phone, Star, Trash2 } from 'lucide-react';
+import { Building2, ChevronRight, Pencil, Phone, Star, Trash2 } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { IconButton } from '@/components/ui/IconButton';
@@ -44,9 +45,11 @@ export function EstablishmentCard({ establishment, onDelete }: EstablishmentCard
     .filter(Boolean)
     .join(' — ');
 
+  const hasPhone = codigoInternacional || telefone;
+
   return (
     <>
-      <Card className="relative cursor-pointer" onClick={() => router.push(ROUTES.ESTABLISHMENT_DETAIL(establishment.id))}>
+      <Card className="relative cursor-pointer">
         <CardBody className="flex items-center gap-4 pr-14">
           {avatar && uuidStorage ? (
             <div className="relative h-14 w-14 flex-shrink-0">
@@ -79,20 +82,40 @@ export function EstablishmentCard({ establishment, onDelete }: EstablishmentCard
             <span className="text-sm text-token-muted break-words">
               {address}
             </span>
-            {(codigoInternacional || telefone) && (
-              <div className="flex items-center gap-1">
-                <Phone className="h-3.5 w-3.5 flex-shrink-0 text-token-muted" />
-                <span className="text-sm text-token-muted">
-                  {[codigoInternacional, telefone].filter(Boolean).join(' ')}
-                </span>
-              </div>
-            )}
+            <div className="flex items-center justify-between gap-2 mt-0.5">
+              {hasPhone ? (
+                <div className="flex items-center gap-1">
+                  <Phone className="h-3.5 w-3.5 flex-shrink-0 text-token-muted" />
+                  <span className="text-sm text-token-muted">
+                    {[codigoInternacional, telefone].filter(Boolean).join(' ')}
+                  </span>
+                </div>
+              ) : (
+                <div />
+              )}
+              <span className="flex items-center gap-0.5 text-sm font-semibold text-[var(--color-brand)] flex-shrink-0 select-none">
+                {t('profile.viewServices')}
+                <ChevronRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
           </div>
         </CardBody>
 
-        <div className="absolute top-0 right-0 bottom-0 flex flex-col">
+        {/*
+         * Stretched link — sits at z-[1], after CardBody (so above it in stacking order).
+         * Covers the entire card, making it keyboard-reachable and semantic.
+         * Action buttons column lives at z-[10], above the link.
+         */}
+        <Link
+          href={ROUTES.ESTABLISHMENT_DETAIL(establishment.id)}
+          className="absolute inset-0 z-[1] rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-brand)]"
+          aria-label={t('profile.viewServicesOf', { nome })}
+        />
+
+        <div className="absolute top-0 right-0 bottom-0 flex flex-col z-[10]">
           <IconButton
             icon={<Trash2 className="h-4 w-4" />}
+            aria-label={t('profile.deleteEstablishment')}
             tooltip={t('profile.deleteEstablishment')}
             className="h-full w-12 rounded-none rounded-tr-2xl"
             containerClassName="flex-1"
@@ -103,6 +126,7 @@ export function EstablishmentCard({ establishment, onDelete }: EstablishmentCard
 
           <IconButton
             icon={<Pencil className="h-4 w-4" />}
+            aria-label={t('profile.editEstablishment')}
             tooltip={t('profile.editEstablishment')}
             className="h-full w-12 rounded-none"
             containerClassName="flex-1"
