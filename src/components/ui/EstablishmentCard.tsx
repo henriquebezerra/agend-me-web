@@ -82,18 +82,16 @@ export function EstablishmentCard({ establishment, onDelete }: EstablishmentCard
             <span className="text-sm text-token-muted break-words">
               {address}
             </span>
-            <div className="flex items-center justify-between gap-2 mt-0.5">
-              {hasPhone ? (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mt-0.5">
+              {hasPhone && (
                 <div className="flex items-center gap-1">
                   <Phone className="h-3.5 w-3.5 flex-shrink-0 text-token-muted" />
                   <span className="text-sm text-token-muted">
                     {[codigoInternacional, telefone].filter(Boolean).join(' ')}
                   </span>
                 </div>
-              ) : (
-                <div />
               )}
-              <span className="flex items-center gap-0.5 text-sm font-semibold text-[var(--color-brand)] flex-shrink-0 select-none">
+              <span className="flex items-center gap-0.5 text-sm font-semibold text-[var(--color-brand)] flex-shrink-0 select-none self-end sm:self-auto sm:ml-auto">
                 {t('profile.viewServices')}
                 <ChevronRight className="h-3.5 w-3.5" />
               </span>
