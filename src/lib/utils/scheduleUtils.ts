@@ -26,7 +26,7 @@ export function generateTimeSlots(
     if (!turn.horaInicio || !turn.horaFim) continue;
     let current = timeToMinutes(turn.horaInicio);
     const end = timeToMinutes(turn.horaFim);
-    while (current <= end) {
+    while (current + duracaoMinutos <= end) {
       if (current > currentMinutes) {
         slots.push(minutesToTime(current));
       }

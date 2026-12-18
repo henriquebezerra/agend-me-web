@@ -71,8 +71,16 @@ export default function BookingServicePage() {
       setIsConfirmDialogOpen(false);
       toast.success(t('bookingPage.bookingSuccess'));
       router.push(`/agendar/${slug}`);
-    } catch {
-      toast.error(t('bookingPage.bookingError'));
+    } catch (err: unknown) {
+      setIsConfirmDialogOpen(false);
+      const status = (err as { response?: { status?: number; data?: { message?: string } } })?.response?.status;
+      const apiMessage = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      if ((status === 409 || status === 422) && apiMessage) {
+        toast.error(apiMessage);
+        setSelectedTime(null);
+      } else {
+        toast.error(t('bookingPage.bookingError'));
+      }
     } finally {
       setIsBooking(false);
     }
