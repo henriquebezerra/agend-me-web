@@ -71,7 +71,7 @@ export default function ProfilePage() {
     if (!user) return;
     setIsSaving(true);
     try {
-      const updated = await usuarioService.update({ nome: editNome, email: editEmail });
+      const updated = await usuarioService.update({ nome: editNome, email: editEmail.trim() });
       let merged = { ...user, ...updated };
       login(merged);
 
