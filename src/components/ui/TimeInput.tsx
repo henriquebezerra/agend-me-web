@@ -1,6 +1,7 @@
 'use client';
 
 import type { ChangeEvent } from 'react';
+import { normalizeTimeValue } from '@/lib/utils';
 
 interface TimeInputProps {
   value: string | null;
@@ -12,14 +13,13 @@ interface TimeInputProps {
   hasError?: boolean;
 }
 
-function normalizeTime(value: string | null | undefined): string {
-  if (!value) return '';
-  // "08:00:00" → "08:00"
-  if (/^\d{2}:\d{2}:\d{2}$/.test(value)) return value.slice(0, 5);
-  return value;
-}
-
 function maskTime(raw: string): string {
+  const trimmed = raw.trim();
+  // Recognize complete structured times: "8:00", "08:00", "8:00:00", "08:00:00"
+  const structured = trimmed.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (structured) {
+    return `${structured[1].padStart(2, '0')}:${structured[2]}`;
+  }
   const digits = raw.replace(/\D/g, '').slice(0, 4);
   if (digits.length <= 2) return digits;
   return `${digits.slice(0, 2)}:${digits.slice(2)}`;
@@ -43,7 +43,7 @@ export function TimeInput({
     <input
       type="text"
       id={id}
-      value={normalizeTime(value)}
+      value={normalizeTimeValue(value) ?? ''}
       onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(maskTime(e.target.value))}
       placeholder="--:--"
       inputMode="numeric"

@@ -20,7 +20,7 @@ import type { EstablishmentForm } from '@/types/establishment';
 import type { BusinessDay, BusinessHours, Shift, ShiftError } from '@/types/businessHours';
 import { ESTADOS_BR, APP_URL } from '@/constants';
 import { IconButton } from '@/components/ui/IconButton';
-import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS_HOURS, validateBusinessHours, generateSlug } from '@/lib/utils';
+import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS_HOURS, validateBusinessHours, generateSlug, normalizeTimeValue } from '@/lib/utils';
 import { Tabs, TabList, Tab, TabPanel } from '@/components/ui/Tabs';
 
 type SlugStatus = 'idle' | 'checking' | 'available' | 'unavailable';
@@ -148,7 +148,11 @@ export default function NewEstablishmentPage() {
           setHorarios(horariosSalvos.map(({ diaSemana, ativo, turnos }) => ({
             diaSemana,
             ativo,
-            turnos,
+            turnos: turnos.map((t) => ({
+              id: t.id,
+              horaInicio: normalizeTimeValue(t.horaInicio),
+              horaFim: normalizeTimeValue(t.horaFim),
+            })),
           })));
           setHorariosExistentes(true);
         }
@@ -278,7 +282,11 @@ export default function NewEstablishmentPage() {
         diaSemana: dia.diaSemana,
         ativo: dia.ativo,
         turnos: dia.ativo
-          ? dia.turnos
+          ? dia.turnos.map((t) => ({
+              id: t.id,
+              horaInicio: normalizeTimeValue(t.horaInicio),
+              horaFim: normalizeTimeValue(t.horaFim),
+            }))
           : dia.turnos.map((t) => ({ id: t.id, horaInicio: null, horaFim: null })),
       }));
       if (horariosExistentes) {
@@ -287,7 +295,14 @@ export default function NewEstablishmentPage() {
           prev.map((dia) => {
             const updated = updatedHorarios.find((h) => h.diaSemana === dia.diaSemana);
             if (!updated) return dia;
-            return { ...dia, turnos: updated.turnos };
+            return {
+              ...dia,
+              turnos: updated.turnos.map((t) => ({
+                id: t.id,
+                horaInicio: normalizeTimeValue(t.horaInicio),
+                horaFim: normalizeTimeValue(t.horaFim),
+              })),
+            };
           }),
         );
       } else {

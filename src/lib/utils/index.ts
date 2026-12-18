@@ -158,6 +158,12 @@ export function generateSlug(name: string): string {
     .replace(/^-|-$/g, '');
 }
 
+export function normalizeTimeValue(value: string | null | undefined): string | null {
+  if (value == null) return null;
+  if (/^\d{2}:\d{2}:\d{2}$/.test(value)) return value.slice(0, 5);
+  return value;
+}
+
 export function applyPhoneMask(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11);
   if (!digits.length) return '';
