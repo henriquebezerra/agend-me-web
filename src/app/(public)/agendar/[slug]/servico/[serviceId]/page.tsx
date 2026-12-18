@@ -121,6 +121,10 @@ export default function BookingServicePage() {
       }).format(selectedDate)
     : '';
 
+  const capitalizedDate = formattedDate
+    ? formattedDate.charAt(0).toLocaleUpperCase(i18n.language) + formattedDate.slice(1)
+    : '';
+
   return (
     <>
       <div className="flex min-h-screen flex-col items-center px-4 py-12">
@@ -194,7 +198,7 @@ export default function BookingServicePage() {
           <div className="h-px bg-[var(--border-float)]" />
           <div className="flex items-center justify-between text-sm">
             <div className="flex flex-col gap-1 text-token-primary">
-              <span className="capitalize">{formattedDate}</span>
+              <span>{capitalizedDate}</span>
               <span>
                 {t('bookingPage.confirmDialog.at')} {selectedTime}
               </span>
