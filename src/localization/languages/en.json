@@ -158,6 +158,7 @@
     "emailInvalid": "Invalid email",
     "passwordRequired": "Password is required",
     "passwordMin": "Password must be at least {{count}} characters",
+    "passwordMax": "Password must be at most 72 characters",
     "passwordUppercase": "Password must contain at least one uppercase letter",
     "passwordNumber": "Password must contain at least one number",
     "confirmPasswordRequired": "Password confirmation is required",

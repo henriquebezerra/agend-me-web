@@ -25,6 +25,7 @@ export const createRegisterSchema = (t: TFunction) =>
     password: z
       .string()
       .min(8, t('validation.passwordMin', { count: 8 }))
+      .max(72, t('validation.passwordMax'))
       .regex(/[A-Z]/, t('validation.passwordUppercase'))
       .regex(/[0-9]/, t('validation.passwordNumber')),
     confirmPassword: z.string().min(1, t('validation.confirmPasswordRequired')),

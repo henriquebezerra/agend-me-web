@@ -158,6 +158,7 @@
     "emailInvalid": "E-mail inválido",
     "passwordRequired": "Senha é obrigatória",
     "passwordMin": "Senha deve ter no mínimo {{count}} caracteres",
+    "passwordMax": "Senha deve ter no máximo 72 caracteres",
     "passwordUppercase": "Senha deve conter ao menos uma letra maiúscula",
     "passwordNumber": "Senha deve conter ao menos um número",
     "confirmPasswordRequired": "Confirmação de senha é obrigatória",
