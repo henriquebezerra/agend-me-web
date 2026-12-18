@@ -24,13 +24,18 @@ Não há testes configurados ainda.
 - `src/app/(dashboard)/` — páginas protegidas; o layout renderiza `<Header>` + `<main>`
 - `src/app/(public)/` — páginas públicas sem autenticação (ex: tela de agendamento `/agendar/[slug]`); herda o root layout (ThemeProvider + I18nProvider) sem Header/Drawer do dashboard
 
-**Proteção de rotas** fica em `src/proxy.ts` (NÃO `middleware.ts` — o Next.js 16 renomeou). Lê o cookie de autenticação `@agend-me-web:token` e redireciona requisições não autenticadas para `/login`. Rotas públicas listadas em `publicRoutes` — incluir `/agendar` ao adicionar novas rotas públicas.
+**Proteção de rotas** fica em `src/proxy.ts` (NÃO `middleware.ts` — o Next.js 16 renomeou). Lê o cookie de sessão `agendme_session=1` (`STORAGE_KEYS.SESSION_HINT`) e redireciona requisições não autenticadas para `/login`. Rotas públicas listadas em `publicRoutes` — incluir `/agendar` ao adicionar novas rotas públicas.
 
-**Estado de autenticação** é gerenciado pelo Zustand com `persist` em `src/store/auth.store.ts`. No `login()`, o token também é gravado em um cookie do navegador para que o `proxy.ts` possa lê-lo no servidor. No `logout()`, o cookie é apagado. A chave do store e o nome do cookie são ambos `STORAGE_KEYS.AUTH_TOKEN` (`@agend-me-web:token`).
+**Estado de autenticação** é gerenciado pelo Zustand com `persist` em `src/store/auth.store.ts`. Arquitetura de tokens:
+- **Access token** — vive exclusivamente em memória (Zustand). `partialize` remove `token` antes de persistir no localStorage, então o JWT nunca fica gravado em disco.
+- **Cookie de sessão** — `agendme_session=1` (`STORAGE_KEYS.SESSION_HINT`), não-HttpOnly. Gravado por `login()`, apagado por `logout()`. É o único sinal que o `proxy.ts` usa para decidir se a rota está autenticada — não carrega o token em si.
+- **Refresh token** — exclusivamente via cookie HttpOnly `agendme_refresh` (`Path=/auth`), gerenciado pela API. Nunca aparece no corpo das respostas nem no localStorage.
+- **Restauração de sessão** — `AuthProvider` (`src/components/providers/AuthProvider.tsx`) verifica o session hint no boot; se presente, chama `refreshSession()` em `src/lib/api/refresh-session.ts` para restaurar o access token na memória via `POST /auth/refresh`. Essa função implementa single-flight: o interceptor de resposta do Axios também a chama em 401, e as duas promessas compartilham a mesma requisição.
+- **Guardas defensivas** — `partialize` filtra `token` e `refreshToken` do localStorage; `AuthProvider` apaga storage antigo que continha esses campos (migração de versão anterior do contrato). Ambas as guardas devem ser preservadas mesmo que o campo `refreshToken` já não exista no tipo `User`.
 
 **Camada de serviços** (`src/services/`) retorna tipos de domínio diretamente — não há envelope de resposta da API. A API envia os dados diretamente em `response.data`. Os serviços mapeiam os nomes dos campos do formulário para os nomes da API (ex: campo `password` → API `senha`).
 
-**Cliente HTTP** é uma instância configurada do Axios em `src/lib/api/axios.ts`. Anexa o token Bearer via interceptor de requisição lendo do localStorage (parseando o JSON persistido pelo Zustand). Em caso de 401, limpa o storage e redireciona para `/login`.
+**Cliente HTTP** é uma instância configurada do Axios em `src/lib/api/axios.ts`. Anexa o token Bearer via interceptor de requisição lendo do estado em memória do Zustand (`useAuthStore.getState().user?.token`). Em caso de 401, tenta renovar via `refreshSession()` (single-flight); se o refresh falhar, chama `forceLogout()` e redireciona para `/login`. O header `X-Requested-With: XMLHttpRequest` é adicionado a todas as requisições (exigido pelo backend para `/auth/refresh` e `/auth/logout`).
 
 **Cliente HTTP público** em `src/lib/api/publicAxios.ts` — instância Axios sem interceptor de Bearer token, para chamadas a endpoints públicos (ex: `booking.service.ts`). Usar sempre que o endpoint não exigir autenticação.
 
@@ -112,7 +117,7 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 
 - Cor da marca: `#268596` (teal), gradiente: `from-[#268596] to-[#1f6377]`
 - URL base da API vem da variável de ambiente `NEXT_PUBLIC_API_URL`; padrão: `http://localhost:8082`
-- `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME`, `APP_URL` e configurações da API. `APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'` — usar sempre para montar links públicos, nunca hardcodar o host. `STORAGE_KEYS` inclui: `AUTH_TOKEN`, `THEME`, `LANGUAGE` (Zustand/cookie) e `BOOKING_CLIENT_INFO` (`'agendme_cliente_info'` — dados do cliente para pré-preenchimento no agendamento público)
+- `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME`, `APP_URL` e configurações da API. `APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'` — usar sempre para montar links públicos, nunca hardcodar o host. `STORAGE_KEYS` inclui: `AUTH_TOKEN` (`@agend-me-web:token` — chave do store Zustand no localStorage), `SESSION_HINT` (`agendme_session` — cookie não-HttpOnly de presença de sessão lido pelo proxy), `THEME`, `LANGUAGE` e `BOOKING_CLIENT_INFO` (`'agendme_cliente_info'` — dados do cliente para pré-preenchimento no agendamento público)
 - `src/types/index.ts` define `User` e `UserRole` (`'PRESTADOR' | 'ADMIN' | 'CLIENTE'`)
 - Validações usam schemas Zod em `src/lib/validations/index.ts`, consumidos via `@hookform/resolvers/zod`
 - Alias de caminho `@/` aponta para `src/`
