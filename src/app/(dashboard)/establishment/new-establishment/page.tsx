@@ -306,7 +306,22 @@ export default function NewEstablishmentPage() {
           }),
         );
       } else {
-        await businessHoursService.save(editId, payload);
+        const savedHorarios = await businessHoursService.save(editId, payload);
+        setHorariosExistentes(true);
+        setHorarios((prev) =>
+          prev.map((dia) => {
+            const saved = savedHorarios.find((h) => h.diaSemana === dia.diaSemana);
+            if (!saved) return dia;
+            return {
+              ...dia,
+              turnos: saved.turnos.map((t) => ({
+                id: t.id,
+                horaInicio: normalizeTimeValue(t.horaInicio),
+                horaFim: normalizeTimeValue(t.horaFim),
+              })),
+            };
+          }),
+        );
       }
 
       setHorariosErrors([]);
