@@ -70,6 +70,11 @@ export default function ProfilePage() {
   const handleSave = async () => {
     if (!user) return;
     setIsSaving(true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(editEmail.trim())) {
+      toast.error(t('validation.emailInvalid'));
+      setIsSaving(false);
+      return;
+    }
     try {
       const updated = await usuarioService.update({ nome: editNome, email: editEmail.trim() });
       let merged = { ...user, ...updated };

@@ -1,6 +1,7 @@
 import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios';
-import { API_BASE_URL, API_TIMEOUT, STORAGE_KEYS } from '@/constants';
+import { API_BASE_URL, API_TIMEOUT } from '@/constants';
 import { localization } from '@/localization/localization-manager';
+import { useAuthStore } from '@/store/auth.store';
 import type { User } from '@/types';
 
 type ApiErrorPayload = {
@@ -47,6 +48,7 @@ const getErrorMessage = (error: AxiosError | unknown): string => {
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -63,46 +65,22 @@ const PUBLIC_URLS = [AUTH_URLS.login, AUTH_URLS.logout] as const;
 const PUBLIC_POSTS = ['/usuario'] as const;
 
 // ============================================================
-// LocalStorage helpers
+// In-memory token helpers
 // ============================================================
 
-const getStoredToken = (): string | null => {
+const getMemoryToken = (): string | null => {
   if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const state = parsed?.state ?? parsed;
-    const token = state?.user?.token;
-    return typeof token === 'string' && token ? token : null;
-  } catch {
-    return null;
-  }
-};
-
-const getStoredRefreshToken = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const state = parsed?.state ?? parsed;
-    const refreshToken = state?.user?.refreshToken;
-    return typeof refreshToken === 'string' && refreshToken ? refreshToken : null;
-  } catch {
-    return null;
-  }
+  return useAuthStore.getState().user?.token ?? null;
 };
 
 const forceLogout = (): void => {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
-  document.cookie = `${STORAGE_KEYS.AUTH_TOKEN}=; path=/; max-age=0`;
+  useAuthStore.getState().logout();
   if (window.location.pathname !== '/login') window.location.href = '/login';
 };
 
 // ============================================================
-// Request Interceptor — attach Bearer token
+// Request Interceptor — attach Bearer token + CSRF header
 // ============================================================
 
 api.interceptors.request.use(
@@ -110,12 +88,13 @@ api.interceptors.request.use(
     const isPublic =
       PUBLIC_URLS.some((url) => config.url?.includes(url)) ||
       (config.method?.toUpperCase() === 'POST' && PUBLIC_POSTS.some((url) => config.url?.includes(url)));
-    const token = getStoredToken();
+    const token = getMemoryToken();
     if (token && !isPublic) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     config.headers['Accept-Language'] =
       typeof window !== 'undefined' ? localization.languageTag : 'pt-BR';
+    config.headers['X-Requested-With'] = 'XMLHttpRequest';
     return config;
   },
   (error) => Promise.reject(error),
@@ -175,36 +154,19 @@ api.interceptors.response.use(
       });
     }
 
-    const storedRefreshToken = getStoredRefreshToken();
-    if (!storedRefreshToken) {
-      forceLogout();
-      return Promise.reject(new Error(getErrorMessage(error)));
-    }
-
     isRefreshing = true;
     originalRequest._retry = true;
 
     try {
-      const { data: updatedUser } = await axios.post<User>(
-        `${API_BASE_URL}${AUTH_URLS.refresh}`,
-        storedRefreshToken,
-        { headers: { 'Content-Type': 'text/plain', Accept: 'application/json' } },
+      // Refresh token is in the HttpOnly cookie — sent automatically via withCredentials
+      const { data: updatedUser } = await api.post<User>(
+        AUTH_URLS.refresh,
+        null,
+        { headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } },
       );
 
-      // Persiste o novo User no localStorage
-      const raw = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
-      const parsed = raw ? JSON.parse(raw) : {};
-      parsed.state = { ...parsed.state, user: updatedUser, isAuthenticated: true };
-      localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, JSON.stringify(parsed));
-
-      // Atualiza o cookie para o proxy server-side
-      if (updatedUser.token) {
-        document.cookie = `${STORAGE_KEYS.AUTH_TOKEN}=${updatedUser.token}; path=/; SameSite=Lax`;
-      }
-
-      // Sincroniza o store Zustand em memória
-      const { useAuthStore } = await import('@/store/auth.store');
-      useAuthStore.getState().setUser(updatedUser);
+      // Persist new access token in Zustand memory + renew session hint cookie
+      useAuthStore.getState().login(updatedUser);
 
       drainQueue(updatedUser.token!);
 

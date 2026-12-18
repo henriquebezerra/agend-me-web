@@ -21,7 +21,8 @@ export const createRegisterSchema = (t: TFunction) =>
       .string()
       .trim()
       .min(1, t('validation.emailRequired'))
-      .email(t('validation.emailInvalid')),
+      .email(t('validation.emailInvalid'))
+      .refine((val) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val), t('validation.emailInvalid')),
     password: z
       .string()
       .min(8, t('validation.passwordMin', { count: 8 }))

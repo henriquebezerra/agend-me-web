@@ -12,9 +12,9 @@ const authRoutes = [ROUTES.LOGIN, ROUTES.REGISTER];
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Read auth token from cookies (set by server-side auth)
-  const token = request.cookies.get(STORAGE_KEYS.AUTH_TOKEN)?.value;
-  const isAuthenticated = Boolean(token);
+  // Read session hint cookie (non-HttpOnly flag set on login, cleared on logout)
+  const token = request.cookies.get(STORAGE_KEYS.SESSION_HINT)?.value;
+  const isAuthenticated = token === '1';
 
   const isPublicRoute = publicRoutes.some((route) => pathname.startsWith(route));
   const isAuthRoute = authRoutes.some((route) => pathname.startsWith(route));

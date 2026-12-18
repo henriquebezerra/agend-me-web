@@ -5,12 +5,12 @@ import { persist } from 'zustand/middleware';
 import { type User } from '@/types';
 import { STORAGE_KEYS } from '@/constants';
 
-const setAuthCookie = (token: string) => {
-  document.cookie = `${STORAGE_KEYS.AUTH_TOKEN}=${token}; path=/; SameSite=Lax`;
+const setSessionHintCookie = () => {
+  document.cookie = `${STORAGE_KEYS.SESSION_HINT}=1; path=/; SameSite=Lax`;
 };
 
-const clearAuthCookie = () => {
-  document.cookie = `${STORAGE_KEYS.AUTH_TOKEN}=; path=/; max-age=0`;
+const clearSessionHintCookie = () => {
+  document.cookie = `${STORAGE_KEYS.SESSION_HINT}=; path=/; max-age=0`;
 };
 
 interface AuthState {
@@ -35,12 +35,12 @@ export const useAuthStore = create<AuthState>()(
       setUser: (user) => set({ user, isAuthenticated: true }),
 
       login: (user) => {
-        if (user.token) setAuthCookie(user.token);
+        setSessionHintCookie();
         set({ user, isAuthenticated: true, isLoading: false });
       },
 
       logout: () => {
-        clearAuthCookie();
+        clearSessionHintCookie();
         set({ user: null, isAuthenticated: false });
       },
 
@@ -48,10 +48,14 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: STORAGE_KEYS.AUTH_TOKEN,
-      partialize: (state) => ({
-        user: state.user,
-        isAuthenticated: state.isAuthenticated,
-      }),
+      partialize: (state) => {
+        if (!state.user) return { user: null, isAuthenticated: false };
+        // Strip tokens — access token lives in memory only, refresh token is HttpOnly cookie
+        const safeUser = Object.fromEntries(
+          Object.entries(state.user).filter(([k]) => k !== 'token' && k !== 'refreshToken'),
+        ) as User;
+        return { user: safeUser, isAuthenticated: state.isAuthenticated };
+      },
     },
   ),
 );
