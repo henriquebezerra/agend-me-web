@@ -92,8 +92,8 @@ export default function ProfilePage() {
       }
 
       setIsEditMode(false);
-    } catch {
-      toast.error(t('profile.errorSavingProfile'));
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : t('profile.errorSavingProfile'));
     } finally {
       setIsSaving(false);
     }

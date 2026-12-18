@@ -2,7 +2,7 @@ import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig } from '
 import { API_BASE_URL, API_TIMEOUT } from '@/constants';
 import { localization } from '@/localization/localization-manager';
 import { useAuthStore } from '@/store/auth.store';
-import type { User } from '@/types';
+import { refreshSession } from '@/lib/api/refresh-session';
 
 type ApiErrorPayload = {
   message?: string;
@@ -101,23 +101,8 @@ api.interceptors.request.use(
 );
 
 // ============================================================
-// Response Interceptor — lock+queue refresh token cycle
+// Response Interceptor — single-flight refresh token cycle
 // ============================================================
-
-type QueueItem = { resolve: (token: string) => void; reject: (err: unknown) => void };
-
-let isRefreshing = false;
-let pendingQueue: QueueItem[] = [];
-
-const drainQueue = (token: string) => {
-  pendingQueue.forEach((item) => item.resolve(token));
-  pendingQueue = [];
-};
-
-const rejectQueue = (err: unknown) => {
-  pendingQueue.forEach((item) => item.reject(err));
-  pendingQueue = [];
-};
 
 api.interceptors.response.use(
   (response) => response,
@@ -142,44 +127,36 @@ api.interceptors.response.use(
       return Promise.reject(new Error(getErrorMessage(error)));
     }
 
-    if (isRefreshing) {
-      return new Promise<string>((resolve, reject) => {
-        pendingQueue.push({ resolve, reject });
-      }).then((newToken) => {
-        originalRequest._retry = true;
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        }
-        return api(originalRequest);
-      });
+    // Avoid retrying a request that already went through refresh once
+    if (originalRequest._retry) {
+      forceLogout();
+      return Promise.reject(new Error(getErrorMessage(error)));
     }
 
-    isRefreshing = true;
     originalRequest._retry = true;
 
+    // Token that was used in the failed request
+    const tokenUsed =
+      typeof originalRequest.headers?.Authorization === 'string'
+        ? originalRequest.headers.Authorization.replace('Bearer ', '')
+        : null;
+    const currentToken = getMemoryToken();
+
+    // If in-memory token already rotated (bootstrap refresh finished first),
+    // just retry with the current token — no extra refresh needed.
+    if (currentToken && tokenUsed && currentToken !== tokenUsed) {
+      originalRequest.headers = { ...originalRequest.headers, Authorization: `Bearer ${currentToken}` };
+      return api(originalRequest);
+    }
+
+    // Single-flight refresh shared with AuthProvider bootstrap
     try {
-      // Refresh token is in the HttpOnly cookie — sent automatically via withCredentials
-      const { data: updatedUser } = await api.post<User>(
-        AUTH_URLS.refresh,
-        null,
-        { headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } },
-      );
-
-      // Persist new access token in Zustand memory + renew session hint cookie
-      useAuthStore.getState().login(updatedUser);
-
-      drainQueue(updatedUser.token!);
-
-      if (originalRequest.headers) {
-        originalRequest.headers.Authorization = `Bearer ${updatedUser.token}`;
-      }
+      const newToken = await refreshSession();
+      originalRequest.headers = { ...originalRequest.headers, Authorization: `Bearer ${newToken}` };
       return api(originalRequest);
     } catch (refreshError) {
-      rejectQueue(refreshError);
       forceLogout();
       return Promise.reject(new Error(getErrorMessage(refreshError)));
-    } finally {
-      isRefreshing = false;
     }
   },
 );
