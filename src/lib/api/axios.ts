@@ -147,7 +147,19 @@ api.interceptors.response.use(
     const requestUrl = originalRequest?.url ?? '';
     const isAuthRequest = requestUrl.includes(AUTH_URLS.login) || requestUrl.includes(AUTH_URLS.refresh);
 
-     if (error.response?.status !== 401 || isAuthRequest) {
+    if (error.response?.status === 429) {
+      const retryAfter = error.response.headers['retry-after'];
+      const seconds = retryAfter ? parseInt(retryAfter, 10) : NaN;
+      const baseMessage = getErrorMessage(error);
+      if (!isNaN(seconds) && seconds > 0) {
+        const minutes = Math.ceil(seconds / 60);
+        const timeLabel = minutes === 1 ? '1 minuto' : `${minutes} minutos`;
+        return Promise.reject(new Error(`${baseMessage} Aguarde ${timeLabel}.`));
+      }
+      return Promise.reject(new Error(baseMessage));
+    }
+
+    if (error.response?.status !== 401 || isAuthRequest) {
       return Promise.reject(new Error(getErrorMessage(error)));
     }
 
