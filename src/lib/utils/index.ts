@@ -160,7 +160,12 @@ export function generateSlug(name: string): string {
 
 export function normalizeTimeValue(value: string | null | undefined): string | null {
   if (value == null) return null;
+  // 08:00:00 → 08:00
   if (/^\d{2}:\d{2}:\d{2}$/.test(value)) return value.slice(0, 5);
+  // 0800 → 08:00
+  if (/^\d{4}$/.test(value)) return `${value.slice(0, 2)}:${value.slice(2)}`;
+  // 8:00 → 08:00
+  if (/^\d:\d{2}$/.test(value)) return `0${value}`;
   return value;
 }
 

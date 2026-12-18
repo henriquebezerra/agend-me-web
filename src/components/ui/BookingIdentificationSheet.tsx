@@ -80,6 +80,7 @@ export function BookingIdentificationSheet({
       whatsapp: storedClientInfo ? maskPhone(storedClientInfo.whatsapp) : '',
       observacao: '',
     });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNoteVisible(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

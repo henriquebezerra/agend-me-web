@@ -34,6 +34,7 @@ i18next
 
 // Expõe globalmente para facilitar os testes via Console no DevTools
 if (typeof window !== 'undefined') {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (window as any).i18next = i18next;
 }
 
