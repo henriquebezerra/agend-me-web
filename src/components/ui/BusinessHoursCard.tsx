@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardBody } from '@/components/ui/Card';
 import type { BusinessDay, Shift, ShiftError } from '@/types/businessHours';
 import { Button } from './Button';
+import { TimeInput } from './TimeInput';
 
 interface BusinessHoursCardProps {
   day: BusinessDay;
@@ -74,24 +75,31 @@ export function BusinessHoursCard({
           <div className="flex flex-col gap-2">
             {day.turnos.map((turno, turnoIndex) => {
               const err = shiftErrors?.[turnoIndex];
-              const inputBase = 'h-9 w-full rounded-lg border bg-white px-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:border-transparent dark:bg-slate-800 dark:text-slate-100';
-              const inputOk = 'border-slate-300 dark:border-slate-600 focus:ring-[#268596]';
-              const inputErr = 'border-red-400 dark:border-red-500 focus:ring-red-400';
+              const startId = `time-${day.diaSemana}-${turnoIndex}-start`;
+              const endId = `time-${day.diaSemana}-${turnoIndex}-end`;
+              const startErrId = `err-${day.diaSemana}-${turnoIndex}-start`;
+              const endErrId = `err-${day.diaSemana}-${turnoIndex}-end`;
 
               return (
                 <div key={turnoIndex} className="flex flex-col gap-1">
                   <div className="flex items-end gap-2">
                     <div className="flex flex-col gap-1 flex-1">
                       {turnoIndex === 0 && (
-                        <label className="text-xs text-slate-500 dark:text-slate-400">
+                        <label
+                          htmlFor={startId}
+                          className="text-xs text-slate-500 dark:text-slate-400"
+                        >
                           {t('establishment.shiftStart')}
                         </label>
                       )}
-                      <input
-                        type="time"
-                        value={turno.horaInicio ?? ''}
-                        onChange={(e) => onUpdateTurno(turnoIndex, 'horaInicio', e.target.value)}
-                        className={`${inputBase} ${err?.horaInicio ? inputErr : inputOk}`}
+                      <TimeInput
+                        id={startId}
+                        value={turno.horaInicio}
+                        onChange={(v) => onUpdateTurno(turnoIndex, 'horaInicio', v)}
+                        hasError={!!err?.horaInicio}
+                        aria-invalid={!!err?.horaInicio}
+                        aria-label={`${dayName} — ${t('establishment.shiftStart')} ${turnoIndex + 1}`}
+                        aria-describedby={err?.horaInicio ? startErrId : undefined}
                       />
                     </div>
 
@@ -99,15 +107,21 @@ export function BusinessHoursCard({
 
                     <div className="flex flex-col gap-1 flex-1">
                       {turnoIndex === 0 && (
-                        <label className="text-xs text-slate-500 dark:text-slate-400">
+                        <label
+                          htmlFor={endId}
+                          className="text-xs text-slate-500 dark:text-slate-400"
+                        >
                           {t('establishment.shiftEnd')}
                         </label>
                       )}
-                      <input
-                        type="time"
-                        value={turno.horaFim ?? ''}
-                        onChange={(e) => onUpdateTurno(turnoIndex, 'horaFim', e.target.value)}
-                        className={`${inputBase} ${err?.horaFim ? inputErr : inputOk}`}
+                      <TimeInput
+                        id={endId}
+                        value={turno.horaFim}
+                        onChange={(v) => onUpdateTurno(turnoIndex, 'horaFim', v)}
+                        hasError={!!err?.horaFim}
+                        aria-invalid={!!err?.horaFim}
+                        aria-label={`${dayName} — ${t('establishment.shiftEnd')} ${turnoIndex + 1}`}
+                        aria-describedby={err?.horaFim ? endErrId : undefined}
                       />
                     </div>
 
@@ -127,13 +141,17 @@ export function BusinessHoursCard({
                     <div className="flex gap-2">
                       <div className="flex-1">
                         {err?.horaInicio && (
-                          <p className="text-xs text-red-500 dark:text-red-400">{t(err.horaInicio)}</p>
+                          <p id={startErrId} className="text-xs text-red-500 dark:text-red-400">
+                            {t(err.horaInicio)}
+                          </p>
                         )}
                       </div>
                       <span className="invisible text-sm">→</span>
                       <div className="flex-1">
                         {err?.horaFim && (
-                          <p className="text-xs text-red-500 dark:text-red-400">{t(err.horaFim)}</p>
+                          <p id={endErrId} className="text-xs text-red-500 dark:text-red-400">
+                            {t(err.horaFim)}
+                          </p>
                         )}
                       </div>
                       {day.turnos.length > 1 && <div className="w-9 shrink-0" />}
