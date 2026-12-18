@@ -19,6 +19,7 @@ export const createRegisterSchema = (t: TFunction) =>
       .max(100, t('validation.nameMax')),
     email: z
       .string()
+      .trim()
       .min(1, t('validation.emailRequired'))
       .email(t('validation.emailInvalid')),
     password: z
