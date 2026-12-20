@@ -37,13 +37,18 @@ vi.mock('@/store/auth.store', () => ({
   },
 }));
 
-// Helpers to manipulate window.location in jsdom (read-only by default).
-function setPathname(pathname: string) {
+// Set window.location.pathname (and optionally search) in jsdom.
+function setUrl(pathname: string, search = '') {
   Object.defineProperty(window, 'location', {
-    value: { ...window.location, href: `http://localhost${pathname}`, pathname },
+    value: { ...window.location, href: `http://localhost${pathname}${search}`, pathname, search },
     writable: true,
     configurable: true,
   });
+}
+
+// Shorthand for path-only navigation (no query string).
+function setPathname(pathname: string) {
+  setUrl(pathname, '');
 }
 
 describe('AuthProvider — cross-tab coordination', () => {
@@ -68,12 +73,39 @@ describe('AuthProvider — cross-tab coordination', () => {
     expect(registeredHandler).toBeNull();
   });
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // Logout message
+  // ─────────────────────────────────────────────────────────────────────────
+
   describe('logout message', () => {
-    it('calls clearSession and redirects to /login', () => {
+    it('calls clearSession and redirects with callbackUrl when on a protected route', () => {
+      setPathname('/');
       render(<AuthProvider><div /></AuthProvider>);
       registeredHandler!({ type: 'logout', timestamp: Date.now() });
       expect(mockClearSession).toHaveBeenCalled();
-      expect(window.location.href).toBe('/login');
+      expect(window.location.href).toBe('/login?callbackUrl=%2F');
+    });
+
+    it('includes the current pathname in callbackUrl', () => {
+      setPathname('/profile');
+      render(<AuthProvider><div /></AuthProvider>);
+      registeredHandler!({ type: 'logout', timestamp: Date.now() });
+      expect(window.location.href).toBe('/login?callbackUrl=%2Fprofile');
+    });
+
+    it('does not redirect or clear session when already on /login', () => {
+      setPathname('/login');
+      render(<AuthProvider><div /></AuthProvider>);
+      registeredHandler!({ type: 'logout', timestamp: Date.now() });
+      expect(mockClearSession).not.toHaveBeenCalled();
+      expect(window.location.href).not.toContain('%2Flogin');
+    });
+
+    it('does not redirect or clear session when already on /register', () => {
+      setPathname('/register');
+      render(<AuthProvider><div /></AuthProvider>);
+      registeredHandler!({ type: 'logout', timestamp: Date.now() });
+      expect(mockClearSession).not.toHaveBeenCalled();
     });
 
     it('does not clear session or redirect when on /agendar page', () => {
@@ -81,7 +113,7 @@ describe('AuthProvider — cross-tab coordination', () => {
       render(<AuthProvider><div /></AuthProvider>);
       registeredHandler!({ type: 'logout', timestamp: Date.now() });
       expect(mockClearSession).not.toHaveBeenCalled();
-      expect(window.location.href).not.toBe('/login');
+      expect(window.location.href).not.toContain('/login');
     });
 
     it('does not clear session or redirect on nested /agendar sub-paths', () => {
@@ -92,18 +124,45 @@ describe('AuthProvider — cross-tab coordination', () => {
     });
   });
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // Login message — same user
+  // ─────────────────────────────────────────────────────────────────────────
+
   describe('login message — same user', () => {
-    it('ignores the event when the incoming userId matches the current user', () => {
+    it('ignores the event when on a protected route (no disruption)', () => {
       mockUser = { id: 7, token: 'current-token' };
+      setPathname('/profile');
       render(<AuthProvider><div /></AuthProvider>);
       registeredHandler!({ type: 'login', userId: '7', timestamp: Date.now() });
       expect(mockClearSession).not.toHaveBeenCalled();
       expect(mockRefreshSession).not.toHaveBeenCalled();
+      // href unchanged — no redirect from a non-auth page
+      expect(window.location.href).toBe('http://localhost/profile');
+    });
+
+    it('redirects to /dashboard when on /login (no callbackUrl)', () => {
+      mockUser = { id: 7, token: 'current-token' };
+      setPathname('/login');
+      render(<AuthProvider><div /></AuthProvider>);
+      registeredHandler!({ type: 'login', userId: '7', timestamp: Date.now() });
+      expect(window.location.href).toBe('/dashboard');
+    });
+
+    it('redirects to callbackUrl when on /login?callbackUrl=/settings', () => {
+      mockUser = { id: 7, token: 'current-token' };
+      setUrl('/login', '?callbackUrl=/settings');
+      render(<AuthProvider><div /></AuthProvider>);
+      registeredHandler!({ type: 'login', userId: '7', timestamp: Date.now() });
+      expect(window.location.href).toBe('/settings');
     });
   });
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // Login message — different user
+  // ─────────────────────────────────────────────────────────────────────────
+
   describe('login message — different user', () => {
-    it('calls clearSession and refreshSession when a different user logs in', async () => {
+    it('calls clearSession and refreshSession', async () => {
       mockUser = { id: 3, token: 'old-token' };
       render(<AuthProvider><div /></AuthProvider>);
       registeredHandler!({ type: 'login', userId: '99', timestamp: Date.now() });
@@ -131,6 +190,48 @@ describe('AuthProvider — cross-tab coordination', () => {
       expect(mockRefreshSession).not.toHaveBeenCalled();
     });
 
+    it('redirects to /dashboard after successful refresh when on /login (no callbackUrl)', async () => {
+      setPathname('/login');
+      mockUser = null;
+      render(<AuthProvider><div /></AuthProvider>);
+      registeredHandler!({ type: 'login', userId: '99', timestamp: Date.now() });
+      await vi.waitFor(() => {
+        expect(window.location.href).toBe('/dashboard');
+      });
+    });
+
+    it('redirects to callbackUrl after successful refresh when on /login?callbackUrl=/profile', async () => {
+      setUrl('/login', '?callbackUrl=/profile');
+      mockUser = null;
+      render(<AuthProvider><div /></AuthProvider>);
+      registeredHandler!({ type: 'login', userId: '99', timestamp: Date.now() });
+      await vi.waitFor(() => {
+        expect(window.location.href).toBe('/profile');
+      });
+    });
+
+    it('does not redirect after successful refresh when on a protected route', async () => {
+      setPathname('/profile');
+      mockUser = { id: 3, token: 'old-token' };
+      render(<AuthProvider><div /></AuthProvider>);
+      registeredHandler!({ type: 'login', userId: '99', timestamp: Date.now() });
+      await vi.waitFor(() => {
+        expect(mockRefreshSession).toHaveBeenCalled();
+      });
+      // href stays on /profile — no redirect from a non-auth page
+      expect(window.location.href).toBe('http://localhost/profile');
+    });
+
+    it('rejects an external callbackUrl and falls back to /dashboard', async () => {
+      setUrl('/login', '?callbackUrl=//evil.com/steal');
+      mockUser = null;
+      render(<AuthProvider><div /></AuthProvider>);
+      registeredHandler!({ type: 'login', userId: '99', timestamp: Date.now() });
+      await vi.waitFor(() => {
+        expect(window.location.href).toBe('/dashboard');
+      });
+    });
+
     it('redirects to /login when refreshSession fails', async () => {
       mockUser = { id: 3, token: 'old-token' };
       mockRefreshSession.mockRejectedValue(new Error('refresh failed'));
@@ -141,6 +242,10 @@ describe('AuthProvider — cross-tab coordination', () => {
       });
     });
   });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Refresh message
+  // ─────────────────────────────────────────────────────────────────────────
 
   describe('refresh message', () => {
     it('does not trigger clearSession or refreshSession (handled inside tab-sync)', () => {

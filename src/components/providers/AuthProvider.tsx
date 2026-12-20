@@ -2,13 +2,30 @@
 
 import { useEffect } from 'react';
 import { useAuthStore } from '@/store/auth.store';
-import { STORAGE_KEYS } from '@/constants';
+import { STORAGE_KEYS, ROUTES } from '@/constants';
 import { refreshSession } from '@/lib/api/refresh-session';
 import { onAuthMessage, type AuthMessage } from '@/lib/auth/tab-sync';
 
 function hasSessionHint(): boolean {
   if (typeof document === 'undefined') return false;
   return document.cookie.split(';').some((c) => c.trim().startsWith(`${STORAGE_KEYS.SESSION_HINT}=1`));
+}
+
+const AUTH_PAGES: string[] = [ROUTES.LOGIN, ROUTES.REGISTER];
+
+function isOnAuthPage(): boolean {
+  return typeof window !== 'undefined' && AUTH_PAGES.includes(window.location.pathname);
+}
+
+// Returns the destination for a post-login redirect: the callbackUrl query param
+// (if it's a safe internal path) or /dashboard. Never returns an external URL.
+function getPostLoginDestination(): string {
+  if (typeof window === 'undefined') return ROUTES.DASHBOARD;
+  const callbackUrl = new URLSearchParams(window.location.search).get('callbackUrl');
+  if (callbackUrl && callbackUrl.startsWith('/') && !callbackUrl.startsWith('//')) {
+    return callbackUrl;
+  }
+  return ROUTES.DASHBOARD;
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -46,27 +63,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const store = useAuthStore.getState();
 
       if (msg.type === 'logout') {
+        const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
         // Public booking pages don't require auth — no need to redirect.
-        if (typeof window !== 'undefined' && window.location.pathname.startsWith('/agendar')) return;
+        if (pathname.startsWith('/agendar')) return;
+        // Already on an auth page — nothing to disrupt.
+        if (AUTH_PAGES.includes(pathname)) return;
+        // Protected route: clear session and redirect, preserving the current
+        // pathname as callbackUrl so the user returns here after re-login.
         store.clearSession();
-        if (typeof window !== 'undefined') window.location.href = '/login';
+        if (typeof window !== 'undefined') {
+          window.location.href = `${ROUTES.LOGIN}?callbackUrl=${encodeURIComponent(pathname)}`;
+        }
         return;
       }
 
       if (msg.type === 'login') {
         const currentId = store.user?.id != null ? String(store.user.id) : '';
         const incomingId = msg.userId ?? '';
-        // Same user logged in again on another tab — no disruption needed.
-        if (currentId !== '' && currentId === incomingId) return;
+        // Same user logged in again on another tab.
+        if (currentId !== '' && currentId === incomingId) {
+          // If the tab is stuck on an auth page, navigate away so the sign-in
+          // form isn't displayed while a valid session already exists.
+          if (isOnAuthPage() && typeof window !== 'undefined') {
+            window.location.href = getPostLoginDestination();
+          }
+          return;
+        }
         // If this tab is already handling an auth transition, don't double-trigger.
         if (store.isLoading) return;
-        // Different user: silently drop the old session and restore the new one
-        // using the fresh HttpOnly refresh cookie that the other tab just set.
+        // Different user (or no current user): silently drop the old session and
+        // restore the new one via the fresh HttpOnly refresh cookie.
         store.setLoading(true);
         store.clearSession();
         refreshSession()
+          .then(() => {
+            // Session restored: navigate away from auth pages to avoid leaving
+            // the user at the sign-in form while already authenticated.
+            if (isOnAuthPage() && typeof window !== 'undefined') {
+              window.location.href = getPostLoginDestination();
+            }
+          })
           .catch(() => {
-            if (typeof window !== 'undefined') window.location.href = '/login';
+            if (typeof window !== 'undefined') window.location.href = ROUTES.LOGIN;
           })
           .finally(() => useAuthStore.getState().setLoading(false));
       }
