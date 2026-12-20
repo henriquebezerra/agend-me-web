@@ -40,11 +40,14 @@ export default function EstablishmentDetailPage() {
   const [isUpdatingService, setIsUpdatingService] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
 
+  const sortByTitle = (list: Service[]) =>
+    [...list].sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR', { sensitivity: 'base' }));
+
   const onSubmitService = async (data: ServiceFormData) => {
     setIsCreatingService(true);
     try {
       const novo = await servicoService.create(numericId, data);
-      setServices((prev) => [...prev, novo]);
+      setServices((prev) => sortByTitle([...prev, novo]));
       toast.success(t('serviceForm.successToast'));
       setServiceDialogOpen(false);
     } catch (error) {
@@ -69,7 +72,7 @@ export default function EstablishmentDetailPage() {
     setIsUpdatingService(true);
     try {
       const updated = await servicoService.update(numericId, editingService.id, data);
-      setServices((prev) => prev.map((s) => (s.id === editingService.id ? updated : s)));
+      setServices((prev) => sortByTitle(prev.map((s) => (s.id === editingService.id ? updated : s))));
       toast.success(t('serviceForm.updateSuccess'));
       setEditingService(null);
     } catch (error) {
@@ -90,7 +93,7 @@ export default function EstablishmentDetailPage() {
 
     servicoService
       .getByEstabelecimento(numericId)
-      .then(setServices)
+      .then((data) => setServices(sortByTitle(data)))
       .catch((err: Error) => setErrorServices(err.message ?? t('establishmentDetail.errorLoadingServices')))
       .finally(() => setIsLoadingServices(false));
   }, [id, t]);

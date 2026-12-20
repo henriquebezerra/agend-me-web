@@ -63,6 +63,7 @@ export function ServiceCard({ service, onDelete, onEdit }: ServiceCardProps) {
           <IconButton
             icon={<Trash2 className="h-4 w-4" />}
             tooltip={t('establishmentDetail.deleteServiceDialogTitle')}
+            aria-label={t('establishmentDetail.deleteServiceDialogTitle')}
             className="h-full w-12 rounded-none rounded-tr-2xl"
             containerClassName="flex-1"
             onClick={() => setDeleteOpen(true)}
@@ -73,6 +74,7 @@ export function ServiceCard({ service, onDelete, onEdit }: ServiceCardProps) {
           <IconButton
             icon={<Pencil className="h-4 w-4" />}
             tooltip={t('establishmentDetail.editService')}
+            aria-label={t('establishmentDetail.editService')}
             className="h-full w-12 rounded-none rounded-br-2xl"
             containerClassName="flex-1"
             onClick={() => onEdit?.(service)}

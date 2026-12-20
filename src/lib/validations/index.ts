@@ -123,16 +123,27 @@ export const createServiceSchema = (t: TFunction) =>
   z.object({
     titulo: z
       .string()
+      .trim()
       .min(1, t('validation.serviceTitleRequired'))
       .max(30, t('validation.serviceTitleMax')),
-    descricao: z.string().max(70).optional().or(z.literal('')),
+    descricao: z.string().max(70, t('validation.serviceDescriptionMax')).optional().or(z.literal('')),
     valor: z
       .number({ error: t('validation.servicePriceInvalid') })
-      .positive(t('validation.servicePricePositive')),
+      .positive(t('validation.servicePricePositive'))
+      .max(999999.99, t('validation.servicePriceMax'))
+      .refine(
+        v => {
+          const s = v.toString();
+          const dot = s.indexOf('.');
+          return dot === -1 || s.length - dot - 1 <= 2;
+        },
+        t('validation.servicePriceDecimals'),
+      ),
     duracaoMinutos: z
       .number({ error: t('validation.serviceDurationInvalid') })
-      .int()
-      .positive(t('validation.serviceDurationPositive')),
+      .int(t('validation.serviceDurationInteger'))
+      .min(1, t('validation.serviceDurationPositive'))
+      .max(1440, t('validation.serviceDurationMax')),
   });
 
 // ============================================================
