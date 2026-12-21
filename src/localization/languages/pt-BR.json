@@ -265,6 +265,7 @@
     },
     "bookingSuccess": "Agendamento confirmado!",
     "bookingError": "Erro ao confirmar agendamento. Tente novamente.",
+    "rateLimitError": "Muitos agendamentos feitos em pouco tempo. Tente novamente mais tarde.",
     "noAvailability": "Nenhum horário disponível para este dia.",
     "noHoursConfigured": "Horários de atendimento não configurados.",
     "noHoursActive": "Este estabelecimento não está aceitando agendamentos no momento.",

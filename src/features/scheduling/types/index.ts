@@ -31,7 +31,6 @@ export interface CreateBookingRequest {
   nome: string;
   contato: string;
   observacao?: string | null;
-  status: 'PENDING';
   horaInicio: string;
   dataAgendamento: string;
 }

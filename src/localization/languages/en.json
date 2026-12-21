@@ -265,6 +265,7 @@
     },
     "bookingSuccess": "Booking confirmed!",
     "bookingError": "Failed to confirm booking. Please try again.",
+    "rateLimitError": "Too many bookings in a short time. Please try again later.",
     "noAvailability": "No availability for this day.",
     "noHoursConfigured": "Business hours not configured.",
     "noHoursActive": "This establishment is not accepting appointments at the moment.",

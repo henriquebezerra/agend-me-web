@@ -64,7 +64,6 @@ export default function BookingServicePage() {
         nome: pendingBookingData.nome,
         contato: pendingBookingData.whatsapp,
         observacao: pendingBookingData.observacao || null,
-        status: 'PENDING',
         horaInicio: selectedTime,
         dataAgendamento,
       });
@@ -75,7 +74,9 @@ export default function BookingServicePage() {
       setIsConfirmDialogOpen(false);
       const status = (err as { response?: { status?: number; data?: { message?: string } } })?.response?.status;
       const apiMessage = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      if ((status === 409 || status === 422) && apiMessage) {
+      if (status === 429) {
+        toast.error(t('bookingPage.rateLimitError'));
+      } else if ((status === 409 || status === 422) && apiMessage) {
         toast.error(apiMessage);
         setSelectedTime(null);
       } else {
