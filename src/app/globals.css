@@ -52,6 +52,12 @@
   /* Floating Card */
   --shadow-float: 0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.7);
   --border-float: rgba(0,0,0,0.08);
+
+  /* Password Strength */
+  --color-strength-weak: var(--color-danger);
+  --color-strength-fair: var(--color-warning);
+  --color-strength-strong: var(--color-brand);
+  --color-strength-excellent: var(--color-success);
 }
 
 @variant dark (&:where(.dark, .dark *));
@@ -114,6 +120,18 @@
     cursor: not-allowed;
     opacity: 0.6;
   }
+
+  .bg-token-border { background-color: var(--border); }
+
+  .bg-strength-weak      { background-color: var(--color-strength-weak); }
+  .bg-strength-fair      { background-color: var(--color-strength-fair); }
+  .bg-strength-strong    { background-color: var(--color-strength-strong); }
+  .bg-strength-excellent { background-color: var(--color-strength-excellent); }
+
+  .text-strength-weak      { color: var(--color-strength-weak); }
+  .text-strength-fair      { color: var(--color-strength-fair); }
+  .text-strength-strong    { color: var(--color-strength-strong); }
+  .text-strength-excellent { color: var(--color-strength-excellent); }
 }
 
 /* ============================================================

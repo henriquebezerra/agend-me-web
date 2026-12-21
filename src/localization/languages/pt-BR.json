@@ -210,6 +210,16 @@
     "avatarType": "Apenas JPG, PNG e WebP são aceitos",
     "avatarSize": "A imagem deve ter no máximo 5 MB"
   },
+  "passwordStrength": {
+    "label": "Força da senha",
+    "weak": "Fraca",
+    "fair": "Média",
+    "strong": "Forte",
+    "excellent": "Excelente",
+    "checkMinLength": "Pelo menos 8 caracteres",
+    "checkUppercase": "Uma letra maiúscula",
+    "checkNumber": "Um número"
+  },
   "fab": {
     "open": "Abrir ações",
     "close": "Fechar ações",
