@@ -66,10 +66,10 @@ Testes com **Vitest** — `npx vitest run` (execução única) ou `npx vitest` (
 **Service de horários** em `src/services/businessHours.service.ts`: `getByEstabelecimento(id)` — GET `/horario-funcionamento/estabelecimento/{id}`; `save(id, horarios)` — POST (criação); `update(id, horarios)` — PUT (edição). A página controla qual chamar via flag `horariosExistentes` (true quando o GET retornou registros). Ao salvar, exibe toast de sucesso e volta para a tela anterior com `router.back()`.
 
 **Edição inline de perfil** em `src/app/(dashboard)/profile/page.tsx`: modo edição ativado pelo botão lápis (canto inferior esquerdo do card), botão Save (disquete, canto inferior direito). Em `handleSave`, o fluxo é **serial e ordenado**:
-1. `usuarioService.update` → persiste imediatamente o novo user no store: se retornar `token`, chamar `login(merged)` (store + cookie + localStorage); senão `setUser(merged)`
+1. `usuarioService.update` → persiste imediatamente o novo user no store: se retornar `token`, chamar `login(merged)` (Zustand store em memória + session hint cookie); senão `setUser(merged)`
 2. `usuarioService.uploadAvatar` (se houver arquivo) → depois `setUser(merged)` com o avatar
 
-O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o interceptor de request lê o token do localStorage a cada chamada — se o `update` rotacionar o token e ele não for persistido antes, o upload dispara com o token antigo e recebe 401. **Não usar `Promise.all`** para `update` + `uploadAvatar` — as requisições precisam ser seriais por essa dependência.
+O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o interceptor de request lê o token do estado em memória do Zustand (`useAuthStore.getState().user?.token`) a cada chamada — se o `update` rotacionar o token e ele não for persistido no store antes, o upload dispara com o token antigo e recebe 401. **Não usar `Promise.all`** para `update` + `uploadAvatar` — as requisições precisam ser seriais por essa dependência.
 
 **Slug do estabelecimento** — cada estabelecimento tem um `slug` único e amigável para URL (ex: `salao-amor-proprio`), gerado automaticamente a partir do nome via `generateSlug()` em `src/lib/utils/index.ts`. Regras:
 - Gerado no formulário de cadastro com debounce de 600ms para validação de unicidade via `establishmentService.checkSlug(slug, excludeId?)`
@@ -120,7 +120,7 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 - Cor da marca: `#268596` (teal), gradiente: `from-[#268596] to-[#1f6377]`
 - URL base da API vem da variável de ambiente `NEXT_PUBLIC_API_URL`; padrão: `http://localhost:8082`
 - `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME`, `APP_URL` e configurações da API. `APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'` — usar sempre para montar links públicos, nunca hardcodar o host. `STORAGE_KEYS` inclui: `AUTH_TOKEN` (`@agend-me-web:token` — chave do store Zustand no localStorage), `SESSION_HINT` (`agendme_session` — cookie não-HttpOnly de presença de sessão lido pelo proxy), `THEME`, `LANGUAGE` e `BOOKING_CLIENT_INFO` (`'agendme_cliente_info'` — dados do cliente para pré-preenchimento no agendamento público)
-- `src/types/index.ts` define `User` e `UserRole` (`'PRESTADOR' | 'ADMIN' | 'CLIENTE'`)
+- `src/types/index.ts` define `User` e `UserRole` (`'Admin'` — papel único emitido pelo backend no JWT)
 - Validações usam schemas Zod em `src/lib/validations/index.ts`, consumidos via `@hookform/resolvers/zod`
 - Alias de caminho `@/` aponta para `src/`
 
