@@ -11,6 +11,7 @@ import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Dialog } from '@/components/ui/Dialog';
+import { PasswordStrengthMeter } from '@/components/ui/PasswordStrengthMeter';
 import usuarioService from '@/services/usuario.service';
 import { APP_NAME } from '@/constants';
 import { createRegisterSchema, type RegisterFormData } from '@/lib/validations';
@@ -22,9 +23,10 @@ export default function RegisterPage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [successOpen, setSuccessOpen] = useState(false);
   const registerSchema = useMemo(() => createRegisterSchema(t), [t]);
-  const { register, handleSubmit, formState: { errors } } = useForm<RegisterFormData>({
+  const { register, handleSubmit, formState: { errors }, watch } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
   });
+  const password = watch('password');
 
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
@@ -70,7 +72,7 @@ export default function RegisterPage() {
           )}
 
           {/* Form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 px-2 sm:px-0">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4 px-2 sm:px-0">
             <Input
               label={t('register.nameLabel')}
               type="text"
@@ -103,6 +105,8 @@ export default function RegisterPage() {
               error={errors.password?.message}
               disabled={isLoading}
             />
+
+            <PasswordStrengthMeter password={password ?? ''} />
 
             <Input
               label={t('register.confirmPasswordLabel')}

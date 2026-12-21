@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createLoginSchema, createRegisterSchema, createEstablishmentSchema, SLUG_RESERVED_WORDS } from '../index';
+import { createLoginSchema, createRegisterSchema, createEstablishmentSchema, SLUG_RESERVED_WORDS, isValidEmailFormat } from '../index';
 import type { TFunction } from 'i18next';
 
 // Minimal stub: returns the key itself so we can inspect which validation fired
@@ -106,6 +106,91 @@ describe('createRegisterSchema', () => {
     const result = schema.safeParse({ ...valid, nome: 'J' });
     expect(result.success).toBe(false);
   });
+});
+
+describe('isValidEmailFormat', () => {
+  it('accepts standard email', () => {
+    expect(isValidEmailFormat('user@example.com')).toBe(true);
+  });
+
+  it('accepts email with subdomain', () => {
+    expect(isValidEmailFormat('user@mail.example.com')).toBe(true);
+  });
+
+  it('accepts email with + tag', () => {
+    expect(isValidEmailFormat('user+tag@example.com')).toBe(true);
+  });
+
+  it('rejects email without @', () => {
+    expect(isValidEmailFormat('notanemail')).toBe(false);
+  });
+
+  it('rejects email without domain', () => {
+    expect(isValidEmailFormat('user@')).toBe(false);
+  });
+
+  it('rejects email without TLD', () => {
+    expect(isValidEmailFormat('user@nodomain')).toBe(false);
+  });
+
+  it('rejects email with single-char TLD', () => {
+    expect(isValidEmailFormat('user@domain.c')).toBe(false);
+  });
+
+  it('rejects email with spaces', () => {
+    expect(isValidEmailFormat('user @example.com')).toBe(false);
+  });
+
+  it('rejects empty string', () => {
+    expect(isValidEmailFormat('')).toBe(false);
+  });
+
+  it('trims before checking', () => {
+    expect(isValidEmailFormat('  user@example.com  ')).toBe(true);
+  });
+});
+
+describe('email validation — consistent across schemas', () => {
+  const t: TFunction = ((key: string) => key) as TFunction;
+  const loginSchema = createLoginSchema(t);
+  const registerSchema = createRegisterSchema(t);
+
+  const invalidEmails = [
+    { label: 'no TLD', value: 'user@nodomain' },
+    { label: 'no @', value: 'notanemail' },
+    { label: 'with space', value: 'user @example.com' },
+    { label: 'empty', value: '' },
+  ];
+
+  for (const { label, value } of invalidEmails) {
+    it(`login rejects ${label}`, () => {
+      expect(loginSchema.safeParse({ email: value, password: 'pass' }).success).toBe(false);
+    });
+
+    it(`register rejects ${label}`, () => {
+      expect(registerSchema.safeParse({
+        nome: 'Test User', email: value, password: 'Passw0rd', confirmPassword: 'Passw0rd',
+      }).success).toBe(false);
+    });
+  }
+
+  const validEmails = [
+    { label: 'standard', value: 'user@example.com' },
+    { label: 'with subdomain', value: 'user@mail.example.com' },
+    { label: 'with + tag', value: 'user+tag@example.com' },
+  ];
+
+  for (const { label, value } of validEmails) {
+    it(`login accepts ${label}`, () => {
+      expect(loginSchema.safeParse({ email: value, password: 'pass' }).success).toBe(true);
+    });
+
+    it(`register accepts ${label}`, () => {
+      expect(registerSchema.safeParse({
+        nome: 'Test User', email: value, password: 'Passw0rd', confirmPassword: 'Passw0rd',
+      }).success).toBe(true);
+    });
+  }
 });
 
 describe('createEstablishmentSchema', () => {

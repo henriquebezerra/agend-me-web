@@ -2,12 +2,28 @@ import { z } from 'zod';
 import type { TFunction } from 'i18next';
 
 // ============================================================
+// Shared email helpers
+// ============================================================
+
+const EMAIL_TLD_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export const isValidEmailFormat = (email: string): boolean =>
+  EMAIL_TLD_RE.test(email.trim());
+
+const emailField = (t: TFunction) =>
+  z.string()
+    .trim()
+    .min(1, t('validation.emailRequired'))
+    .email(t('validation.emailInvalid'))
+    .refine(isValidEmailFormat, t('validation.emailInvalid'));
+
+// ============================================================
 // Auth Validations
 // ============================================================
 
 export const createLoginSchema = (t: TFunction) =>
   z.object({
-    email: z.string().trim().min(1, t('validation.emailRequired')).email(t('validation.emailInvalid')),
+    email: emailField(t),
     password: z.string().trim().min(1, t('validation.passwordRequired')),
   });
 
@@ -17,12 +33,7 @@ export const createRegisterSchema = (t: TFunction) =>
       .string()
       .min(2, t('validation.nameMin', { count: 2 }))
       .max(100, t('validation.nameMax')),
-    email: z
-      .string()
-      .trim()
-      .min(1, t('validation.emailRequired'))
-      .email(t('validation.emailInvalid'))
-      .refine((val) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val), t('validation.emailInvalid')),
+    email: emailField(t),
     password: z
       .string()
       .min(8, t('validation.passwordMin', { count: 8 }))

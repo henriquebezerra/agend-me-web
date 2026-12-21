@@ -15,6 +15,7 @@ import { EstablishmentCard } from '@/components/ui/EstablishmentCard';
 import establishmentService from '@/services/establishment.service';
 import usuarioService from '@/services/usuario.service';
 import { getUserAvatarUrl } from '@/lib/utils';
+import { isValidEmailFormat } from '@/lib/validations';
 import type { Establishment } from '@/types/establishment';
 
 export default function ProfilePage() {
@@ -70,7 +71,7 @@ export default function ProfilePage() {
   const handleSave = async () => {
     if (!user) return;
     setIsSaving(true);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(editEmail.trim())) {
+    if (!isValidEmailFormat(editEmail)) {
       toast.error(t('validation.emailInvalid'));
       setIsSaving(false);
       return;
