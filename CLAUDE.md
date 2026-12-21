@@ -137,3 +137,12 @@ Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`, `--c
 - `.env.local` — valores de desenvolvimento local; não commitado no git
 - `.env.prod` — template com chaves e valores vazios; serve apenas como referência para configurar as variáveis diretamente na plataforma AWS (EB / ECS / Amplify); não é carregado automaticamente por nenhum runtime
 - `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL` e `NEXT_PUBLIC_APP_NAME` são as três variáveis públicas do projeto
+
+**Varredura de código morto** — a cada alteração (feature, correção, refatoração, spec), antes de concluir, identificar e remover o que ficou morto:
+- Tipos, interfaces e aliases sem nenhum uso (ex.: tipo de payload antigo após criar um tipo de requisição novo)
+- Funções, componentes e hooks sem chamador; imports não usados; constantes órfãs
+- Chaves i18n (`pt-BR` e `en-US`) de telas ou mensagens que deixaram de existir
+- Testes que testam código removido — remover junto, não deixar quebrando nem comentado
+- Código comentado "para depois": remover; o git guarda o histórico
+
+Como verificar: `grep` por cada símbolo removido/renomeado (zero referências = morto), `npm run type-check`, `npm run lint`, suíte Vitest verde. A remoção entra no mesmo commit da alteração. Não remover por precaução sem confirmar — falso positivo quebra funcionalidade. Faxina geral do repositório fora do escopo da alteração requer pedido explícito.
