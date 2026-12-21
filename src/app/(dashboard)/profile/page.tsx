@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Calendar, Camera, Pencil, Plus, Save, UserCircle2, X } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Calendar, Camera, ChevronDown, KeyRound, Pencil, Plus, Save, UserCircle2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store/auth.store';
 import { ROUTES } from '@/constants';
@@ -11,11 +13,17 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
 import { EstablishmentCard } from '@/components/ui/EstablishmentCard';
+import { PasswordStrengthMeter } from '@/components/ui/PasswordStrengthMeter';
 import establishmentService from '@/services/establishment.service';
 import usuarioService from '@/services/usuario.service';
 import { getUserAvatarUrl } from '@/lib/utils';
-import { isValidEmailFormat } from '@/lib/validations';
+import {
+  isValidEmailFormat,
+  createChangePasswordSchema,
+  type ChangePasswordFormData,
+} from '@/lib/validations';
 import type { Establishment } from '@/types/establishment';
 
 export default function ProfilePage() {
@@ -36,8 +44,23 @@ export default function ProfilePage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  const [isPasswordSectionOpen, setIsPasswordSectionOpen] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
   const emailInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const changePasswordSchema = useMemo(() => createChangePasswordSchema(t), [t]);
+  const {
+    register: registerPwd,
+    handleSubmit: handleSubmitPwd,
+    formState: { errors: pwdErrors },
+    watch: watchPwd,
+    reset: resetPwd,
+  } = useForm<ChangePasswordFormData>({
+    resolver: zodResolver(changePasswordSchema),
+  });
+  const novaSenha = watchPwd('novaSenha');
 
   useEffect(() => {
     establishmentService.getMyEstablishments()
@@ -97,6 +120,30 @@ export default function ProfilePage() {
       toast.error(error instanceof Error && error.message ? error.message : t('profile.errorSavingProfile'));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleTogglePasswordSection = () => {
+    if (isPasswordSectionOpen) {
+      resetPwd();
+    }
+    setIsPasswordSectionOpen((prev) => !prev);
+  };
+
+  const handleChangePassword = async (data: ChangePasswordFormData) => {
+    setIsChangingPassword(true);
+    try {
+      await usuarioService.changePassword({
+        senhaAtual: data.senhaAtual,
+        novaSenha: data.novaSenha,
+      });
+      toast.success(t('changePassword.successToast'));
+      resetPwd();
+      setIsPasswordSectionOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : t('changePassword.errorDefault'));
+    } finally {
+      setIsChangingPassword(false);
     }
   };
 
@@ -200,6 +247,100 @@ export default function ProfilePage() {
                 {user?.email ?? '—'}
               </p>
             </div>
+          )}
+        </CardBody>
+      </Card>
+
+      {/* Seção Trocar senha */}
+      <Card>
+        <CardBody className="flex flex-col gap-4 py-4">
+          <button
+            type="button"
+            onClick={handleTogglePasswordSection}
+            className="flex w-full items-center justify-between text-left"
+          >
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-token-brand" strokeWidth={1.5} />
+              <span className="text-base font-semibold text-token-primary">
+                {t('changePassword.title')}
+              </span>
+            </div>
+            <ChevronDown
+              className={`h-5 w-5 text-token-muted transition-transform duration-200 ${
+                isPasswordSectionOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {isPasswordSectionOpen && (
+            <form
+              onSubmit={handleSubmitPwd(handleChangePassword)}
+              noValidate
+              className="flex flex-col gap-4"
+            >
+              <Input
+                label={t('changePassword.currentPasswordLabel')}
+                type="password"
+                placeholder={t('changePassword.currentPasswordPlaceholder')}
+                id="change-password-current"
+                autoComplete="current-password"
+                {...registerPwd('senhaAtual')}
+                error={pwdErrors.senhaAtual?.message}
+                disabled={isChangingPassword}
+              />
+
+              <Input
+                label={t('changePassword.newPasswordLabel')}
+                type="password"
+                placeholder={t('changePassword.newPasswordPlaceholder')}
+                id="change-password-new"
+                autoComplete="new-password"
+                {...registerPwd('novaSenha')}
+                error={pwdErrors.novaSenha?.message}
+                disabled={isChangingPassword}
+              />
+
+              <PasswordStrengthMeter password={novaSenha ?? ''} />
+
+              <Input
+                label={t('changePassword.confirmNewPasswordLabel')}
+                type="password"
+                placeholder={t('changePassword.confirmNewPasswordPlaceholder')}
+                id="change-password-confirm"
+                autoComplete="new-password"
+                {...registerPwd('confirmaNovaSenha')}
+                error={pwdErrors.confirmaNovaSenha?.message}
+                disabled={isChangingPassword}
+              />
+
+              <p className="text-xs text-token-muted">
+                {t('changePassword.otherSessionsWarning')}
+              </p>
+
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  className="flex-1"
+                  onClick={handleTogglePasswordSection}
+                  disabled={isChangingPassword}
+                >
+                  {t('changePassword.cancel')}
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  className="flex-1"
+                  disabled={isChangingPassword}
+                >
+                  {isChangingPassword
+                    ? t('changePassword.loading')
+                    : t('changePassword.submitButton')}
+                </Button>
+              </div>
+            </form>
           )}
         </CardBody>
       </Card>

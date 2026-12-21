@@ -285,6 +285,21 @@
       "privacyNotice": "Your number will only be used to send the receipt and a reminder for this appointment."
     }
   },
+  "changePassword": {
+    "title": "Change password",
+    "currentPasswordLabel": "Current password",
+    "currentPasswordPlaceholder": "••••••••",
+    "newPasswordLabel": "New password",
+    "newPasswordPlaceholder": "••••••••",
+    "confirmNewPasswordLabel": "Confirm new password",
+    "confirmNewPasswordPlaceholder": "••••••••",
+    "submitButton": "Change password",
+    "loading": "Changing...",
+    "successToast": "Password changed successfully! Other sessions have been disconnected.",
+    "otherSessionsWarning": "Other open sessions will be disconnected upon confirmation.",
+    "errorDefault": "Failed to change password. Please try again.",
+    "cancel": "Cancel"
+  },
   "establishmentDetail": {
     "address": "Address",
     "phone": "Phone",

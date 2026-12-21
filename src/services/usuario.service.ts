@@ -12,6 +12,11 @@ export interface UpdateUsuarioPayload {
   email: string;
 }
 
+export interface ChangePasswordPayload {
+  senhaAtual: string;
+  novaSenha: string;
+}
+
 
 const usuarioService = {
   create: async (payload: CreateUsuarioPayload): Promise<User> => {
@@ -26,6 +31,10 @@ const usuarioService = {
   update: async (payload: UpdateUsuarioPayload): Promise<User> => {
     const response = await api.put<User>('/usuario', payload);
     return response.data;
+  },
+
+  changePassword: async (payload: ChangePasswordPayload): Promise<void> => {
+    await api.put('/usuario/senha', payload);
   },
 
   uploadAvatar: async (file: File): Promise<User> => {

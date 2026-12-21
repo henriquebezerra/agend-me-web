@@ -201,8 +201,35 @@ export const createBookingClientSchema = (t: TFunction) =>
     observacao: z.string().max(150).optional().or(z.literal('')),
   });
 
+// ============================================================
+// Change Password Validations
+// ============================================================
+
+export const createChangePasswordSchema = (t: TFunction) =>
+  z
+    .object({
+      senhaAtual: z.string().min(1, t('validation.passwordRequired')),
+      novaSenha: z
+        .string()
+        .min(8, t('validation.passwordMin', { count: 8 }))
+        .max(72, t('validation.passwordMax'))
+        .regex(/[A-Z]/, t('validation.passwordUppercase'))
+        .regex(/[0-9]/, t('validation.passwordNumber')),
+      confirmaNovaSenha: z.string().min(1, t('validation.confirmPasswordRequired')),
+    })
+    .superRefine(({ novaSenha, confirmaNovaSenha }, ctx) => {
+      if (novaSenha !== confirmaNovaSenha) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t('validation.passwordMismatch'),
+          path: ['confirmaNovaSenha'],
+        });
+      }
+    });
+
 export type LoginFormData = z.infer<ReturnType<typeof createLoginSchema>>;
 export type RegisterFormData = z.infer<ReturnType<typeof createRegisterSchema>>;
+export type ChangePasswordFormData = z.infer<ReturnType<typeof createChangePasswordSchema>>;
 export type AppointmentFormData = z.infer<ReturnType<typeof createAppointmentSchema>>;
 export type ClientFormData = z.infer<ReturnType<typeof createClientSchema>>;
 export type ServiceFormData = z.infer<ReturnType<typeof createServiceSchema>>;

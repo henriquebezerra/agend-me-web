@@ -285,6 +285,21 @@
       "privacyNotice": "Seu número será usado apenas para envio do comprovante e lembrete deste agendamento."
     }
   },
+  "changePassword": {
+    "title": "Trocar senha",
+    "currentPasswordLabel": "Senha atual",
+    "currentPasswordPlaceholder": "••••••••",
+    "newPasswordLabel": "Nova senha",
+    "newPasswordPlaceholder": "••••••••",
+    "confirmNewPasswordLabel": "Confirmar nova senha",
+    "confirmNewPasswordPlaceholder": "••••••••",
+    "submitButton": "Trocar senha",
+    "loading": "Trocando...",
+    "successToast": "Senha alterada com sucesso! Outras sessões foram desconectadas.",
+    "otherSessionsWarning": "Outras sessões abertas serão desconectadas ao confirmar.",
+    "errorDefault": "Erro ao trocar a senha. Tente novamente.",
+    "cancel": "Cancelar"
+  },
   "establishmentDetail": {
     "address": "Endereço",
     "phone": "Telefone",
