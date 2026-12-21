@@ -5,7 +5,7 @@ import { type User } from '@/types';
 // Auth Service — handles all authentication API calls
 // ============================================================
 
-export interface LoginCredentials {
+interface LoginCredentials {
   email: string;
   password: string;
 }
@@ -25,11 +25,6 @@ const authService = {
     await api.post('/auth/logout', null, {
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
     });
-  },
-
-  me: async (): Promise<User> => {
-    const response = await api.get<User>('/auth/me');
-    return response.data;
   },
 };
 
