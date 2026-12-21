@@ -5,6 +5,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { STORAGE_KEYS, ROUTES } from '@/constants';
 import { refreshSession } from '@/lib/api/refresh-session';
 import { onAuthMessage, type AuthMessage } from '@/lib/auth/tab-sync';
+import { getSafeRedirect } from '@/lib/auth/redirect';
 
 function hasSessionHint(): boolean {
   if (typeof document === 'undefined') return false;
@@ -17,15 +18,10 @@ function isOnAuthPage(): boolean {
   return typeof window !== 'undefined' && AUTH_PAGES.includes(window.location.pathname);
 }
 
-// Returns the destination for a post-login redirect: the callbackUrl query param
-// (if it's a safe internal path) or /dashboard. Never returns an external URL.
 function getPostLoginDestination(): string {
   if (typeof window === 'undefined') return ROUTES.DASHBOARD;
   const callbackUrl = new URLSearchParams(window.location.search).get('callbackUrl');
-  if (callbackUrl && callbackUrl.startsWith('/') && !callbackUrl.startsWith('//')) {
-    return callbackUrl;
-  }
-  return ROUTES.DASHBOARD;
+  return getSafeRedirect(callbackUrl);
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

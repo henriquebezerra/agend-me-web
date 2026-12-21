@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,9 +14,11 @@ import authService from '@/services/auth.service';
 import { useAuthStore } from '@/store/auth.store';
 import { APP_NAME } from '@/constants';
 import { createLoginSchema, type LoginFormData } from '@/lib/validations';
+import { getSafeRedirect } from '@/lib/auth/redirect';
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -32,7 +34,7 @@ export default function LoginPage() {
     try {
       const user = await authService.login(data);
       useAuthStore.getState().login(user);
-      router.push('/dashboard');
+      router.push(getSafeRedirect(searchParams.get('callbackUrl')));
     } catch (error) {
       const message =
         error instanceof Error && error.message
