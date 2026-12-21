@@ -32,34 +32,37 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
 
   return (
     <div className="flex flex-col gap-2">
-      {level > 0 && levelClasses && levelKey && (
-        <div className="flex items-center gap-2">
-          <div
-            className="flex flex-1 gap-1"
-            role="progressbar"
-            aria-valuenow={level}
-            aria-valuemin={0}
-            aria-valuemax={4}
-            aria-label={t('passwordStrength.label')}
-          >
-            {([1, 2, 3, 4] as const).map((seg) => (
-              <div
-                key={seg}
-                className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                  seg <= level ? levelClasses.bar : 'bg-token-border'
-                }`}
-              />
-            ))}
+      {/* min-h-4 reserves the bar row height so the checklist never jumps */}
+      <div className="min-h-4">
+        {level > 0 && levelClasses && levelKey && (
+          <div className="flex items-center gap-2">
+            <div
+              className="flex flex-1 gap-1"
+              role="progressbar"
+              aria-valuenow={level}
+              aria-valuemin={0}
+              aria-valuemax={4}
+              aria-label={t('passwordStrength.label')}
+            >
+              {([1, 2, 3, 4] as const).map((seg) => (
+                <div
+                  key={seg}
+                  className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                    seg <= level ? levelClasses.bar : 'bg-token-border'
+                  }`}
+                />
+              ))}
+            </div>
+            <span
+              aria-live="polite"
+              aria-atomic="true"
+              className={`text-xs font-medium min-w-[52px] text-right ${levelClasses.text}`}
+            >
+              {t(`passwordStrength.${levelKey}`)}
+            </span>
           </div>
-          <span
-            aria-live="polite"
-            aria-atomic="true"
-            className={`text-xs font-medium min-w-[52px] text-right ${levelClasses.text}`}
-          >
-            {t(`passwordStrength.${levelKey}`)}
-          </span>
-        </div>
-      )}
+        )}
+      </div>
 
       <ul className="flex flex-col gap-0.5">
         {requiredCriteria.map(({ key, label, met }) => (
