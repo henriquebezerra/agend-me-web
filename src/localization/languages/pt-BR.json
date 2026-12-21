@@ -374,6 +374,8 @@
     "pagerInfo": "{{count}} agendamento(s)",
     "pagerPrev": "Página anterior",
     "pagerNext": "Próxima página",
+    "pagerPage": "Página {{page}}",
+    "pagerAriaLabel": "Paginação dos agendamentos",
     "confirmSuccess": "Agendamento confirmado!",
     "completeSuccess": "Agendamento concluído!",
     "cancelSuccess": "Agendamento cancelado!",

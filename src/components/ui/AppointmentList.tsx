@@ -6,8 +6,6 @@ import {
   AlertCircle,
   CalendarCheck2,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   Search,
   X,
@@ -18,6 +16,7 @@ import appointmentsService from '@/services/appointments.service';
 import { buildPageWindow } from '@/lib/utils/paginationUtils';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { Pagination } from './Pagination';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -152,7 +151,7 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
           dataFim: dateTo || undefined,
           busca: busca || undefined,
           page: targetPage,
-          size: 20,
+          size: 10,
         });
         setData(result);
         // If the page is now empty and we're not on page 0, go back one
@@ -629,6 +628,8 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
                 }}
                 prevLabel={t('appointments.pagerPrev')}
                 nextLabel={t('appointments.pagerNext')}
+                pageLabel={(p) => t('appointments.pagerPage', { page: p })}
+                ariaLabel={t('appointments.pagerAriaLabel')}
               />
             )}
           </div>
@@ -974,64 +975,3 @@ function AppointmentDetailBody({
   );
 }
 
-// ─── Pagination ────────────────────────────────────────────────────────────────
-
-interface PaginationProps {
-  current: number; // 1-based
-  total: number;
-  window: (number | '...')[];
-  onPageChange: (page: number) => void;
-  prevLabel: string;
-  nextLabel: string;
-}
-
-function Pagination({ current, total, window: win, onPageChange, prevLabel, nextLabel }: PaginationProps) {
-  return (
-    <nav aria-label="Paginação dos agendamentos" className="flex items-center gap-0.5">
-      {/* Previous */}
-      <button
-        type="button"
-        disabled={current === 1}
-        aria-label={prevLabel}
-        onClick={() => onPageChange(current - 1)}
-        className="flex h-10 min-w-[44px] items-center justify-center rounded-lg p-1 text-slate-500 transition-colors hover:bg-[#f0f8fa] hover:text-[#268596] disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-[#268596]/10 sm:min-w-[36px] sm:h-9"
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </button>
-
-      {win.map((entry, i) =>
-        entry === '...' ? (
-          <span key={`ellipsis-${i}`} className="px-1 text-sm text-slate-400">
-            …
-          </span>
-        ) : (
-          <button
-            key={entry}
-            type="button"
-            aria-label={`Página ${entry}`}
-            aria-current={entry === current ? 'page' : undefined}
-            onClick={() => onPageChange(entry)}
-            className={`flex h-10 min-w-[44px] items-center justify-center rounded-lg p-1 text-sm transition-colors sm:h-9 sm:min-w-[36px] ${
-              entry === current
-                ? 'font-extrabold text-[#268596] text-base'
-                : 'text-slate-500 hover:bg-[#f0f8fa] hover:text-[#1f6377] dark:text-slate-400 dark:hover:bg-[#268596]/10'
-            }`}
-          >
-            {entry}
-          </button>
-        ),
-      )}
-
-      {/* Next */}
-      <button
-        type="button"
-        disabled={current === total}
-        aria-label={nextLabel}
-        onClick={() => onPageChange(current + 1)}
-        className="flex h-10 min-w-[44px] items-center justify-center rounded-lg p-1 text-slate-500 transition-colors hover:bg-[#f0f8fa] hover:text-[#268596] disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-[#268596]/10 sm:min-w-[36px] sm:h-9"
-      >
-        <ChevronRight className="h-4 w-4" />
-      </button>
-    </nav>
-  );
-}

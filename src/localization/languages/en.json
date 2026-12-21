@@ -374,6 +374,8 @@
     "pagerInfo": "{{count}} appointment(s)",
     "pagerPrev": "Previous page",
     "pagerNext": "Next page",
+    "pagerPage": "Page {{page}}",
+    "pagerAriaLabel": "Appointments pagination",
     "confirmSuccess": "Appointment confirmed!",
     "completeSuccess": "Appointment completed!",
     "cancelSuccess": "Appointment cancelled!",
