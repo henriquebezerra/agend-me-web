@@ -1,0 +1,1037 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  AlertCircle,
+  CalendarCheck2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Search,
+  X,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import type { AppointmentListItem, AppointmentPage, AppointmentStatus } from '@/features/appointments/types';
+import appointmentsService from '@/services/appointments.service';
+import { buildPageWindow } from '@/lib/utils/paginationUtils';
+import { Button } from './Button';
+import { Dialog } from './Dialog';
+
+// ─── helpers ─────────────────────────────────────────────────────────────────
+
+const formatDate = (d: Date) => d.toISOString().slice(0, 10);
+
+function todayStr() {
+  return formatDate(new Date());
+}
+function weekEndStr() {
+  const d = new Date();
+  d.setDate(d.getDate() + 6);
+  return formatDate(d);
+}
+function maxDateStr() {
+  const d = new Date();
+  d.setDate(d.getDate() + 180);
+  return formatDate(d);
+}
+
+function formatDisplayDate(dateStr: string, lang: string): string {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const d = new Date(year, month - 1, day);
+  return new Intl.DateTimeFormat(lang, {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(d);
+}
+
+function formatTime(timeStr: string): string {
+  return timeStr.slice(0, 5);
+}
+
+function formatPhone(digits: string): string {
+  if (digits.length === 11)
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  if (digits.length === 10)
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return digits;
+}
+
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+}
+
+function formatCreatedAt(isoStr: string, lang: string): string {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  return new Intl.DateTimeFormat(lang, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
+}
+
+// ─── status badge ─────────────────────────────────────────────────────────────
+
+const STATUS_BADGE: Record<AppointmentStatus, string> = {
+  PENDING: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
+  CONFIRMED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
+  COMPLETED: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300',
+  CANCELLED: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200',
+};
+
+function StatusBadge({ status, label }: { status: AppointmentStatus; label: string }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[status]}`}
+    >
+      {label}
+    </span>
+  );
+}
+
+// ─── types ────────────────────────────────────────────────────────────────────
+
+type TabKey = AppointmentStatus;
+
+interface CancelTarget {
+  ids: number[];
+  isBatch: boolean;
+}
+
+// ─── main component ───────────────────────────────────────────────────────────
+
+interface AppointmentListProps {
+  estabelecimentoId: number;
+  /** When false (establishment detail), hides the empty-state CTA about sharing the link. */
+  showShareCta?: boolean;
+}
+
+export function AppointmentList({ estabelecimentoId, showShareCta = true }: AppointmentListProps) {
+  const { t, i18n } = useTranslation();
+
+  // ── filter state ──────────────────────────────────────────────────────────
+  const [activeTab, setActiveTab] = useState<TabKey>('PENDING');
+  const [period, setPeriod] = useState<'today' | 'week' | 'all' | 'custom'>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [busca, setBusca] = useState('');
+  const [page, setPage] = useState(0); // 0-based
+
+  // ── data state ────────────────────────────────────────────────────────────
+  const [data, setData] = useState<AppointmentPage | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // ── selection state ───────────────────────────────────────────────────────
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+
+  // ── modal / dialog state ──────────────────────────────────────────────────
+  const [detailItem, setDetailItem] = useState<AppointmentListItem | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<CancelTarget | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const maxDate = maxDateStr();
+
+  // ── fetch ──────────────────────────────────────────────────────────────────
+  const fetchData = useCallback(
+    async (targetPage = page) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await appointmentsService.list(estabelecimentoId, {
+          status: activeTab,
+          dataInicio: dateFrom || undefined,
+          dataFim: dateTo || undefined,
+          busca: busca || undefined,
+          page: targetPage,
+          size: 20,
+        });
+        setData(result);
+        // If the page is now empty and we're not on page 0, go back one
+        if (result.itens.length === 0 && targetPage > 0) {
+          setPage(targetPage - 1);
+        }
+      } catch {
+        setError(t('appointments.errorLoading'));
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [estabelecimentoId, activeTab, dateFrom, dateTo, busca, page, t],
+  );
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading state before async fetch is intentional
+    fetchData(page);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estabelecimentoId, activeTab, period, dateFrom, dateTo, busca, page]);
+
+  // ── search debounce ────────────────────────────────────────────────────────
+  const handleSearchChange = (value: string) => {
+    setSearchInput(value);
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      setBusca(value.trim());
+      setPage(0);
+      setSelectedIds(new Set());
+    }, 300);
+  };
+
+  const handleClearSearch = () => {
+    setSearchInput('');
+    setBusca('');
+    setPage(0);
+    setSelectedIds(new Set());
+  };
+
+  // ── period helpers ─────────────────────────────────────────────────────────
+  const handleSetPeriod = (p: 'today' | 'week' | 'all') => {
+    setPeriod(p);
+    setPage(0);
+    setSelectedIds(new Set());
+    if (p === 'today') {
+      const t2 = todayStr();
+      setDateFrom(t2);
+      setDateTo(t2);
+    } else if (p === 'week') {
+      setDateFrom(todayStr());
+      setDateTo(weekEndStr());
+    } else {
+      setDateFrom('');
+      setDateTo('');
+    }
+  };
+
+  const handleDateChange = (which: 'from' | 'to', value: string) => {
+    setPeriod('custom');
+    setPage(0);
+    setSelectedIds(new Set());
+    if (which === 'from') setDateFrom(value);
+    else setDateTo(value);
+  };
+
+  // ── tab change ─────────────────────────────────────────────────────────────
+  const handleTabChange = (tab: TabKey) => {
+    setActiveTab(tab);
+    setPage(0);
+    setSelectedIds(new Set());
+  };
+
+  // ── selection ──────────────────────────────────────────────────────────────
+  const actionableItems =
+    data?.itens.filter((item) => appointmentsService.isActionable(item.status)) ?? [];
+
+  const toggleSelect = (id: number, checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(new Set(actionableItems.map((i) => i.id)));
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const selectedList = Array.from(selectedIds);
+  const allSelected =
+    actionableItems.length > 0 && actionableItems.every((i) => selectedIds.has(i.id));
+  const someSelected = selectedList.length > 0;
+
+  // ── transitions ────────────────────────────────────────────────────────────
+  const doTransition = async (action: () => Promise<unknown>, successMsg: string) => {
+    setIsTransitioning(true);
+    try {
+      await action();
+      toast.success(successMsg);
+      setDetailItem(null);
+      setSelectedIds(new Set());
+      await fetchData(page);
+    } catch {
+      toast.error(t('appointments.transitionError'));
+    } finally {
+      setIsTransitioning(false);
+    }
+  };
+
+  const handleConfirm = (id: number) =>
+    doTransition(
+      () => appointmentsService.confirmar(estabelecimentoId, id),
+      t('appointments.confirmSuccess'),
+    );
+
+  const handleComplete = (id: number) =>
+    doTransition(
+      () => appointmentsService.concluir(estabelecimentoId, id),
+      t('appointments.completeSuccess'),
+    );
+
+  const handleCancel = (ids: number[]) => {
+    setCancelTarget({ ids, isBatch: ids.length > 1 });
+  };
+
+  const confirmCancel = () => {
+    if (!cancelTarget) return;
+    const { ids, isBatch } = cancelTarget;
+    setCancelTarget(null);
+    if (isBatch) {
+      doTransition(
+        () => appointmentsService.cancelarLote(estabelecimentoId, ids),
+        t('appointments.batchCancelSuccess', { n: ids.length }),
+      );
+    } else {
+      doTransition(
+        () => appointmentsService.cancelar(estabelecimentoId, ids[0]),
+        t('appointments.cancelSuccess'),
+      );
+    }
+  };
+
+  const handleBatchConfirm = () =>
+    doTransition(
+      () => appointmentsService.confirmarLote(estabelecimentoId, selectedList),
+      t('appointments.batchConfirmSuccess', { n: selectedList.length }),
+    );
+
+  const handleBatchComplete = () =>
+    doTransition(
+      () => appointmentsService.concluirLote(estabelecimentoId, selectedList),
+      t('appointments.batchCompleteSuccess', { n: selectedList.length }),
+    );
+
+  // ── derived ────────────────────────────────────────────────────────────────
+  const statusLabel = (s: AppointmentStatus) =>
+    t(`appointments.status${s.charAt(0) + s.slice(1).toLowerCase()}` as Parameters<typeof t>[0]);
+
+  const TAB_KEYS: TabKey[] = ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'];
+  const TAB_LABELS: Record<TabKey, string> = {
+    PENDING: t('appointments.tabPending'),
+    CONFIRMED: t('appointments.tabConfirmed'),
+    COMPLETED: t('appointments.tabCompleted'),
+    CANCELLED: t('appointments.tabCancelled'),
+  };
+
+  const counters = data?.contadores;
+  const totalItems = data?.totalItens ?? 0;
+  const totalPages = data?.totalPaginas ?? 1;
+  const currentPage1 = page + 1; // 1-based for display
+  const pageWindow = buildPageWindow(currentPage1, totalPages);
+
+  const isEmpty = !isLoading && !error && (data?.itens.length ?? 0) === 0;
+  const isSearchEmpty = isEmpty && busca.length > 0;
+
+  // ── selected items status analysis (for batch actions) ────────────────────
+  const selectedItems = data?.itens.filter((i) => selectedIds.has(i.id)) ?? [];
+  const batchCanConfirm = selectedItems.some((i) => appointmentsService.canConfirm(i.status));
+  const batchCanComplete = selectedItems.some((i) => appointmentsService.canComplete(i.status));
+  const batchCanCancel = selectedItems.some((i) => appointmentsService.canCancel(i.status));
+
+  // ─────────────────────────────────────────────────────────────────────────
+  return (
+    <div className="flex flex-col gap-4">
+      {/* ── Search ─────────────────────────────────────────────────────────── */}
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder={t('appointments.searchPlaceholder')}
+            aria-label={t('appointments.searchLabel')}
+            className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#268596] focus:outline-none focus:ring-1 focus:ring-[#268596] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+        </div>
+        {searchInput && (
+          <Button variant="outline" size="md" onClick={handleClearSearch}>
+            {t('appointments.clearSearch')}
+          </Button>
+        )}
+      </div>
+
+      {/* ── Period filter ──────────────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-end gap-2" aria-label="Filtro de período">
+        {(['today', 'week', 'all'] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => handleSetPeriod(p)}
+            className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
+              period === p
+                ? 'border-[#268596] bg-[#268596] text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            {t(`appointments.period${p.charAt(0).toUpperCase() + p.slice(1)}` as Parameters<typeof t>[0])}
+          </button>
+        ))}
+
+        <div className="flex flex-wrap items-end gap-2 ml-auto">
+          <div className="flex items-end gap-1">
+            <label className="text-xs font-semibold text-[#268596]">
+              {t('appointments.periodFrom')}
+              <input
+                type="date"
+                value={dateFrom}
+                max={maxDate}
+                onChange={(e) => handleDateChange('from', e.target.value)}
+                className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900 focus:border-[#268596] focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+              />
+            </label>
+          </div>
+          <div className="flex items-end gap-1">
+            <label className="text-xs font-semibold text-[#268596]">
+              {t('appointments.periodTo')}
+              <input
+                type="date"
+                value={dateTo}
+                min={dateFrom || undefined}
+                max={maxDate}
+                onChange={(e) => handleDateChange('to', e.target.value)}
+                className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900 focus:border-[#268596] focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+              />
+            </label>
+          </div>
+          {(dateFrom || dateTo) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleSetPeriod('all')}
+            >
+              {t('appointments.clearDates')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* ── Tabs ───────────────────────────────────────────────────────────── */}
+      <div className="flex flex-wrap gap-2" role="tablist">
+        {TAB_KEYS.map((key) => {
+          const count = counters?.[key] ?? 0;
+          const isActive = activeTab === key;
+          return (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={isActive}
+              type="button"
+              onClick={() => handleTabChange(key)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
+                isActive
+                  ? 'border-[#268596] bg-[#268596] text-white'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              {TAB_LABELS[key]}
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs ${
+                  isActive
+                    ? 'bg-white/25 text-white'
+                    : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── Batch bar ──────────────────────────────────────────────────────── */}
+      {someSelected && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#bfe0e7] bg-[#f0f8fa] px-4 py-3 dark:border-[#268596]/30 dark:bg-[#268596]/10">
+          <span className="text-sm font-medium text-[#1f6377] dark:text-[#60c8d8]">
+            {t('appointments.batchSelected', { count: selectedList.length })}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {batchCanConfirm && (
+              <Button
+                variant="primary"
+                size="sm"
+                isLoading={isTransitioning}
+                onClick={handleBatchConfirm}
+              >
+                {t('appointments.batchConfirm')}
+              </Button>
+            )}
+            {batchCanComplete && (
+              <Button
+                variant="secondary"
+                size="sm"
+                isLoading={isTransitioning}
+                onClick={handleBatchComplete}
+              >
+                {t('appointments.batchComplete')}
+              </Button>
+            )}
+            {batchCanCancel && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleCancel(selectedList)}
+                className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400"
+              >
+                {t('appointments.batchCancel')}
+              </Button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedIds(new Set())}
+            className="ml-auto text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            {t('appointments.batchClearSelection')}
+          </button>
+        </div>
+      )}
+
+      {/* ── Table / Loading / Empty ────────────────────────────────────────── */}
+      {isLoading && (
+        <div className="flex items-center justify-center py-16">
+          <Loader2 className="h-8 w-8 animate-spin text-[#268596]" />
+        </div>
+      )}
+
+      {!isLoading && error && (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-red-200 bg-red-50/80 px-4 py-10 text-center dark:border-red-800/50 dark:bg-red-950/20">
+          <AlertCircle className="h-8 w-8 text-red-500" />
+          <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          <Button variant="outline" size="sm" onClick={() => fetchData(page)}>
+            {t('appointments.retry')}
+          </Button>
+        </div>
+      )}
+
+      {!isLoading && !error && isEmpty && (
+        <div className="flex flex-col items-center gap-3 py-12 text-center">
+          <CalendarCheck2 className="h-12 w-12 text-slate-300 dark:text-slate-600" strokeWidth={1.5} />
+          {isSearchEmpty ? (
+            <>
+              <p className="font-semibold text-slate-700 dark:text-slate-300">
+                {t('appointments.emptyFiltered')}
+              </p>
+              <p className="text-sm text-slate-500">
+                {t('appointments.emptyFilteredSub', { term: busca })}
+              </p>
+              <Button variant="outline" size="sm" onClick={handleClearSearch}>
+                {t('appointments.emptyFilteredClear')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold text-slate-700 dark:text-slate-300">
+                {t('appointments.emptyGeneral')}
+              </p>
+              {showShareCta && (
+                <p className="text-sm text-slate-500">{t('appointments.emptyGeneralSub')}</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {!isLoading && !error && !isEmpty && (
+        <>
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr>
+                  <th className="w-10 pb-2 pl-2 pr-3 text-left">
+                    <input
+                      type="checkbox"
+                      aria-label={t('appointments.selectAll')}
+                      checked={allSelected}
+                      onChange={(e) => toggleSelectAll(e.target.checked)}
+                      className="h-4 w-4 cursor-pointer accent-[#268596]"
+                    />
+                  </th>
+                  {(['colClient', 'colService', 'colDateTime', 'colContact', 'colStatus', ''] as const).map(
+                    (col, i) => (
+                      <th
+                        key={i}
+                        className="border-b border-slate-200 pb-2 pr-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                      >
+                        {col ? t(`appointments.${col}` as Parameters<typeof t>[0]) : ''}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {data?.itens.map((item) => (
+                  <AppointmentRow
+                    key={item.id}
+                    item={item}
+                    selected={selectedIds.has(item.id)}
+                    onToggleSelect={toggleSelect}
+                    onOpenDetail={setDetailItem}
+                    onConfirm={handleConfirm}
+                    onComplete={handleComplete}
+                    onCancel={(id) => handleCancel([id])}
+                    isTransitioning={isTransitioning}
+                    dateLabel={formatDisplayDate(item.dataAgendamento, i18n.language)}
+                    statusLabel={statusLabel(item.status)}
+                    t={t}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile cards */}
+          <div className="flex flex-col gap-3 sm:hidden">
+            {data?.itens.map((item) => (
+              <AppointmentCard
+                key={item.id}
+                item={item}
+                selected={selectedIds.has(item.id)}
+                onToggleSelect={toggleSelect}
+                onOpenDetail={setDetailItem}
+                onConfirm={handleConfirm}
+                onComplete={handleComplete}
+                onCancel={(id) => handleCancel([id])}
+                isTransitioning={isTransitioning}
+                dateLabel={formatDisplayDate(item.dataAgendamento, i18n.language)}
+                statusLabel={statusLabel(item.status)}
+                t={t}
+              />
+            ))}
+          </div>
+
+          {/* Pagination */}
+          <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row sm:justify-between">
+            <span className="text-xs text-slate-500">
+              {t('appointments.pagerInfo', { count: totalItems })}
+              &nbsp;· mais recentes primeiro
+            </span>
+            {totalPages > 1 && (
+              <Pagination
+                current={currentPage1}
+                total={totalPages}
+                window={pageWindow}
+                onPageChange={(p) => {
+                  setPage(p - 1);
+                  setSelectedIds(new Set());
+                }}
+                prevLabel={t('appointments.pagerPrev')}
+                nextLabel={t('appointments.pagerNext')}
+              />
+            )}
+          </div>
+        </>
+      )}
+
+      {/* ── Detail modal ───────────────────────────────────────────────────── */}
+      <Dialog
+        open={!!detailItem}
+        onClose={() => !isTransitioning && setDetailItem(null)}
+        title={t('appointments.modalTitle')}
+      >
+        {detailItem && (
+          <AppointmentDetailBody
+            item={detailItem}
+            onConfirm={handleConfirm}
+            onComplete={handleComplete}
+            onCancel={(id) => handleCancel([id])}
+            isTransitioning={isTransitioning}
+            lang={i18n.language}
+            statusLabel={statusLabel(detailItem.status)}
+            t={t}
+          />
+        )}
+      </Dialog>
+
+      {/* ── Cancel confirmation dialog ──────────────────────────────────────── */}
+      <Dialog
+        open={!!cancelTarget}
+        onClose={() => !isTransitioning && setCancelTarget(null)}
+        title={
+          cancelTarget?.isBatch
+            ? t('appointments.cancelBatchDialogTitle', { count: cancelTarget.ids.length })
+            : t('appointments.cancelDialogTitle')
+        }
+        description={
+          cancelTarget?.isBatch
+            ? t('appointments.cancelBatchDialogDesc')
+            : t('appointments.cancelDialogDesc')
+        }
+        confirmLabel={t('appointments.cancelDialogConfirm')}
+        cancelLabel={t('appointments.cancelDialogCancel')}
+        onConfirm={confirmCancel}
+        confirmVariant="danger"
+        isLoading={isTransitioning}
+      />
+    </div>
+  );
+}
+
+// ─── Row (desktop) ─────────────────────────────────────────────────────────────
+
+interface RowProps {
+  item: AppointmentListItem;
+  selected: boolean;
+  onToggleSelect: (id: number, checked: boolean) => void;
+  onOpenDetail: (item: AppointmentListItem) => void;
+  onConfirm: (id: number) => void;
+  onComplete: (id: number) => void;
+  onCancel: (id: number) => void;
+  isTransitioning: boolean;
+  dateLabel: string;
+  statusLabel: string;
+  t: ReturnType<typeof useTranslation>['t'];
+}
+
+function AppointmentRow({
+  item,
+  selected,
+  onToggleSelect,
+  onOpenDetail,
+  onConfirm,
+  onComplete,
+  onCancel,
+  isTransitioning,
+  dateLabel,
+  statusLabel,
+  t,
+}: RowProps) {
+  const canConfirm = appointmentsService.canConfirm(item.status);
+  const canComplete = appointmentsService.canComplete(item.status);
+  const canCancel = appointmentsService.canCancel(item.status);
+  const isActionable = canConfirm || canComplete || canCancel;
+
+  return (
+    <tr
+      className="cursor-pointer transition-colors hover:bg-[#f0f8fa] dark:hover:bg-[#268596]/10"
+      onClick={() => onOpenDetail(item)}
+    >
+      <td className="py-3 pl-2 pr-3" onClick={(e) => e.stopPropagation()}>
+        {isActionable && (
+          <input
+            type="checkbox"
+            aria-label={t('appointments.selectItem', { name: item.nomeCliente })}
+            checked={selected}
+            onChange={(e) => onToggleSelect(item.id, e.target.checked)}
+            className="h-4 w-4 cursor-pointer accent-[#268596]"
+          />
+        )}
+      </td>
+      <td className="border-b border-slate-100 py-3 pr-3 dark:border-slate-700/50">
+        <span className="font-semibold text-slate-900 dark:text-slate-100">
+          {item.nomeCliente}
+        </span>
+      </td>
+      <td className="border-b border-slate-100 py-3 pr-3 dark:border-slate-700/50">
+        <span className="text-slate-700 dark:text-slate-300">{item.servico.titulo}</span>
+        <br />
+        <span className="text-xs text-slate-400">{item.servico.duracaoMinutos} min</span>
+      </td>
+      <td className="border-b border-slate-100 py-3 pr-3 dark:border-slate-700/50">
+        <span className="text-slate-700 dark:text-slate-300">{dateLabel}</span>
+        <br />
+        <span className="text-xs text-slate-400">
+          {formatTime(item.horaInicio)} – {formatTime(item.horaFim)}
+        </span>
+      </td>
+      <td className="border-b border-slate-100 py-3 pr-3 text-slate-600 dark:border-slate-700/50 dark:text-slate-400">
+        {formatPhone(item.contato)}
+      </td>
+      <td className="border-b border-slate-100 py-3 pr-3 dark:border-slate-700/50">
+        <StatusBadge status={item.status} label={statusLabel} />
+      </td>
+      <td
+        className="border-b border-slate-100 py-3 pr-2 dark:border-slate-700/50"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex flex-wrap items-center gap-1">
+          {canConfirm && (
+            <Button
+              variant="primary"
+              size="sm"
+              isLoading={isTransitioning}
+              onClick={() => onConfirm(item.id)}
+            >
+              {t('appointments.actionConfirm')}
+            </Button>
+          )}
+          {canComplete && (
+            <Button
+              variant="secondary"
+              size="sm"
+              isLoading={isTransitioning}
+              onClick={() => onComplete(item.id)}
+            >
+              {t('appointments.actionComplete')}
+            </Button>
+          )}
+          {canCancel && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onCancel(item.id)}
+              className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400"
+            >
+              {t('appointments.actionCancel')}
+            </Button>
+          )}
+          <span className="ml-1 text-xs text-slate-400 hover:text-slate-600 dark:text-slate-500">
+            {t('appointments.details')} ›
+          </span>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+// ─── Card (mobile) ─────────────────────────────────────────────────────────────
+
+function AppointmentCard({
+  item,
+  selected,
+  onToggleSelect,
+  onOpenDetail,
+  onConfirm,
+  onComplete,
+  onCancel,
+  isTransitioning,
+  dateLabel,
+  statusLabel,
+  t,
+}: RowProps) {
+  const canConfirm = appointmentsService.canConfirm(item.status);
+  const canComplete = appointmentsService.canComplete(item.status);
+  const canCancel = appointmentsService.canCancel(item.status);
+  const isActionable = canConfirm || canComplete || canCancel;
+
+  return (
+    <div
+      className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800"
+      onClick={() => onOpenDetail(item)}
+    >
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {isActionable && (
+            <input
+              type="checkbox"
+              aria-label={t('appointments.selectItem', { name: item.nomeCliente })}
+              checked={selected}
+              onChange={(e) => {
+                e.stopPropagation();
+                onToggleSelect(item.id, e.target.checked);
+              }}
+              onClick={(e) => e.stopPropagation()}
+              className="h-4 w-4 cursor-pointer accent-[#268596]"
+            />
+          )}
+          <span className="font-semibold text-slate-900 dark:text-slate-100">
+            {item.nomeCliente}
+          </span>
+        </div>
+        <StatusBadge status={item.status} label={statusLabel} />
+      </div>
+
+      <div className="mb-1 text-sm text-slate-700 dark:text-slate-300">{item.servico.titulo}</div>
+      <div className="mb-1 text-xs text-slate-500">
+        {dateLabel} · {formatTime(item.horaInicio)} – {formatTime(item.horaFim)}
+      </div>
+      <div className="mb-3 text-xs text-slate-500">{formatPhone(item.contato)}</div>
+
+      <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
+        {canConfirm && (
+          <Button variant="primary" size="sm" isLoading={isTransitioning} onClick={() => onConfirm(item.id)}>
+            {t('appointments.actionConfirm')}
+          </Button>
+        )}
+        {canComplete && (
+          <Button variant="secondary" size="sm" isLoading={isTransitioning} onClick={() => onComplete(item.id)}>
+            {t('appointments.actionComplete')}
+          </Button>
+        )}
+        {canCancel && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onCancel(item.id)}
+            className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400"
+          >
+            {t('appointments.actionCancel')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Detail body ───────────────────────────────────────────────────────────────
+
+interface DetailBodyProps {
+  item: AppointmentListItem;
+  onConfirm: (id: number) => void;
+  onComplete: (id: number) => void;
+  onCancel: (id: number) => void;
+  isTransitioning: boolean;
+  lang: string;
+  statusLabel: string;
+  t: ReturnType<typeof useTranslation>['t'];
+}
+
+function AppointmentDetailBody({
+  item,
+  onConfirm,
+  onComplete,
+  onCancel,
+  isTransitioning,
+  lang,
+  statusLabel,
+  t,
+}: DetailBodyProps) {
+  const canConfirm = appointmentsService.canConfirm(item.status);
+  const canComplete = appointmentsService.canComplete(item.status);
+  const canCancel = appointmentsService.canCancel(item.status);
+
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: t('appointments.modalClient'), value: item.nomeCliente },
+    {
+      label: t('appointments.modalService'),
+      value: (
+        <span>
+          {item.servico.titulo}
+          <span className="ml-2 text-xs text-slate-400">
+            {t('appointments.modalDuration', { min: item.servico.duracaoMinutos })} ·{' '}
+            {formatCurrency(item.servico.valor)}
+          </span>
+        </span>
+      ),
+    },
+    {
+      label: t('appointments.modalDateTime'),
+      value: `${formatDisplayDate(item.dataAgendamento, lang)} · ${formatTime(item.horaInicio)} – ${formatTime(item.horaFim)}`,
+    },
+    { label: t('appointments.modalContact'), value: formatPhone(item.contato) },
+    {
+      label: t('appointments.modalStatus'),
+      value: <StatusBadge status={item.status} label={statusLabel} />,
+    },
+  ];
+  if (item.observacao) {
+    rows.push({ label: t('appointments.modalNote'), value: item.observacao });
+  }
+  rows.push({
+    label: t('appointments.modalCreatedAt'),
+    value: formatCreatedAt(item.criadoEm, lang),
+  });
+
+  return (
+    <div className="flex flex-col gap-1">
+      {rows.map((row, i) => (
+        <div
+          key={i}
+          className="flex justify-between gap-4 border-b border-slate-100 py-2.5 text-sm last:border-0 dark:border-slate-700/50"
+        >
+          <span className="font-medium text-slate-500 dark:text-slate-400">{row.label}</span>
+          <span className="text-right text-slate-800 dark:text-slate-200">{row.value}</span>
+        </div>
+      ))}
+
+      {(canConfirm || canComplete || canCancel) && (
+        <div className="mt-3 flex flex-wrap justify-end gap-2">
+          {canConfirm && (
+            <Button variant="primary" size="md" isLoading={isTransitioning} onClick={() => onConfirm(item.id)}>
+              {t('appointments.actionConfirm')}
+            </Button>
+          )}
+          {canComplete && (
+            <Button variant="secondary" size="md" isLoading={isTransitioning} onClick={() => onComplete(item.id)}>
+              {t('appointments.actionComplete')}
+            </Button>
+          )}
+          {canCancel && (
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => onCancel(item.id)}
+              className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400"
+            >
+              {t('appointments.actionCancel')}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Pagination ────────────────────────────────────────────────────────────────
+
+interface PaginationProps {
+  current: number; // 1-based
+  total: number;
+  window: (number | '...')[];
+  onPageChange: (page: number) => void;
+  prevLabel: string;
+  nextLabel: string;
+}
+
+function Pagination({ current, total, window: win, onPageChange, prevLabel, nextLabel }: PaginationProps) {
+  return (
+    <nav aria-label="Paginação dos agendamentos" className="flex items-center gap-0.5">
+      {/* Previous */}
+      <button
+        type="button"
+        disabled={current === 1}
+        aria-label={prevLabel}
+        onClick={() => onPageChange(current - 1)}
+        className="flex h-10 min-w-[44px] items-center justify-center rounded-lg p-1 text-slate-500 transition-colors hover:bg-[#f0f8fa] hover:text-[#268596] disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-[#268596]/10 sm:min-w-[36px] sm:h-9"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+
+      {win.map((entry, i) =>
+        entry === '...' ? (
+          <span key={`ellipsis-${i}`} className="px-1 text-sm text-slate-400">
+            …
+          </span>
+        ) : (
+          <button
+            key={entry}
+            type="button"
+            aria-label={`Página ${entry}`}
+            aria-current={entry === current ? 'page' : undefined}
+            onClick={() => onPageChange(entry)}
+            className={`flex h-10 min-w-[44px] items-center justify-center rounded-lg p-1 text-sm transition-colors sm:h-9 sm:min-w-[36px] ${
+              entry === current
+                ? 'font-extrabold text-[#268596] text-base'
+                : 'text-slate-500 hover:bg-[#f0f8fa] hover:text-[#1f6377] dark:text-slate-400 dark:hover:bg-[#268596]/10'
+            }`}
+          >
+            {entry}
+          </button>
+        ),
+      )}
+
+      {/* Next */}
+      <button
+        type="button"
+        disabled={current === total}
+        aria-label={nextLabel}
+        onClick={() => onPageChange(current + 1)}
+        className="flex h-10 min-w-[44px] items-center justify-center rounded-lg p-1 text-slate-500 transition-colors hover:bg-[#f0f8fa] hover:text-[#268596] disabled:cursor-not-allowed disabled:opacity-35 dark:hover:bg-[#268596]/10 sm:min-w-[36px] sm:h-9"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
+    </nav>
+  );
+}

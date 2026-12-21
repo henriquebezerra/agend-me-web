@@ -19,6 +19,7 @@ import { getEstablishmentAvatarUrl } from '@/lib/utils';
 import establishmentService from '@/services/establishment.service';
 import servicoService from '@/services/servico.service';
 import { ROUTES, APP_URL } from '@/constants';
+import { AppointmentList } from '@/components/ui/AppointmentList';
 import type { Establishment } from '@/types/establishment';
 import { HeaderMobileProfile } from '@/components/layout/HeaderMobileProfile';
 
@@ -341,10 +342,9 @@ export default function EstablishmentDetailPage() {
           {t('establishmentDetail.appointments')}
         </h2>
 
-        <EmptyState
-          icon={<CalendarCheck2 className="h-12 w-12 text-[var(--color-primary)]" strokeWidth={1.5} />}
-          title={t('establishmentDetail.emptyAppointmentsTitle')}
-          subtitle={t('establishmentDetail.emptyAppointmentsSubtitle')}
+        <AppointmentList
+          estabelecimentoId={numericId}
+          showShareCta={false}
         />
       </div>
     </div>
