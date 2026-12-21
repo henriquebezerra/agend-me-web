@@ -146,3 +146,30 @@ Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`, `--c
 - Código comentado "para depois": remover; o git guarda o histórico
 
 Como verificar: `grep` por cada símbolo removido/renomeado (zero referências = morto), `npm run type-check`, `npm run lint`, suíte Vitest verde. A remoção entra no mesmo commit da alteração. Não remover por precaução sem confirmar — falso positivo quebra funcionalidade. Faxina geral do repositório fora do escopo da alteração requer pedido explícito.
+
+## Código morto — registro da varredura de 21/12/2026
+
+Executada no topo `648d3bc` (branch `dev`). Regressão limpa (type-check, lint, Vitest).
+
+### Removido
+
+| Commit | O que saiu |
+|---|---|
+| `1211966` | `auth.service.ts`: função `me()` e export de `LoginCredentials` |
+| `f70b3d1` | `constants/index.ts`: `APP_VERSION`, constantes de paginação/formatação (`DEFAULT_PAGE`, `DEFAULT_PAGE_SIZE`, `DATE_FORMAT`, `TIME_FORMAT`, `DATETIME_FORMAT`), `STORAGE_KEYS.REFRESH_TOKEN`, `STORAGE_KEYS.USER`, `ROUTES.HOME/SCHEDULING/CLIENTS/SETTINGS/BOOKING`; `types/index.ts`: `PaginatedResponse<T>`, `ApiError`, `SelectOption`, `Status` |
+| `78c8943` | `lib/utils/index.ts`: `formatCurrency`, `formatPhone`, `formatCPF`, `truncate`, `getInitials`, `sleep`, `isServer`; `hooks/useAsync.ts`: arquivo completo |
+| `4f6fe83` | i18n (`pt-BR.json`, `en.json`): chaves `layout.navAppointments`, `layout.navClients`, `layout.navSettings` |
+
+### Mantido por framework
+
+- **`page.tsx` / `layout.tsx` / `error.tsx`** (todos) — roteamento App Router do Next.js; nenhum arquivo os importa; registrados pelo file system
+- **`src/proxy.ts`** — carregado pelo Next.js como edge middleware pelo nome de arquivo convencional, sem `import` explícito no código da aplicação
+- **`ROUTES.APPOINTMENTS`** — mantido em `constants`; referenciado por `BottomTabBar.tsx` mesmo sem `page.tsx` em `/dashboard/appointments`; a rota existe como destino de navegação planejada
+
+### Duvidosos
+
+- **`features/appointments/types/index.ts`** (`Appointment`, `Service`, `TimeSlot`) e **`features/clients/types/index.ts`** (`Client`, `ClientListFilters`) — zero importadores. Scaffolding de features futuras (consultas/clientes do lado do prestador). Decisão pendente: manter até a feature ser cancelada explicitamente ou a pasta descartada.
+
+### Áreas varridas sem remoção
+
+Foram olhadas e estavam limpas: horários de funcionamento, serviços, perfil/dashboard, agendamento público, validações Zod, infraestrutura de testes.
