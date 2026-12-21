@@ -288,18 +288,21 @@
   },
   "changePassword": {
     "title": "Change password",
+    "subtitle": "Update your password and disconnect other sessions",
     "currentPasswordLabel": "Current password",
     "currentPasswordPlaceholder": "••••••••",
     "newPasswordLabel": "New password",
     "newPasswordPlaceholder": "••••••••",
     "confirmNewPasswordLabel": "Confirm new password",
     "confirmNewPasswordPlaceholder": "••••••••",
-    "submitButton": "Change password",
-    "loading": "Changing...",
+    "submitButton": "Save new password",
+    "loading": "Saving...",
     "successToast": "Password changed successfully! Other sessions have been disconnected.",
     "otherSessionsWarning": "Other open sessions will be disconnected upon confirmation.",
     "errorDefault": "Failed to change password. Please try again.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "establishmentDetail": {
     "address": "Address",

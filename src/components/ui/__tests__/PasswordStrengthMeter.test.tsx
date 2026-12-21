@@ -7,9 +7,10 @@ vi.mock('react-i18next', () => ({
 }));
 
 describe('PasswordStrengthMeter', () => {
-  it('renders nothing for empty password', () => {
-    const { container } = render(<PasswordStrengthMeter password="" />);
-    expect(container.firstChild).toBeNull();
+  it('renders criteria checklist for empty password (no strength bar)', () => {
+    render(<PasswordStrengthMeter password="" />);
+    expect(screen.getByText('passwordStrength.checkMinLength')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('renders the progressbar for a non-empty password', () => {

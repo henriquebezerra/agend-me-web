@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Calendar, Camera, ChevronDown, KeyRound, Pencil, Plus, Save, UserCircle2, X } from 'lucide-react';
+import { Calendar, Camera, ChevronDown, Eye, EyeOff, KeyRound, Pencil, Plus, Save, UserCircle2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store/auth.store';
 import { ROUTES } from '@/constants';
@@ -46,6 +46,9 @@ export default function ProfilePage() {
 
   const [isPasswordSectionOpen, setIsPasswordSectionOpen] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [showCurrentPwd, setShowCurrentPwd] = useState(false);
+  const [showNewPwd, setShowNewPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
 
   const emailInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -126,6 +129,9 @@ export default function ProfilePage() {
   const handleTogglePasswordSection = () => {
     if (isPasswordSectionOpen) {
       resetPwd();
+      setShowCurrentPwd(false);
+      setShowNewPwd(false);
+      setShowConfirmPwd(false);
     }
     setIsPasswordSectionOpen((prev) => !prev);
   };
@@ -257,13 +263,22 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={handleTogglePasswordSection}
-            className="flex w-full items-center justify-between text-left"
+            aria-expanded={isPasswordSectionOpen}
+            aria-controls="change-password-form"
+            className="flex min-h-11 w-full items-center justify-between text-left"
           >
             <div className="flex items-center gap-2">
               <KeyRound className="h-5 w-5 text-token-brand" strokeWidth={1.5} />
-              <span className="text-base font-semibold text-token-primary">
-                {t('changePassword.title')}
-              </span>
+              <div className="flex flex-col">
+                <span className="text-base font-semibold text-token-primary">
+                  {t('changePassword.title')}
+                </span>
+                {!isPasswordSectionOpen && (
+                  <span className="text-xs text-token-muted">
+                    {t('changePassword.subtitle')}
+                  </span>
+                )}
+              </div>
             </div>
             <ChevronDown
               className={`h-5 w-5 text-token-muted transition-transform duration-200 ${
@@ -274,43 +289,86 @@ export default function ProfilePage() {
 
           {isPasswordSectionOpen && (
             <form
+              id="change-password-form"
               onSubmit={handleSubmitPwd(handleChangePassword)}
               noValidate
               className="flex flex-col gap-4"
             >
               <Input
                 label={t('changePassword.currentPasswordLabel')}
-                type="password"
+                type={showCurrentPwd ? 'text' : 'password'}
                 placeholder={t('changePassword.currentPasswordPlaceholder')}
                 id="change-password-current"
                 autoComplete="current-password"
                 {...registerPwd('senhaAtual')}
                 error={pwdErrors.senhaAtual?.message}
                 disabled={isChangingPassword}
+                rightAddon={
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label={t(showCurrentPwd ? 'changePassword.hidePassword' : 'changePassword.showPassword')}
+                    onClick={() => setShowCurrentPwd((v) => !v)}
+                    className="flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                  >
+                    {showCurrentPwd
+                      ? <EyeOff className="h-4 w-4" />
+                      : <Eye className="h-4 w-4" />
+                    }
+                  </button>
+                }
               />
 
               <Input
                 label={t('changePassword.newPasswordLabel')}
-                type="password"
+                type={showNewPwd ? 'text' : 'password'}
                 placeholder={t('changePassword.newPasswordPlaceholder')}
                 id="change-password-new"
                 autoComplete="new-password"
                 {...registerPwd('novaSenha')}
                 error={pwdErrors.novaSenha?.message}
                 disabled={isChangingPassword}
+                rightAddon={
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label={t(showNewPwd ? 'changePassword.hidePassword' : 'changePassword.showPassword')}
+                    onClick={() => setShowNewPwd((v) => !v)}
+                    className="flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                  >
+                    {showNewPwd
+                      ? <EyeOff className="h-4 w-4" />
+                      : <Eye className="h-4 w-4" />
+                    }
+                  </button>
+                }
               />
 
               <PasswordStrengthMeter password={novaSenha ?? ''} />
 
               <Input
                 label={t('changePassword.confirmNewPasswordLabel')}
-                type="password"
+                type={showConfirmPwd ? 'text' : 'password'}
                 placeholder={t('changePassword.confirmNewPasswordPlaceholder')}
                 id="change-password-confirm"
                 autoComplete="new-password"
                 {...registerPwd('confirmaNovaSenha')}
                 error={pwdErrors.confirmaNovaSenha?.message}
                 disabled={isChangingPassword}
+                rightAddon={
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label={t(showConfirmPwd ? 'changePassword.hidePassword' : 'changePassword.showPassword')}
+                    onClick={() => setShowConfirmPwd((v) => !v)}
+                    className="flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                  >
+                    {showConfirmPwd
+                      ? <EyeOff className="h-4 w-4" />
+                      : <Eye className="h-4 w-4" />
+                    }
+                  </button>
+                }
               />
 
               <p className="text-xs text-token-muted">

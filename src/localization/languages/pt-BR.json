@@ -288,18 +288,21 @@
   },
   "changePassword": {
     "title": "Trocar senha",
+    "subtitle": "Atualize sua senha e desconecte outras sessões",
     "currentPasswordLabel": "Senha atual",
     "currentPasswordPlaceholder": "••••••••",
     "newPasswordLabel": "Nova senha",
     "newPasswordPlaceholder": "••••••••",
     "confirmNewPasswordLabel": "Confirmar nova senha",
     "confirmNewPasswordPlaceholder": "••••••••",
-    "submitButton": "Trocar senha",
-    "loading": "Trocando...",
+    "submitButton": "Salvar nova senha",
+    "loading": "Salvando...",
     "successToast": "Senha alterada com sucesso! Outras sessões foram desconectadas.",
     "otherSessionsWarning": "Outras sessões abertas serão desconectadas ao confirmar.",
     "errorDefault": "Erro ao trocar a senha. Tente novamente.",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha"
   },
   "establishmentDetail": {
     "address": "Endereço",
