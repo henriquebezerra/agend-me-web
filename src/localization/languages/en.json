@@ -124,9 +124,6 @@
   },
   "layout": {
     "navDashboard": "Dashboard",
-    "navAppointments": "Appointments",
-    "navClients": "Clients",
-    "navSettings": "Settings",
     "logout": "Log out",
     "logoutDialogTitle": "Log out of account",
     "logoutDialogDesc": "Are you sure you want to log out? You will need to log in again to access the system.",

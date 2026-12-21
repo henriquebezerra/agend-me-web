@@ -124,9 +124,6 @@
   },
   "layout": {
     "navDashboard": "Dashboard",
-    "navAppointments": "Agendamentos",
-    "navClients": "Clientes",
-    "navSettings": "Configurações",
     "logout": "Sair",
     "logoutDialogTitle": "Sair da conta",
     "logoutDialogDesc": "Tem certeza que deseja sair? Você precisará fazer login novamente para acessar o sistema.",
