@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createLoginSchema, createRegisterSchema } from '../index';
+import { createLoginSchema, createRegisterSchema, createEstablishmentSchema, SLUG_RESERVED_WORDS } from '../index';
 import type { TFunction } from 'i18next';
 
 // Minimal stub: returns the key itself so we can inspect which validation fired
@@ -105,5 +105,133 @@ describe('createRegisterSchema', () => {
   it('rejects name shorter than 2 characters', () => {
     const result = schema.safeParse({ ...valid, nome: 'J' });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('createEstablishmentSchema', () => {
+  const schema = createEstablishmentSchema(t);
+
+  const valid = {
+    nome: 'Salão Beleza',
+    slug: 'salao-beleza',
+    codigoInternacional: '+55',
+    telefone: '(11) 99999-9999',
+    logradouro: 'Rua das Flores',
+    bairro: 'Centro',
+    numero: '100',
+    cidade: 'São Paulo',
+    estado: 'SP',
+  };
+
+  it('accepts a valid establishment', () => {
+    expect(schema.safeParse(valid).success).toBe(true);
+  });
+
+  it('trims nome and rejects after trim if too short', () => {
+    const result = schema.safeParse({ ...valid, nome: '  ' });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const fields = result.error.issues.map(i => i.path[0]);
+      expect(fields).toContain('nome');
+    }
+  });
+
+  it('trims logradouro and rejects after trim if too short', () => {
+    const result = schema.safeParse({ ...valid, logradouro: '  ' });
+    expect(result.success).toBe(false);
+  });
+
+  it('trims bairro and rejects after trim if too short', () => {
+    const result = schema.safeParse({ ...valid, bairro: '  ' });
+    expect(result.success).toBe(false);
+  });
+
+  it('trims cidade and rejects after trim if too short', () => {
+    const result = schema.safeParse({ ...valid, cidade: '  ' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects slug longer than 50 characters', () => {
+    const result = schema.safeParse({ ...valid, slug: 'a'.repeat(51) });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const msgs = result.error.issues.map(i => i.message);
+      expect(msgs.some(m => m.includes('slugMax'))).toBe(true);
+    }
+  });
+
+  it('accepts slug with exactly 50 characters', () => {
+    expect(schema.safeParse({ ...valid, slug: 'a'.repeat(50) }).success).toBe(true);
+  });
+
+  it('rejects slug with consecutive hyphens', () => {
+    const result = schema.safeParse({ ...valid, slug: 'foo--bar' });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const msgs = result.error.issues.map(i => i.message);
+      expect(msgs.some(m => m.includes('slugHyphens'))).toBe(true);
+    }
+  });
+
+  it('rejects slug starting with hyphen', () => {
+    const result = schema.safeParse({ ...valid, slug: '-foo' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects slug ending with hyphen', () => {
+    const result = schema.safeParse({ ...valid, slug: 'foo-' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects all reserved words', () => {
+    for (const word of SLUG_RESERVED_WORDS) {
+      const result = schema.safeParse({ ...valid, slug: word });
+      expect(result.success, `expected "${word}" to be rejected`).toBe(false);
+      if (!result.success) {
+        const msgs = result.error.issues.map(i => i.message);
+        expect(msgs.some(m => m.includes('slugReserved'))).toBe(true);
+      }
+    }
+  });
+
+  it('rejects avatar with wrong type', () => {
+    const file = new File(['data'], 'test.gif', { type: 'image/gif' });
+    const result = schema.safeParse({ ...valid, avatar: file });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const msgs = result.error.issues.map(i => i.message);
+      expect(msgs.some(m => m.includes('avatarType'))).toBe(true);
+    }
+  });
+
+  it('rejects avatar larger than 5 MB', () => {
+    const bigContent = new Uint8Array(5 * 1024 * 1024 + 1);
+    const file = new File([bigContent], 'big.jpg', { type: 'image/jpeg' });
+    const result = schema.safeParse({ ...valid, avatar: file });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const msgs = result.error.issues.map(i => i.message);
+      expect(msgs.some(m => m.includes('avatarSize'))).toBe(true);
+    }
+  });
+
+  it('accepts valid avatar (JPG, under 5 MB)', () => {
+    const file = new File(['jpeg-data'], 'photo.jpg', { type: 'image/jpeg' });
+    expect(schema.safeParse({ ...valid, avatar: file }).success).toBe(true);
+  });
+
+  it('accepts valid avatar (PNG)', () => {
+    const file = new File(['png-data'], 'photo.png', { type: 'image/png' });
+    expect(schema.safeParse({ ...valid, avatar: file }).success).toBe(true);
+  });
+
+  it('accepts valid avatar (WebP)', () => {
+    const file = new File(['webp-data'], 'photo.webp', { type: 'image/webp' });
+    expect(schema.safeParse({ ...valid, avatar: file }).success).toBe(true);
+  });
+
+  it('accepts missing avatar (optional)', () => {
+    const { avatar: _, ...withoutAvatar } = { ...valid, avatar: undefined };
+    expect(schema.safeParse(withoutAvatar).success).toBe(true);
   });
 });

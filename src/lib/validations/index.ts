@@ -45,16 +45,34 @@ export const createRegisterSchema = (t: TFunction) =>
 // Establishment Validations
 // ============================================================
 
+export const SLUG_RESERVED_WORDS = [
+  'login', 'agendar', 'dashboard', 'establishment', 'profile',
+  'api', 'admin', 'register', 'cadastro', 'auth', 'public', 'storage-s3',
+];
+
+const AVATAR_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+
 export const createEstablishmentSchema = (t: TFunction) =>
   z.object({
     nome: z
       .string()
+      .trim()
       .min(2, t('validation.nameMin', { count: 2 }))
       .max(100, t('validation.nameMax')),
     slug: z
       .string()
       .min(3, t('validation.slugMin'))
-      .regex(/^[a-z0-9-]+$/, t('validation.slugInvalid')),
+      .max(50, t('validation.slugMax'))
+      .regex(/^[a-z0-9-]+$/, t('validation.slugInvalid'))
+      .refine(
+        (v) => !/-{2,}/.test(v) && !v.startsWith('-') && !v.endsWith('-'),
+        { message: t('validation.slugHyphens') },
+      )
+      .refine(
+        (v) => !SLUG_RESERVED_WORDS.includes(v),
+        { message: t('validation.slugReserved') },
+      ),
     codigoInternacional: z
       .string()
       .min(2, t('validation.codigoInternacionalRequired'))
@@ -64,23 +82,28 @@ export const createEstablishmentSchema = (t: TFunction) =>
       .string()
       .min(1, t('validation.telefoneRequired'))
       .refine((v) => v.replace(/\D/g, '').length === 11, { message: t('validation.telefoneInvalid') }),
-    logradouro: z.string().min(2, t('validation.streetMin')).max(100, t('validation.streetMax')),
+    logradouro: z.string().trim().min(2, t('validation.streetMin')).max(100, t('validation.streetMax')),
     bairro: z
       .string()
+      .trim()
       .min(2, t('validation.neighborhoodMin'))
       .max(100, t('validation.neighborhoodMax')),
     numero: z
       .string()
       .min(1, t('validation.numberPositive'))
       .refine((v) => /^\d+$/.test(v) && Number(v) > 0, { message: t('validation.numberPositive') }),
-    cidade: z.string().min(2, t('validation.cityMin')).max(50, t('validation.cityMax')),
+    cidade: z.string().trim().min(2, t('validation.cityMin')).max(50, t('validation.cityMax')),
     estado: z.string().length(2, t('validation.stateLength')),
     complemento: z
       .string()
       .max(250, t('validation.complementMax'))
       .optional()
       .or(z.literal('')),
-    avatar: z.instanceof(File).optional(),
+    avatar: z
+      .instanceof(File)
+      .refine((f) => AVATAR_ALLOWED_TYPES.includes(f.type), { message: t('validation.avatarType') })
+      .refine((f) => f.size <= AVATAR_MAX_BYTES, { message: t('validation.avatarSize') })
+      .optional(),
   });
 
 export type EstablishmentFormData = z.infer<ReturnType<typeof createEstablishmentSchema>>;

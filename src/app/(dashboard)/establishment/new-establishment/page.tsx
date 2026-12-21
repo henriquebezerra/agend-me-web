@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Building2, ImagePlus, Check, Loader2 } from 'lucide-react';
+import { ArrowLeft, Building2, ImagePlus, Check, Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardBody } from '@/components/ui/Card';
 import { BusinessHoursCard } from '@/components/ui/BusinessHoursCard';
@@ -15,8 +15,8 @@ import { InputFile } from '@/components/ui/InputFile';
 import { Dialog } from '@/components/ui/Dialog';
 import establishmentService from '@/services/establishment.service';
 import businessHoursService from '@/services/businessHours.service';
-import { createEstablishmentSchema, type EstablishmentFormData } from '@/lib/validations';
-import type { EstablishmentForm } from '@/types/establishment';
+import { createEstablishmentSchema, SLUG_RESERVED_WORDS, type EstablishmentFormData } from '@/lib/validations';
+import type { EstablishmentRequest } from '@/types/establishment';
 import type { BusinessDay, BusinessHours, Shift, ShiftError } from '@/types/businessHours';
 import { ESTADOS_BR, APP_URL } from '@/constants';
 import { IconButton } from '@/components/ui/IconButton';
@@ -24,6 +24,9 @@ import { DIAL_CODES, applyPhoneMask, getEstablishmentAvatarUrl, DEFAULT_BUSINESS
 import { Tabs, TabList, Tab, TabPanel } from '@/components/ui/Tabs';
 
 type SlugStatus = 'idle' | 'checking' | 'available' | 'unavailable';
+
+const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 export default function NewEstablishmentPage() {
   const router = useRouter();
@@ -47,7 +50,10 @@ export default function NewEstablishmentPage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
   const [avatarErrorOpen, setAvatarErrorOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [codeDisabled, setCodeDisabled] = useState(false);
   const [horarios, setHorarios] = useState<BusinessDay[]>(DEFAULT_BUSINESS_HOURS);
   const [horariosExistentes, setHorariosExistentes] = useState(false);
@@ -80,7 +86,14 @@ export default function NewEstablishmentPage() {
   useEffect(() => {
     if (slugDebounceRef.current) clearTimeout(slugDebounceRef.current);
 
-    const isValid = slugValue.length >= 3 && /^[a-z0-9-]+$/.test(slugValue);
+    const isValid =
+      slugValue.length >= 3 &&
+      slugValue.length <= 50 &&
+      /^[a-z0-9-]+$/.test(slugValue) &&
+      !/-{2,}/.test(slugValue) &&
+      !slugValue.startsWith('-') &&
+      !slugValue.endsWith('-') &&
+      !SLUG_RESERVED_WORDS.includes(slugValue);
     if (!isValid) {
       setSlugStatus('idle');
       return;
@@ -157,7 +170,7 @@ export default function NewEstablishmentPage() {
           setHorariosExistentes(true);
         }
       })
-      .catch(() => setApiError(t('establishment.errorDefault')))
+      .catch(() => setApiError(t('establishment.errorLoadEdit')))
       .finally(() => setIsFetching(false));
   }, [isEdit, editId, setValue, t]);
 
@@ -165,6 +178,35 @@ export default function NewEstablishmentPage() {
     if (horariosErrors.length === 0) return;
     setHorariosErrors(validateBusinessHours(horarios));
   }, [horarios]);
+
+  const handleAvatarChange = (file: File) => {
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      setAvatarError(t('validation.avatarType'));
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      setAvatarError(t('validation.avatarSize'));
+      return;
+    }
+    setAvatarError(null);
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+  };
+
+  const handleDelete = async () => {
+    if (!editId) return;
+    setIsDeleting(true);
+    try {
+      await establishmentService.delete(editId);
+      toast.success(t('establishment.deleteSuccess'));
+      router.back();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('establishment.errorDefault'));
+    } finally {
+      setIsDeleting(false);
+      setDeleteDialogOpen(false);
+    }
+  };
 
   const onSubmit = async (data: EstablishmentFormData) => {
     if (slugStatus === 'unavailable') return;
@@ -174,11 +216,7 @@ export default function NewEstablishmentPage() {
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { avatar: _, complemento, numero, ...rest } = data;
-    const payload: EstablishmentForm = {
-      id: null,
-      star: 0,
-      avatar: null,
-      uuidStorage: null,
+    const payload: EstablishmentRequest = {
       nome: rest.nome,
       slug: rest.slug,
       codigoInternacional: rest.codigoInternacional,
@@ -390,26 +428,31 @@ export default function NewEstablishmentPage() {
           <Card>
             <CardBody className="flex flex-col gap-6 p-6 sm:p-8">
               {/* Avatar picker */}
-              <InputFile
-                preview={avatarPreview}
-                onChange={(file) => {
-                  setAvatarFile(file);
-                  setAvatarPreview(URL.createObjectURL(file));
-                }}
-                label={t('establishment.avatarLabel')}
-                disabled={isLoading || isFetching}
-                placeholder={
-                  <div className="flex flex-col items-center gap-1 text-slate-400">
-                    <Building2 className="h-8 w-8" strokeWidth={1.5} />
-                    <ImagePlus className="h-4 w-4" />
-                  </div>
-                }
-              />
+              <div className="flex flex-col items-center gap-1">
+                <InputFile
+                  preview={avatarPreview}
+                  onChange={handleAvatarChange}
+                  label={t('establishment.avatarLabel')}
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={isLoading || isFetching}
+                  placeholder={
+                    <div className="flex flex-col items-center gap-1 text-slate-400">
+                      <Building2 className="h-8 w-8" strokeWidth={1.5} />
+                      <ImagePlus className="h-4 w-4" />
+                    </div>
+                  }
+                />
+                {avatarError && (
+                  <p className="text-xs text-red-500 dark:text-red-400">{avatarError}</p>
+                )}
+              </div>
 
               {/* API error */}
               {apiError && (
                 <div className="rounded-xl border border-red-200 bg-red-50/90 p-3 text-sm text-red-700 shadow-sm dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300">
-                  <div className="font-medium">{t('establishment.errorHeader')}</div>
+                  <div className="font-medium">
+                    {t(isEdit ? 'establishment.errorHeaderEdit' : 'establishment.errorHeader')}
+                  </div>
                   <div className="mt-1">{apiError}</div>
                 </div>
               )}
@@ -633,6 +676,20 @@ export default function NewEstablishmentPage() {
                     ? t(isEdit ? 'establishment.loadingEdit' : 'establishment.loading')
                     : t(isEdit ? 'establishment.submitButtonEdit' : 'establishment.submitButton')}
                 </Button>
+
+                {isEdit && (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="lg"
+                    className="w-full"
+                    leftIcon={<Trash2 className="h-4 w-4" />}
+                    onClick={() => setDeleteDialogOpen(true)}
+                    disabled={isLoading || isFetching || isDeleting}
+                  >
+                    {t('establishment.deleteButton')}
+                  </Button>
+                )}
               </form>
             </CardBody>
           </Card>
@@ -679,6 +736,15 @@ export default function NewEstablishmentPage() {
         description={t('establishment.avatarUploadErrorDesc')}
         confirmLabel={t('establishment.avatarUploadErrorConfirm')}
         onConfirm={() => router.back()}
+      />
+
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        title={t('establishment.deleteDialogTitle')}
+        description={t('establishment.deleteDialogDesc', { nome: nomeValue })}
+        confirmLabel={t('establishment.deleteDialogConfirm')}
+        onConfirm={handleDelete}
       />
     </>
   );

@@ -107,7 +107,14 @@
     "slugCopied": "Link copiado!",
     "slugChecking": "Verificando disponibilidade...",
     "slugAvailable": "Link disponível",
-    "slugUnavailable": "Este link já está em uso"
+    "slugUnavailable": "Este link já está em uso",
+    "errorLoadEdit": "Não foi possível carregar o estabelecimento para edição. Tente novamente.",
+    "errorHeaderEdit": "Não foi possível editar o estabelecimento",
+    "deleteButton": "Excluir estabelecimento",
+    "deleteDialogTitle": "Excluir estabelecimento",
+    "deleteDialogDesc": "Tem certeza que deseja excluir \"{{nome}}\"? Essa ação não pode ser desfeita.",
+    "deleteDialogConfirm": "Excluir",
+    "deleteSuccess": "Estabelecimento excluído com sucesso!"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -199,7 +206,12 @@
     "serviceDurationInteger": "A duração deve ser um número inteiro",
     "serviceDescriptionMax": "A descrição deve ter no máximo 70 caracteres",
     "slugMin": "Link deve ter no mínimo 3 caracteres",
-    "slugInvalid": "Apenas letras minúsculas, números e hífens"
+    "slugMax": "Link deve ter no máximo 50 caracteres",
+    "slugInvalid": "Apenas letras minúsculas, números e hífens",
+    "slugHyphens": "Hífens não podem ser consecutivos ou estar no início/fim",
+    "slugReserved": "Este link é reservado pelo sistema",
+    "avatarType": "Apenas JPG, PNG e WebP são aceitos",
+    "avatarSize": "A imagem deve ter no máximo 5 MB"
   },
   "fab": {
     "open": "Abrir ações",

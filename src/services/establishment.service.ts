@@ -1,5 +1,5 @@
 import api from '@/lib/api/axios';
-import type { Establishment, EstablishmentForm } from '@/types/establishment';
+import type { Establishment, EstablishmentRequest } from '@/types/establishment';
 
 const establishmentService = {
   getMyEstablishments: async (): Promise<Establishment[]> => {
@@ -14,12 +14,12 @@ const establishmentService = {
     return response.data;
   },
 
-  create: async (payload: EstablishmentForm): Promise<Establishment> => {
+  create: async (payload: EstablishmentRequest): Promise<Establishment> => {
     const response = await api.post<Establishment>('/estabelecimento', payload);
     return response.data;
   },
 
-  update: async (id: number, payload: EstablishmentForm): Promise<Establishment> => {
+  update: async (id: number, payload: EstablishmentRequest): Promise<Establishment> => {
     const response = await api.put<Establishment>(`/estabelecimento/${id}`, payload);
     return response.data;
   },

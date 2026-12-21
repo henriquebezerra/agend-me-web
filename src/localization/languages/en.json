@@ -107,7 +107,14 @@
     "slugCopied": "Link copied!",
     "slugChecking": "Checking availability...",
     "slugAvailable": "Link available",
-    "slugUnavailable": "This link is already taken"
+    "slugUnavailable": "This link is already taken",
+    "errorLoadEdit": "Could not load the establishment for editing. Please try again.",
+    "errorHeaderEdit": "Could not edit establishment",
+    "deleteButton": "Delete establishment",
+    "deleteDialogTitle": "Delete establishment",
+    "deleteDialogDesc": "Are you sure you want to delete \"{{nome}}\"? This action cannot be undone.",
+    "deleteDialogConfirm": "Delete",
+    "deleteSuccess": "Establishment deleted successfully!"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -199,7 +206,12 @@
     "serviceDurationInteger": "Duration must be a whole number",
     "serviceDescriptionMax": "Description must have at most 70 characters",
     "slugMin": "Link must be at least 3 characters",
-    "slugInvalid": "Only lowercase letters, numbers and hyphens"
+    "slugMax": "Link must be at most 50 characters",
+    "slugInvalid": "Only lowercase letters, numbers and hyphens",
+    "slugHyphens": "Hyphens cannot be consecutive or at the start/end",
+    "slugReserved": "This link is reserved by the system",
+    "avatarType": "Only JPG, PNG and WebP are accepted",
+    "avatarSize": "Image must be at most 5 MB"
   },
   "fab": {
     "open": "Open actions",

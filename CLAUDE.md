@@ -15,7 +15,7 @@ npm run type-check   # verificação de tipos TypeScript sem emitir arquivos
 npm run format       # Prettier em src/**
 ```
 
-Não há testes configurados ainda.
+Testes com **Vitest** — `npx vitest run` (execução única) ou `npx vitest` (watch). Suítes em `src/**/__tests__/`.
 
 ## Arquitetura
 
@@ -76,6 +76,8 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 - `excludeId` é o ID do estabelecimento em edição — o backend ignora esse registro na verificação de unicidade, permitindo que o prestador salve sem alterar o próprio slug
 - O link de agendamento público é `${APP_URL}/agendar/${slug}` e deve ser construído sempre com `APP_URL` (nunca hardcoded)
 - O submit do formulário fica desabilitado enquanto o status do slug for `checking` ou `unavailable`
+
+**Tipos de estabelecimento** vivem em `src/types/establishment.ts`: `Address` (`rua`, `bairro`, `numero: number`, `cidade`, `estado`, `complemento?`), `Establishment` (tipo de leitura/resposta da API — `id`, `nome`, `slug?`, `star`, `avatar?`, `endereco: Address`, `uuidStorage?`), `EstablishmentRequest` (payload de criação e edição — apenas campos editáveis, sem `id`/`star`/`avatar`/`uuidStorage`, com `endereco: Address`). `EstablishmentFormData` (inferido via `z.infer` em `src/lib/validations/index.ts`) é o tipo do formulário — estrutura flat com `logradouro`, `numero: string` e `avatar?: File` opcional. O `onSubmit` converte `EstablishmentFormData` → `EstablishmentRequest`: `logradouro → endereco.rua`, `numero: string → parseInt`, `avatar` enviado separadamente via `establishmentService.uploadAvatar`. Os dois tipos têm formas distintas por propósito — não são redundantes.
 
 **Service de agendamento público** em `src/services/booking.service.ts`: `getBySlug(slug)` — GET `/estabelecimento/public/{slug}` via `publicAxios` (sem auth); `create(data)` — POST `/agendamento` via `publicAxios` (sem auth), recebe `CreateBookingRequest`. Tipos em `src/features/scheduling/types/index.ts`: `PublicEstablishment` (id, nome, slug, foto?, endereco?, servicos, horarioFuncionamento), `PublicService` (id, titulo, descricao?, valor, duracaoMinutos), `PublicEstablishmentAddress` (rua, numero, cidade, estado), `CreateBookingRequest` (estabelecimento, servico, nome, contato, observacao?, status, horaInicio, dataAgendamento — **sem `horaFim`**: o backend calcula a partir de `Servico.duracaoMinutos`).
 

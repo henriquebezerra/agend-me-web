@@ -19,21 +19,10 @@ export interface Establishment {
   telefone?: string;
 }
 
-export type EstablishmentForm = {
-  id: null;
+export type EstablishmentRequest = {
   nome: string;
   slug: string;
-  star: 0;
-  avatar: null;
-  uuidStorage: null;
   codigoInternacional: string;
   telefone: string;
-  endereco: {
-    rua: string;
-    bairro: string;
-    numero: number;
-    cidade: string;
-    estado: string;
-    complemento?: string;
-  };
+  endereco: Address;
 };
