@@ -408,7 +408,6 @@
     "iconCompleteLabel": "Complete appointment for {{name}}",
     "iconCancelLabel": "Cancel appointment for {{name}}",
     "colActions": "Actions",
-    "pagerInfoSuffix": "· most recent first",
     "simpleInfoSuffix": "· upcoming first"
   },
   "establishmentDetail": {

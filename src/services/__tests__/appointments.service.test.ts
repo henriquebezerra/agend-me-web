@@ -171,10 +171,11 @@ describe('appointmentsService', () => {
       expect(appointmentsService.canConfirm('CANCELLED')).toBe(false);
     });
 
-    it('canComplete: true only for CONFIRMED', () => {
+    it('canComplete: true for PENDING and CONFIRMED', () => {
+      expect(appointmentsService.canComplete('PENDING')).toBe(true);
       expect(appointmentsService.canComplete('CONFIRMED')).toBe(true);
-      expect(appointmentsService.canComplete('PENDING')).toBe(false);
       expect(appointmentsService.canComplete('COMPLETED')).toBe(false);
+      expect(appointmentsService.canComplete('CANCELLED')).toBe(false);
     });
 
     it('canCancel: true for PENDING and CONFIRMED only', () => {

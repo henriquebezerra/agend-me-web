@@ -408,7 +408,6 @@
     "iconCompleteLabel": "Concluir agendamento de {{name}}",
     "iconCancelLabel": "Cancelar agendamento de {{name}}",
     "colActions": "Ações",
-    "pagerInfoSuffix": "· mais recentes primeiro",
     "simpleInfoSuffix": "· mais próximos primeiro"
   },
   "establishmentDetail": {

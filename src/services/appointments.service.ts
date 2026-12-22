@@ -91,7 +91,7 @@ const appointmentsService = {
   },
 
   canConfirm: (status: AppointmentStatus) => status === 'PENDING',
-  canComplete: (status: AppointmentStatus) => status === 'CONFIRMED',
+  canComplete: (status: AppointmentStatus) => status === 'PENDING' || status === 'CONFIRMED',
   canCancel: (status: AppointmentStatus) =>
     status === 'PENDING' || status === 'CONFIRMED',
   isActionable: (status: AppointmentStatus) =>

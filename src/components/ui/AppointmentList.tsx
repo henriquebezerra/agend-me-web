@@ -699,7 +699,7 @@ export function AppointmentList({
           <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row sm:justify-between">
             <span className="text-xs text-slate-500">
               {t('appointments.pagerInfo', { count: totalItems })}
-              {' '}{t('appointments.pagerInfoSuffix')}
+              {' '}{t('appointments.simpleInfoSuffix')}
             </span>
             {totalPages > 1 && (
               <Pagination
