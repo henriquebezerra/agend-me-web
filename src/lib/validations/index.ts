@@ -227,6 +227,39 @@ export const createChangePasswordSchema = (t: TFunction) =>
       }
     });
 
+// ============================================================
+// Forgot / Reset Password Validations
+// ============================================================
+
+export const createForgotPasswordSchema = (t: TFunction) =>
+  z.object({
+    email: emailField(t),
+  });
+
+export const createResetPasswordSchema = (t: TFunction) =>
+  z
+    .object({
+      novaSenha: z
+        .string()
+        .min(8, t('validation.passwordMin', { count: 8 }))
+        .max(72, t('validation.passwordMax'))
+        .regex(/[A-Z]/, t('validation.passwordUppercase'))
+        .regex(/[0-9]/, t('validation.passwordNumber')),
+      confirmaNovaSenha: z.string().min(1, t('validation.confirmPasswordRequired')),
+    })
+    .superRefine(({ novaSenha, confirmaNovaSenha }, ctx) => {
+      if (novaSenha !== confirmaNovaSenha) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: t('validation.passwordMismatch'),
+          path: ['confirmaNovaSenha'],
+        });
+      }
+    });
+
+export type ForgotPasswordFormData = z.infer<ReturnType<typeof createForgotPasswordSchema>>;
+export type ResetPasswordFormData = z.infer<ReturnType<typeof createResetPasswordSchema>>;
+
 export type LoginFormData = z.infer<ReturnType<typeof createLoginSchema>>;
 export type RegisterFormData = z.infer<ReturnType<typeof createRegisterSchema>>;
 export type ChangePasswordFormData = z.infer<ReturnType<typeof createChangePasswordSchema>>;

@@ -427,5 +427,31 @@
     "deleteServiceDialogDesc": "Tem certeza que deseja excluir \"{{titulo}}\"? Todos os agendamentos deste serviço serão perdidos e a ação não pode ser desfeita.",
     "deleteServiceDialogConfirm": "Excluir",
     "deleteServiceDialogCancel": "Cancelar"
+  },
+  "forgotPassword": {
+    "title": "Recuperar senha",
+    "subtitle": "Informe seu e-mail para receber o link de recuperação",
+    "emailLabel": "E-mail",
+    "emailPlaceholder": "seu@email.com",
+    "submitButton": "Enviar link de recuperação",
+    "loading": "Enviando...",
+    "sentTitle": "Verifique seu e-mail",
+    "sentMessage": "Se esse e-mail estiver cadastrado no AgendMe, você receberá as instruções em instantes. Verifique sua caixa de entrada e a pasta de spam.",
+    "backToLogin": "Voltar ao login"
+  },
+  "resetPassword": {
+    "title": "Nova senha",
+    "subtitle": "Crie uma senha forte para sua conta",
+    "newPasswordLabel": "Nova senha",
+    "newPasswordPlaceholder": "••••••••",
+    "confirmPasswordLabel": "Confirmar nova senha",
+    "confirmPasswordPlaceholder": "••••••••",
+    "submitButton": "Salvar nova senha",
+    "loading": "Salvando...",
+    "invalidLinkTitle": "Link inválido ou expirado",
+    "invalidLinkMessage": "Este link de redefinição é inválido ou expirou. Solicite um novo link para continuar.",
+    "requestNewLink": "Solicitar novo link",
+    "successToast": "Senha redefinida com sucesso! Faça login com sua nova senha.",
+    "backToLogin": "Voltar ao login"
   }
 }

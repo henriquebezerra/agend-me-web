@@ -92,7 +92,7 @@ export default function LoginPage() {
 
           <div className="flex items-center justify-end">
             <Link
-              href="/forgot-password"
+              href="/esqueci-senha"
               className="text-xs text-blue-100 color-primary-details hover:text-[var(--color-primary-hover)] hover:underline"
             >
               {t('login.forgotPassword')}

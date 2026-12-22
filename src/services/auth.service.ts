@@ -1,4 +1,5 @@
 import api from '@/lib/api/axios';
+import publicApi from '@/lib/api/publicAxios';
 import { type User } from '@/types';
 
 // ============================================================
@@ -25,6 +26,14 @@ const authService = {
     await api.post('/auth/logout', null, {
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
     });
+  },
+
+  forgotPassword: async (email: string): Promise<void> => {
+    await publicApi.post('/auth/esqueci-senha', { email });
+  },
+
+  resetPassword: async (token: string, novaSenha: string): Promise<void> => {
+    await publicApi.post('/auth/redefinir-senha', { token, novaSenha });
   },
 };
 

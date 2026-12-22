@@ -427,5 +427,31 @@
     "deleteServiceDialogDesc": "Are you sure you want to delete \"{{titulo}}\"? All appointments for this service will be lost and this action cannot be undone.",
     "deleteServiceDialogConfirm": "Delete",
     "deleteServiceDialogCancel": "Cancel"
+  },
+  "forgotPassword": {
+    "title": "Recover password",
+    "subtitle": "Enter your email to receive the recovery link",
+    "emailLabel": "Email",
+    "emailPlaceholder": "your@email.com",
+    "submitButton": "Send recovery link",
+    "loading": "Sending...",
+    "sentTitle": "Check your email",
+    "sentMessage": "If this email is registered with AgendMe, you will receive instructions shortly. Check your inbox and spam folder.",
+    "backToLogin": "Back to login"
+  },
+  "resetPassword": {
+    "title": "New password",
+    "subtitle": "Create a strong password for your account",
+    "newPasswordLabel": "New password",
+    "newPasswordPlaceholder": "••••••••",
+    "confirmPasswordLabel": "Confirm new password",
+    "confirmPasswordPlaceholder": "••••••••",
+    "submitButton": "Save new password",
+    "loading": "Saving...",
+    "invalidLinkTitle": "Invalid or expired link",
+    "invalidLinkMessage": "This reset link is invalid or has expired. Request a new link to continue.",
+    "requestNewLink": "Request new link",
+    "successToast": "Password reset successfully! Log in with your new password.",
+    "backToLogin": "Back to login"
   }
 }
