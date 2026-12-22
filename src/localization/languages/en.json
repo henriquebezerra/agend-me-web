@@ -339,7 +339,6 @@
     "colStatus": "Status",
     "selectItem": "Select appointment for {{name}}",
     "selectAll": "Select all",
-    "details": "Details",
     "actionConfirm": "Confirm",
     "actionComplete": "Complete",
     "actionCancel": "Cancel",

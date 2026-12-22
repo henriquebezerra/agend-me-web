@@ -568,4 +568,107 @@ describe('AppointmentList', () => {
       });
     });
   });
+
+  // ── icon-buttons no AppointmentCard (modo full) ──────────────────────────────
+
+  describe('icon-buttons no AppointmentCard (modo full)', () => {
+    it('PENDING: exibe ícone de confirmar com aria-label correto', async () => {
+      render(<AppointmentList estabelecimentoId={1} />);
+      await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
+
+      const confirmIconBtns = screen.getAllByRole('button', {
+        name: /appointments\.iconConfirmLabel.*"name":"João Silva"/i,
+      });
+      expect(confirmIconBtns.length).toBeGreaterThan(0);
+    });
+
+    it('PENDING: exibe ícone de cancelar com aria-label correto', async () => {
+      render(<AppointmentList estabelecimentoId={1} />);
+      await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
+
+      const cancelIconBtns = screen.getAllByRole('button', {
+        name: /appointments\.iconCancelLabel.*"name":"João Silva"/i,
+      });
+      expect(cancelIconBtns.length).toBeGreaterThan(0);
+    });
+
+    it('CONFIRMED: exibe ícones de concluir e cancelar', async () => {
+      mockList.mockResolvedValue(makePage([makeItem({ status: 'CONFIRMED' })]));
+      render(<AppointmentList estabelecimentoId={1} />);
+      await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
+
+      expect(
+        screen.getAllByRole('button', { name: /appointments\.iconCompleteLabel.*"name":"João Silva"/i }).length,
+      ).toBeGreaterThan(0);
+      expect(
+        screen.getAllByRole('button', { name: /appointments\.iconCancelLabel.*"name":"João Silva"/i }).length,
+      ).toBeGreaterThan(0);
+    });
+
+    it('COMPLETED: não exibe ícones de ação', async () => {
+      mockList.mockResolvedValue(makePage([makeItem({ status: 'COMPLETED' })]));
+      render(<AppointmentList estabelecimentoId={1} />);
+      await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
+
+      expect(screen.queryAllByRole('button', { name: /appointments\.iconConfirmLabel/i })).toHaveLength(0);
+      expect(screen.queryAllByRole('button', { name: /appointments\.iconCompleteLabel/i })).toHaveLength(0);
+      expect(screen.queryAllByRole('button', { name: /appointments\.iconCancelLabel/i })).toHaveLength(0);
+    });
+
+    it('CANCELLED: não exibe ícones de ação', async () => {
+      mockList.mockResolvedValue(makePage([makeItem({ status: 'CANCELLED' })]));
+      render(<AppointmentList estabelecimentoId={1} />);
+      await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
+
+      expect(screen.queryAllByRole('button', { name: /appointments\.iconCancelLabel/i })).toHaveLength(0);
+    });
+
+    it('toque no ícone de confirmar abre dialog de confirmação sem abrir detalhes', async () => {
+      render(<AppointmentList estabelecimentoId={1} />);
+      await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
+
+      const confirmIconBtns = screen.getAllByRole('button', {
+        name: /appointments\.iconConfirmLabel.*"name":"João Silva"/i,
+      });
+      fireEvent.click(confirmIconBtns[0]);
+
+      await waitFor(() => {
+        expect(screen.getByText('appointments.confirmDialogTitle')).toBeInTheDocument();
+      });
+      expect(screen.queryByText('appointments.modalTitle')).not.toBeInTheDocument();
+    });
+
+    it('toque no ícone de cancelar abre dialog de cancelamento sem abrir detalhes', async () => {
+      render(<AppointmentList estabelecimentoId={1} />);
+      await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
+
+      const cancelIconBtns = screen.getAllByRole('button', {
+        name: /appointments\.iconCancelLabel.*"name":"João Silva"/i,
+      });
+      fireEvent.click(cancelIconBtns[0]);
+
+      await waitFor(() => {
+        expect(screen.getByText('appointments.cancelDialogTitle')).toBeInTheDocument();
+      });
+      expect(screen.queryByText('appointments.modalTitle')).not.toBeInTheDocument();
+    });
+  });
+
+  // ── ausência do label "Detalhes" ─────────────────────────────────────────────
+
+  describe('ausência do label "Detalhes"', () => {
+    it('não exibe o label "Detalhes" na tabela desktop', async () => {
+      render(<AppointmentList estabelecimentoId={1} />);
+      await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
+
+      expect(screen.queryByText(/appointments\.details/i)).not.toBeInTheDocument();
+    });
+
+    it('modo simple: não exibe o label "Detalhes"', async () => {
+      render(<AppointmentList estabelecimentoId={1} mode="simple" />);
+      await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
+
+      expect(screen.queryByText(/appointments\.details/i)).not.toBeInTheDocument();
+    });
+  });
 });

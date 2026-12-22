@@ -339,7 +339,6 @@
     "colStatus": "Status",
     "selectItem": "Selecionar agendamento de {{name}}",
     "selectAll": "Selecionar todos",
-    "details": "Detalhes",
     "actionConfirm": "Confirmar",
     "actionComplete": "Concluir",
     "actionCancel": "Cancelar",

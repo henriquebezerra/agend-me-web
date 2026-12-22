@@ -629,7 +629,7 @@ export function AppointmentList({
       {mode === 'full' && !isLoading && !error && !isEmpty && (
         <>
           {/* Desktop table */}
-          <div className="hidden overflow-x-auto sm:block">
+          <div className="hidden overflow-x-auto lg:block">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr>
@@ -675,8 +675,8 @@ export function AppointmentList({
             </table>
           </div>
 
-          {/* Mobile cards */}
-          <div className="flex flex-col gap-3 sm:hidden">
+          {/* Mobile/tablet cards */}
+          <div className="flex flex-col gap-3 lg:hidden">
             {data?.itens.map((item) => (
               <AppointmentCard
                 key={item.id}
@@ -696,7 +696,7 @@ export function AppointmentList({
           </div>
 
           {/* Pagination */}
-          <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row sm:justify-between">
+          <div className="flex flex-col items-center gap-3 pt-2 lg:flex-row lg:justify-between">
             <span className="text-xs text-slate-500">
               {t('appointments.pagerInfo', { count: totalItems })}
               {' '}{t('appointments.simpleInfoSuffix')}
@@ -1120,16 +1120,13 @@ function AppointmentRow({
               {t('appointments.actionCancel')}
             </Button>
           )}
-          <span className="ml-1 text-xs text-slate-400 hover:text-slate-600 dark:text-slate-500">
-            {t('appointments.details')} ›
-          </span>
         </div>
       </td>
     </tr>
   );
 }
 
-// ─── Card (mobile, full mode) ──────────────────────────────────────────────────
+// ─── Card (mobile/tablet, full mode) ──────────────────────────────────────────────────
 
 function AppointmentCard({
   item,
@@ -1151,8 +1148,16 @@ function AppointmentCard({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800"
       onClick={() => onOpenDetail(item)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenDetail(item);
+        }
+      }}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -1180,30 +1185,51 @@ function AppointmentCard({
       <div className="mb-1 text-xs text-slate-500">
         {dateLabel} · {formatTime(item.horaInicio)} – {formatTime(item.horaFim)}
       </div>
-      <div className="mb-3 text-xs text-slate-500">{formatPhone(item.contato)}</div>
+      <div className="text-xs text-slate-500">{formatPhone(item.contato)}</div>
 
-      <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
-        {canConfirm && (
-          <Button variant="primary" size="sm" isLoading={isTransitioning} onClick={() => onConfirm(item.id)}>
-            {t('appointments.actionConfirm')}
-          </Button>
-        )}
-        {canComplete && (
-          <Button variant="success" size="sm" isLoading={isTransitioning} onClick={() => onComplete(item.id)}>
-            {t('appointments.actionComplete')}
-          </Button>
-        )}
-        {canCancel && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onCancel(item.id)}
-            className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400"
-          >
-            {t('appointments.actionCancel')}
-          </Button>
-        )}
-      </div>
+      {isActionable && (
+        <div
+          className="mt-2 flex justify-end gap-0.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {canConfirm && (
+            <button
+              type="button"
+              disabled={isTransitioning}
+              onClick={() => onConfirm(item.id)}
+              aria-label={t('appointments.iconConfirmLabel', { name: item.nomeCliente })}
+              title={t('appointments.actionConfirm')}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#268596] transition-colors hover:bg-[#268596]/10 active:bg-[#268596]/20 disabled:opacity-50"
+            >
+              <ThumbsUp className="h-[18px] w-[18px]" />
+            </button>
+          )}
+          {canComplete && (
+            <button
+              type="button"
+              disabled={isTransitioning}
+              onClick={() => onComplete(item.id)}
+              aria-label={t('appointments.iconCompleteLabel', { name: item.nomeCliente })}
+              title={t('appointments.actionComplete')}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-emerald-600 transition-colors hover:bg-emerald-50 active:bg-emerald-100 dark:text-emerald-400 dark:hover:bg-emerald-900/20 disabled:opacity-50"
+            >
+              <Check className="h-[18px] w-[18px]" />
+            </button>
+          )}
+          {canCancel && (
+            <button
+              type="button"
+              disabled={isTransitioning}
+              onClick={() => onCancel(item.id)}
+              aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
+              title={t('appointments.actionCancel')}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-red-500 transition-colors hover:bg-red-50 active:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/20 disabled:opacity-50"
+            >
+              <X className="h-[18px] w-[18px]" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
