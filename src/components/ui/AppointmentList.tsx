@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { AppointmentListItem, AppointmentPage, AppointmentStatus } from '@/features/appointments/types';
+import type { AppointmentCounters, AppointmentListItem, AppointmentPage, AppointmentStatus } from '@/features/appointments/types';
 import appointmentsService from '@/services/appointments.service';
 import { buildPageWindow } from '@/lib/utils/paginationUtils';
 import { Button } from './Button';
@@ -103,15 +103,29 @@ interface CancelTarget {
   isBatch: boolean;
 }
 
+interface ConfirmTarget {
+  ids: number[];
+  isBatch: boolean;
+}
+
 // ─── main component ───────────────────────────────────────────────────────────
 
 interface AppointmentListProps {
   estabelecimentoId: number;
   /** When false (establishment detail), hides the empty-state CTA about sharing the link. */
   showShareCta?: boolean;
+  /** 'full' = Dashboard (search, tabs, period, batch); 'simple' = establishment detail (list + icon buttons only). */
+  mode?: 'full' | 'simple';
+  /** Called whenever counters are refreshed. Used by parent to show pending count. */
+  onCountersChange?: (counters: AppointmentCounters | undefined) => void;
 }
 
-export function AppointmentList({ estabelecimentoId, showShareCta = true }: AppointmentListProps) {
+export function AppointmentList({
+  estabelecimentoId,
+  showShareCta = true,
+  mode = 'full',
+  onCountersChange,
+}: AppointmentListProps) {
   const { t, i18n } = useTranslation();
 
   // ── filter state ──────────────────────────────────────────────────────────
@@ -134,6 +148,7 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
   // ── modal / dialog state ──────────────────────────────────────────────────
   const [detailItem, setDetailItem] = useState<AppointmentListItem | null>(null);
   const [cancelTarget, setCancelTarget] = useState<CancelTarget | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -146,25 +161,28 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
       setError(null);
       try {
         const result = await appointmentsService.list(estabelecimentoId, {
-          status: activeTab,
-          dataInicio: dateFrom || undefined,
-          dataFim: dateTo || undefined,
-          busca: busca || undefined,
+          status: mode === 'simple' ? undefined : activeTab,
+          dataInicio: mode === 'simple' ? undefined : (dateFrom || undefined),
+          dataFim: mode === 'simple' ? undefined : (dateTo || undefined),
+          busca: mode === 'simple' ? undefined : (busca || undefined),
           page: targetPage,
           size: 10,
         });
         setData(result);
+        onCountersChange?.(result.contadores);
         // If the page is now empty and we're not on page 0, go back one
         if (result.itens.length === 0 && targetPage > 0) {
           setPage(targetPage - 1);
         }
       } catch {
         setError(t('appointments.errorLoading'));
+        onCountersChange?.(undefined);
       } finally {
         setIsLoading(false);
       }
     },
-    [estabelecimentoId, activeTab, dateFrom, dateTo, busca, page, t],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [estabelecimentoId, activeTab, dateFrom, dateTo, busca, page, mode, t],
   );
 
   useEffect(() => {
@@ -266,11 +284,9 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
     }
   };
 
-  const handleConfirm = (id: number) =>
-    doTransition(
-      () => appointmentsService.confirmar(estabelecimentoId, id),
-      t('appointments.confirmSuccess'),
-    );
+  const handleConfirm = (id: number) => {
+    setConfirmTarget({ ids: [id], isBatch: false });
+  };
 
   const handleComplete = (id: number) =>
     doTransition(
@@ -299,11 +315,30 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
     }
   };
 
-  const handleBatchConfirm = () =>
-    doTransition(
-      () => appointmentsService.confirmarLote(estabelecimentoId, selectedList),
-      t('appointments.batchConfirmSuccess', { n: selectedList.length }),
-    );
+  const confirmConfirm = () => {
+    if (!confirmTarget) return;
+    const { ids, isBatch } = confirmTarget;
+    setConfirmTarget(null);
+    if (isBatch) {
+      const pendingIds = (data?.itens ?? [])
+        .filter((i) => ids.includes(i.id) && appointmentsService.canConfirm(i.status))
+        .map((i) => i.id);
+      if (pendingIds.length === 0) return;
+      doTransition(
+        () => appointmentsService.confirmarLote(estabelecimentoId, pendingIds),
+        t('appointments.batchConfirmSuccess', { n: pendingIds.length }),
+      );
+    } else {
+      doTransition(
+        () => appointmentsService.confirmar(estabelecimentoId, ids[0]),
+        t('appointments.confirmSuccess'),
+      );
+    }
+  };
+
+  const handleBatchConfirm = () => {
+    setConfirmTarget({ ids: selectedList, isBatch: true });
+  };
 
   const handleBatchComplete = () =>
     doTransition(
@@ -338,119 +373,135 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
   const batchCanComplete = selectedItems.some((i) => appointmentsService.canComplete(i.status));
   const batchCanCancel = selectedItems.some((i) => appointmentsService.canCancel(i.status));
 
+  // ── batch confirm dialog derived ──────────────────────────────────────────
+  const batchConfirmAllIds = confirmTarget?.isBatch ? confirmTarget.ids : [];
+  const batchConfirmPendingItems = (data?.itens ?? []).filter(
+    (i) => batchConfirmAllIds.includes(i.id) && appointmentsService.canConfirm(i.status),
+  );
+  const batchConfirmAlreadyConfirmedCount =
+    batchConfirmAllIds.length - batchConfirmPendingItems.length;
+  const batchConfirmDisplay = batchConfirmPendingItems.slice(0, 5);
+  const batchConfirmRemaining = batchConfirmPendingItems.length - batchConfirmDisplay.length;
+
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col gap-4">
-      {/* ── Search ─────────────────────────────────────────────────────────── */}
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder={t('appointments.searchPlaceholder')}
-            aria-label={t('appointments.searchLabel')}
-            className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#268596] focus:outline-none focus:ring-1 focus:ring-[#268596] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          />
-        </div>
-        {searchInput && (
-          <Button variant="outline" size="md" onClick={handleClearSearch}>
-            {t('appointments.clearSearch')}
-          </Button>
-        )}
-      </div>
-
-      {/* ── Period filter ──────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-end gap-2" aria-label="Filtro de período">
-        {(['today', 'week', 'all'] as const).map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => handleSetPeriod(p)}
-            className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
-              period === p
-                ? 'border-[#268596] bg-[#268596] text-white'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
-            }`}
-          >
-            {t(`appointments.period${p.charAt(0).toUpperCase() + p.slice(1)}` as Parameters<typeof t>[0])}
-          </button>
-        ))}
-
-        <div className="flex flex-wrap items-end gap-2 ml-auto">
-          <div className="flex items-end gap-1">
-            <label className="text-xs font-semibold text-[#268596]">
-              {t('appointments.periodFrom')}
-              <input
-                type="date"
-                value={dateFrom}
-                max={maxDate}
-                onChange={(e) => handleDateChange('from', e.target.value)}
-                className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900 focus:border-[#268596] focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-              />
-            </label>
+      {/* ── Search (full mode only) ─────────────────────────────────────── */}
+      {mode === 'full' && (
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder={t('appointments.searchPlaceholder')}
+              aria-label={t('appointments.searchLabel')}
+              className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#268596] focus:outline-none focus:ring-1 focus:ring-[#268596] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
           </div>
-          <div className="flex items-end gap-1">
-            <label className="text-xs font-semibold text-[#268596]">
-              {t('appointments.periodTo')}
-              <input
-                type="date"
-                value={dateTo}
-                min={dateFrom || undefined}
-                max={maxDate}
-                onChange={(e) => handleDateChange('to', e.target.value)}
-                className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900 focus:border-[#268596] focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-              />
-            </label>
-          </div>
-          {(dateFrom || dateTo) && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleSetPeriod('all')}
-            >
-              {t('appointments.clearDates')}
+          {searchInput && (
+            <Button variant="outline" size="md" onClick={handleClearSearch}>
+              {t('appointments.clearSearch')}
             </Button>
           )}
         </div>
-      </div>
+      )}
 
-      {/* ── Tabs ───────────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap gap-2" role="tablist">
-        {TAB_KEYS.map((key) => {
-          const count = counters?.[key] ?? 0;
-          const isActive = activeTab === key;
-          return (
+      {/* ── Period filter (full mode only) ─────────────────────────────── */}
+      {mode === 'full' && (
+        <div className="flex flex-wrap items-end gap-2" aria-label="Filtro de período">
+          {(['today', 'week', 'all'] as const).map((p) => (
             <button
-              key={key}
-              role="tab"
-              aria-selected={isActive}
+              key={p}
               type="button"
-              onClick={() => handleTabChange(key)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
-                isActive
+              onClick={() => handleSetPeriod(p)}
+              className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
+                period === p
                   ? 'border-[#268596] bg-[#268596] text-white'
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
               }`}
             >
-              {TAB_LABELS[key]}
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs ${
+              {t(`appointments.period${p.charAt(0).toUpperCase() + p.slice(1)}` as Parameters<typeof t>[0])}
+            </button>
+          ))}
+
+          <div className="flex flex-wrap items-end gap-2 ml-auto">
+            <div className="flex items-end gap-1">
+              <label className="text-xs font-semibold text-[#268596]">
+                {t('appointments.periodFrom')}
+                <input
+                  type="date"
+                  value={dateFrom}
+                  max={maxDate}
+                  onChange={(e) => handleDateChange('from', e.target.value)}
+                  className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900 focus:border-[#268596] focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </label>
+            </div>
+            <div className="flex items-end gap-1">
+              <label className="text-xs font-semibold text-[#268596]">
+                {t('appointments.periodTo')}
+                <input
+                  type="date"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  max={maxDate}
+                  onChange={(e) => handleDateChange('to', e.target.value)}
+                  className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900 focus:border-[#268596] focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                />
+              </label>
+            </div>
+            {(dateFrom || dateTo) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleSetPeriod('all')}
+              >
+                {t('appointments.clearDates')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Tabs (full mode only) ───────────────────────────────────────── */}
+      {mode === 'full' && (
+        <div className="flex flex-wrap gap-2" role="tablist">
+          {TAB_KEYS.map((key) => {
+            const count = counters?.[key] ?? 0;
+            const isActive = activeTab === key;
+            return (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={isActive}
+                type="button"
+                onClick={() => handleTabChange(key)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
                   isActive
-                    ? 'bg-white/25 text-white'
-                    : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'
+                    ? 'border-[#268596] bg-[#268596] text-white'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                {TAB_LABELS[key]}
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs ${
+                    isActive
+                      ? 'bg-white/25 text-white'
+                      : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      {/* ── Batch bar ──────────────────────────────────────────────────────── */}
-      {someSelected && (
+      {/* ── Batch bar (full mode only) ──────────────────────────────────── */}
+      {mode === 'full' && someSelected && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#bfe0e7] bg-[#f0f8fa] px-4 py-3 dark:border-[#268596]/30 dark:bg-[#268596]/10">
           <span className="text-sm font-medium text-[#1f6377] dark:text-[#60c8d8]">
             {t('appointments.batchSelected', { count: selectedList.length })}
@@ -542,7 +593,8 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
         </div>
       )}
 
-      {!isLoading && !error && !isEmpty && (
+      {/* ── Full mode table ────────────────────────────────────────────────── */}
+      {mode === 'full' && !isLoading && !error && !isEmpty && (
         <>
           {/* Desktop table */}
           <div className="hidden overflow-x-auto sm:block">
@@ -615,7 +667,7 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
           <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row sm:justify-between">
             <span className="text-xs text-slate-500">
               {t('appointments.pagerInfo', { count: totalItems })}
-              &nbsp;· mais recentes primeiro
+              {' '}{t('appointments.pagerInfoSuffix')}
             </span>
             {totalPages > 1 && (
               <Pagination
@@ -626,6 +678,86 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
                   setPage(p - 1);
                   setSelectedIds(new Set());
                 }}
+                prevLabel={t('appointments.pagerPrev')}
+                nextLabel={t('appointments.pagerNext')}
+                pageLabel={(p) => t('appointments.pagerPage', { page: p })}
+                ariaLabel={t('appointments.pagerAriaLabel')}
+              />
+            )}
+          </div>
+        </>
+      )}
+
+      {/* ── Simple mode table ──────────────────────────────────────────────── */}
+      {mode === 'simple' && !isLoading && !error && !isEmpty && (
+        <>
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr>
+                  {(['colClient', 'colService', 'colDateTime', 'colStatus'] as const).map((col, i) => (
+                    <th
+                      key={i}
+                      className="border-b border-slate-200 pb-2 pr-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                    >
+                      {t(`appointments.${col}` as Parameters<typeof t>[0])}
+                    </th>
+                  ))}
+                  <th className="border-b border-slate-200 pb-2 pr-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                    {t('appointments.colActions')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data?.itens.map((item) => (
+                  <SimpleAppointmentRow
+                    key={item.id}
+                    item={item}
+                    onOpenDetail={setDetailItem}
+                    onConfirm={handleConfirm}
+                    onComplete={handleComplete}
+                    onCancel={(id) => handleCancel([id])}
+                    isTransitioning={isTransitioning}
+                    dateLabel={formatDisplayDate(item.dataAgendamento, i18n.language)}
+                    statusLabel={statusLabel(item.status)}
+                    t={t}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile cards (simple) */}
+          <div className="flex flex-col gap-3 sm:hidden">
+            {data?.itens.map((item) => (
+              <SimpleAppointmentCard
+                key={item.id}
+                item={item}
+                onOpenDetail={setDetailItem}
+                onConfirm={handleConfirm}
+                onComplete={handleComplete}
+                onCancel={(id) => handleCancel([id])}
+                isTransitioning={isTransitioning}
+                dateLabel={formatDisplayDate(item.dataAgendamento, i18n.language)}
+                statusLabel={statusLabel(item.status)}
+                t={t}
+              />
+            ))}
+          </div>
+
+          {/* Pagination */}
+          <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row sm:justify-between">
+            <span className="text-xs text-slate-500">
+              {t('appointments.pagerInfo', { count: totalItems })}
+              {' '}{t('appointments.simpleInfoSuffix')}
+            </span>
+            {totalPages > 1 && (
+              <Pagination
+                current={currentPage1}
+                total={totalPages}
+                window={pageWindow}
+                onPageChange={(p) => setPage(p - 1)}
                 prevLabel={t('appointments.pagerPrev')}
                 nextLabel={t('appointments.pagerNext')}
                 pageLabel={(p) => t('appointments.pagerPage', { page: p })}
@@ -648,6 +780,7 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
             onConfirm={handleConfirm}
             onComplete={handleComplete}
             onCancel={(id) => handleCancel([id])}
+            onClose={() => !isTransitioning && setDetailItem(null)}
             isTransitioning={isTransitioning}
             lang={i18n.language}
             statusLabel={statusLabel(detailItem.status)}
@@ -676,11 +809,97 @@ export function AppointmentList({ estabelecimentoId, showShareCta = true }: Appo
         confirmVariant="danger"
         isLoading={isTransitioning}
       />
+
+      {/* ── Confirm individual dialog ───────────────────────────────────────── */}
+      <Dialog
+        open={!!confirmTarget && !confirmTarget.isBatch}
+        onClose={() => !isTransitioning && setConfirmTarget(null)}
+        title={t('appointments.confirmDialogTitle')}
+        confirmLabel={t('appointments.confirmDialogConfirm')}
+        cancelLabel={t('appointments.confirmDialogCancel')}
+        onConfirm={confirmConfirm}
+        isLoading={isTransitioning}
+      >
+        {confirmTarget && !confirmTarget.isBatch && (() => {
+          const item = data?.itens.find((i) => i.id === confirmTarget.ids[0]);
+          if (!item) return null;
+          return (
+            <div className="flex flex-col gap-4">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {t('appointments.confirmDialogDesc')}
+              </p>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+                <p className="text-sm text-slate-900 dark:text-slate-100">
+                  <strong>{item.nomeCliente}</strong>
+                  {' · '}
+                  {item.servico.titulo}
+                </p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {formatDisplayDate(item.dataAgendamento, i18n.language)}
+                  {' · '}
+                  {formatTime(item.horaInicio)} – {formatTime(item.horaFim)}
+                </p>
+              </div>
+            </div>
+          );
+        })()}
+      </Dialog>
+
+      {/* ── Confirm batch dialog ────────────────────────────────────────────── */}
+      <Dialog
+        open={!!confirmTarget?.isBatch}
+        onClose={() => !isTransitioning && setConfirmTarget(null)}
+        title={t('appointments.confirmBatchDialogTitle')}
+        confirmLabel={t('appointments.confirmBatchButtonLabel', { count: batchConfirmPendingItems.length })}
+        cancelLabel={t('appointments.confirmDialogCancel')}
+        onConfirm={confirmConfirm}
+        isLoading={isTransitioning}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {t('appointments.confirmBatchDialogDesc', {
+              total: confirmTarget?.ids.length ?? 0,
+              pending: batchConfirmPendingItems.length,
+            })}
+          </p>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/50">
+            {batchConfirmDisplay.map((item, i) => (
+              <div
+                key={item.id}
+                className={`flex items-baseline justify-between px-4 py-2.5 text-sm ${
+                  i > 0 ? 'border-t border-slate-200 dark:border-slate-700' : ''
+                }`}
+              >
+                <span className="text-slate-900 dark:text-slate-100">
+                  <strong>{item.nomeCliente}</strong>
+                  {' · '}
+                  {item.servico.titulo}
+                </span>
+                <span className="ml-4 whitespace-nowrap text-slate-500">
+                  {item.dataAgendamento.slice(5).replace('-', '/')}{' · '}{formatTime(item.horaInicio)}
+                </span>
+              </div>
+            ))}
+            {batchConfirmRemaining > 0 && (
+              <div className="border-t border-slate-200 px-4 py-2.5 text-sm text-slate-400 dark:border-slate-700">
+                {t('appointments.confirmBatchDialogMoreItems', { n: batchConfirmRemaining })}
+              </div>
+            )}
+          </div>
+          {batchConfirmAlreadyConfirmedCount > 0 && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-200">
+              {t('appointments.confirmBatchAlreadyConfirmed', {
+                n: batchConfirmAlreadyConfirmedCount,
+              })}
+            </div>
+          )}
+        </div>
+      </Dialog>
     </div>
   );
 }
 
-// ─── Row (desktop) ─────────────────────────────────────────────────────────────
+// ─── Row (desktop, full mode) ──────────────────────────────────────────────────
 
 interface RowProps {
   item: AppointmentListItem;
@@ -797,7 +1016,7 @@ function AppointmentRow({
   );
 }
 
-// ─── Card (mobile) ─────────────────────────────────────────────────────────────
+// ─── Card (mobile, full mode) ──────────────────────────────────────────────────
 
 function AppointmentCard({
   item,
@@ -876,6 +1095,166 @@ function AppointmentCard({
   );
 }
 
+// ─── Row (desktop, simple mode) ────────────────────────────────────────────────
+
+interface SimpleRowProps {
+  item: AppointmentListItem;
+  onOpenDetail: (item: AppointmentListItem) => void;
+  onConfirm: (id: number) => void;
+  onComplete: (id: number) => void;
+  onCancel: (id: number) => void;
+  isTransitioning: boolean;
+  dateLabel: string;
+  statusLabel: string;
+  t: ReturnType<typeof useTranslation>['t'];
+}
+
+function SimpleAppointmentRow({
+  item,
+  onOpenDetail,
+  onConfirm,
+  onComplete,
+  onCancel,
+  isTransitioning,
+  dateLabel,
+  statusLabel,
+  t,
+}: SimpleRowProps) {
+  const canConfirm = appointmentsService.canConfirm(item.status);
+  const canComplete = appointmentsService.canComplete(item.status);
+  const canCancel = appointmentsService.canCancel(item.status);
+
+  return (
+    <tr
+      className="cursor-pointer transition-colors hover:bg-[#f0f8fa] dark:hover:bg-[#268596]/10"
+      onClick={() => onOpenDetail(item)}
+    >
+      {/* Cliente */}
+      <td className="border-b border-slate-100 py-3 pr-3 dark:border-slate-700/50">
+        <span className="font-semibold text-slate-900 dark:text-slate-100">{item.nomeCliente}</span>
+        <br />
+        <span className="text-xs text-slate-400">{formatPhone(item.contato)}</span>
+      </td>
+      {/* Serviço */}
+      <td className="border-b border-slate-100 py-3 pr-3 dark:border-slate-700/50">
+        <span className="text-slate-700 dark:text-slate-300">{item.servico.titulo}</span>
+        <br />
+        <span className="text-xs text-slate-400">{item.servico.duracaoMinutos} min</span>
+      </td>
+      {/* Data e hora */}
+      <td className="border-b border-slate-100 py-3 pr-3 dark:border-slate-700/50">
+        <span className="text-slate-700 dark:text-slate-300">{dateLabel}</span>
+        <br />
+        <span className="text-xs text-slate-400">
+          {formatTime(item.horaInicio)} – {formatTime(item.horaFim)}
+        </span>
+      </td>
+      {/* Status */}
+      <td className="border-b border-slate-100 py-3 pr-3 dark:border-slate-700/50">
+        <StatusBadge status={item.status} label={statusLabel} />
+      </td>
+      {/* Ações */}
+      <td
+        className="border-b border-slate-100 py-3 pr-2 dark:border-slate-700/50"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-1">
+          {(canConfirm || canComplete) && (
+            <button
+              type="button"
+              disabled={isTransitioning}
+              onClick={() => (canConfirm ? onConfirm(item.id) : onComplete(item.id))}
+              aria-label={
+                canConfirm
+                  ? t('appointments.iconConfirmLabel', { name: item.nomeCliente })
+                  : t('appointments.iconCompleteLabel', { name: item.nomeCliente })
+              }
+              className="flex h-11 w-11 items-center justify-center rounded-lg btn-brand transition-colors disabled:opacity-50"
+            >
+              <Check className="h-4 w-4 text-white" />
+            </button>
+          )}
+          {canCancel && (
+            <button
+              type="button"
+              disabled={isTransitioning}
+              onClick={() => onCancel(item.id)}
+              aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+// ─── Card (mobile, simple mode) ────────────────────────────────────────────────
+
+function SimpleAppointmentCard({
+  item,
+  onOpenDetail,
+  onConfirm,
+  onComplete,
+  onCancel,
+  isTransitioning,
+  dateLabel,
+  statusLabel,
+  t,
+}: SimpleRowProps) {
+  const canConfirm = appointmentsService.canConfirm(item.status);
+  const canComplete = appointmentsService.canComplete(item.status);
+  const canCancel = appointmentsService.canCancel(item.status);
+
+  return (
+    <div
+      className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800"
+      onClick={() => onOpenDetail(item)}
+    >
+      <div className="mb-1 flex items-start justify-between gap-2">
+        <span className="font-semibold text-slate-900 dark:text-slate-100">{item.nomeCliente}</span>
+        <StatusBadge status={item.status} label={statusLabel} />
+      </div>
+      <div className="mb-1 text-xs text-slate-500">{formatPhone(item.contato)}</div>
+      <div className="mb-3 text-xs text-slate-500">
+        {dateLabel} · {formatTime(item.horaInicio)} – {formatTime(item.horaFim)}
+      </div>
+      {(canConfirm || canComplete || canCancel) && (
+        <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+          {(canConfirm || canComplete) && (
+            <button
+              type="button"
+              disabled={isTransitioning}
+              onClick={() => (canConfirm ? onConfirm(item.id) : onComplete(item.id))}
+              aria-label={
+                canConfirm
+                  ? t('appointments.iconConfirmLabel', { name: item.nomeCliente })
+                  : t('appointments.iconCompleteLabel', { name: item.nomeCliente })
+              }
+              className="flex h-11 w-11 items-center justify-center rounded-lg btn-brand transition-colors disabled:opacity-50"
+            >
+              <Check className="h-4 w-4 text-white" />
+            </button>
+          )}
+          {canCancel && (
+            <button
+              type="button"
+              disabled={isTransitioning}
+              onClick={() => onCancel(item.id)}
+              aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Detail body ───────────────────────────────────────────────────────────────
 
 interface DetailBodyProps {
@@ -883,6 +1262,7 @@ interface DetailBodyProps {
   onConfirm: (id: number) => void;
   onComplete: (id: number) => void;
   onCancel: (id: number) => void;
+  onClose: () => void;
   isTransitioning: boolean;
   lang: string;
   statusLabel: string;
@@ -894,6 +1274,7 @@ function AppointmentDetailBody({
   onConfirm,
   onComplete,
   onCancel,
+  onClose,
   isTransitioning,
   lang,
   statusLabel,
@@ -935,6 +1316,8 @@ function AppointmentDetailBody({
     value: formatCreatedAt(item.criadoEm, lang),
   });
 
+  const hasActions = canConfirm || canComplete || canCancel;
+
   return (
     <div className="flex flex-col gap-1">
       {rows.map((row, i) => (
@@ -947,31 +1330,62 @@ function AppointmentDetailBody({
         </div>
       ))}
 
-      {(canConfirm || canComplete || canCancel) && (
-        <div className="mt-3 flex flex-wrap justify-end gap-2">
-          {canConfirm && (
-            <Button variant="primary" size="md" isLoading={isTransitioning} onClick={() => onConfirm(item.id)}>
-              {t('appointments.actionConfirm')}
-            </Button>
-          )}
-          {canComplete && (
-            <Button variant="secondary" size="md" isLoading={isTransitioning} onClick={() => onComplete(item.id)}>
-              {t('appointments.actionComplete')}
-            </Button>
-          )}
-          {canCancel && (
-            <Button
-              variant="outline"
-              size="md"
-              onClick={() => onCancel(item.id)}
-              className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400"
-            >
-              {t('appointments.actionCancel')}
-            </Button>
-          )}
-        </div>
-      )}
+      {/* Footer: Fechar | spacer | [Cancelar agendamento] [Confirmar/Concluir] */}
+      <div className="mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-700/50 sm:flex-row sm:flex-wrap sm:items-center">
+        {/* Fechar — left on desktop, last visually on mobile (flex-col-reverse) */}
+        <Button
+          variant="outline"
+          size="md"
+          className="min-h-[44px] w-full sm:w-auto"
+          onClick={onClose}
+          disabled={isTransitioning}
+        >
+          {t('appointments.actionClose')}
+        </Button>
+
+        {/* Spacer — desktop only */}
+        <div className="hidden flex-1 sm:block" />
+
+        {/* Cancelar agendamento — destructive outline red */}
+        {canCancel && (
+          <Button
+            variant="outline"
+            size="md"
+            className="min-h-[44px] w-full border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400 sm:w-auto"
+            onClick={() => onCancel(item.id)}
+            disabled={isTransitioning}
+          >
+            {t('appointments.actionCancelBooking')}
+          </Button>
+        )}
+
+        {/* Primary action — teal */}
+        {canConfirm && (
+          <Button
+            variant="primary"
+            size="md"
+            className="min-h-[44px] w-full sm:w-auto"
+            isLoading={isTransitioning}
+            onClick={() => onConfirm(item.id)}
+          >
+            {t('appointments.actionConfirm')}
+          </Button>
+        )}
+        {canComplete && (
+          <Button
+            variant="primary"
+            size="md"
+            className="min-h-[44px] w-full sm:w-auto"
+            isLoading={isTransitioning}
+            onClick={() => onComplete(item.id)}
+          >
+            {t('appointments.actionComplete')}
+          </Button>
+        )}
+
+        {/* Final states: only Fechar is shown (already rendered above) */}
+        {!hasActions && <div className="hidden sm:block" />}
+      </div>
     </div>
   );
 }
-

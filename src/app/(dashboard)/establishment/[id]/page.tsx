@@ -20,8 +20,10 @@ import establishmentService from '@/services/establishment.service';
 import servicoService from '@/services/servico.service';
 import { ROUTES, APP_URL } from '@/constants';
 import { AppointmentList } from '@/components/ui/AppointmentList';
+import type { AppointmentCounters } from '@/features/appointments/types';
 import type { Establishment } from '@/types/establishment';
 import { HeaderMobileProfile } from '@/components/layout/HeaderMobileProfile';
+import NextLink from 'next/link';
 
 export default function EstablishmentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +42,8 @@ export default function EstablishmentDetailPage() {
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [isUpdatingService, setIsUpdatingService] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [appointmentCounters, setAppointmentCounters] = useState<AppointmentCounters | undefined>();
+  const pendingCount = appointmentCounters?.PENDING ?? 0;
 
   const sortByTitle = (list: Service[]) =>
     [...list].sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR', { sensitivity: 'base' }));
@@ -338,14 +342,31 @@ export default function EstablishmentDetailPage() {
 
       {/* Appointments section */}
       <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-token-primary">
-          {t('establishmentDetail.appointments')}
-        </h2>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold text-token-primary">
+            {t('establishmentDetail.appointments')}
+            {pendingCount > 0 && (
+              <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400">
+                {t('appointments.simplePendingCounter', { count: pendingCount })}
+              </span>
+            )}
+          </h2>
+          <NextLink
+            href={ROUTES.DASHBOARD}
+            className="shrink-0 text-sm font-medium text-[#268596] hover:underline"
+          >
+            {t('appointments.manageDashboard')}
+          </NextLink>
+        </div>
 
-        <AppointmentList
-          estabelecimentoId={numericId}
-          showShareCta={false}
-        />
+        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+          <AppointmentList
+            estabelecimentoId={numericId}
+            showShareCta={false}
+            mode="simple"
+            onCountersChange={setAppointmentCounters}
+          />
+        </div>
       </div>
     </div>
   );
