@@ -478,7 +478,7 @@ describe('AppointmentList', () => {
       expect(cancelBtns.length).toBeGreaterThan(0);
     });
 
-    it('check em item CONFIRMED chama concluir direto (sem dialog de confirmação)', async () => {
+    it('check em item CONFIRMED abre dialog de conclusão antes de concluir', async () => {
       mockList.mockResolvedValue(makePage([makeItem({ status: 'CONFIRMED' })]));
       render(<AppointmentList estabelecimentoId={1} mode="simple" />);
       await waitFor(() => expect(screen.getAllByText('João Silva')[0]).toBeInTheDocument());
@@ -490,8 +490,17 @@ describe('AppointmentList', () => {
         fireEvent.click(completeBtns[0]);
       });
 
-      // No confirm dialog should appear — goes straight to transition
-      expect(screen.queryByText('appointments.confirmDialogTitle')).not.toBeInTheDocument();
+      // Complete dialog should appear
+      await waitFor(() => {
+        expect(screen.getByText('appointments.completeDialogTitle')).toBeInTheDocument();
+      });
+
+      // Click confirm in the dialog
+      const confirmBtn = screen.getByRole('button', { name: 'appointments.completeDialogConfirm' });
+      await act(async () => {
+        fireEvent.click(confirmBtn);
+      });
+
       await waitFor(() => {
         expect(mockConcluir).toHaveBeenCalledWith(1, 1);
       });

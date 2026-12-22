@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 // Button Component — design system primitive
 // ============================================================
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success';
 type ButtonSize = 'sm' | 'md' | 'lg';
 type TooltipSide = 'top' | 'bottom' | 'left' | 'right';
 
@@ -30,6 +30,8 @@ const variantStyles: Record<ButtonVariant, string> = {
     'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800',
   danger:
     'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 shadow-sm',
+  success:
+    'btn-success shadow-sm',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

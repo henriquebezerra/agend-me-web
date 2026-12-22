@@ -8,6 +8,7 @@ import {
   Check,
   Loader2,
   Search,
+  ThumbsUp,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -108,6 +109,11 @@ interface ConfirmTarget {
   isBatch: boolean;
 }
 
+interface CompleteTarget {
+  ids: number[];
+  isBatch: boolean;
+}
+
 // ─── main component ───────────────────────────────────────────────────────────
 
 interface AppointmentListProps {
@@ -149,6 +155,7 @@ export function AppointmentList({
   const [detailItem, setDetailItem] = useState<AppointmentListItem | null>(null);
   const [cancelTarget, setCancelTarget] = useState<CancelTarget | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<CompleteTarget | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -288,11 +295,9 @@ export function AppointmentList({
     setConfirmTarget({ ids: [id], isBatch: false });
   };
 
-  const handleComplete = (id: number) =>
-    doTransition(
-      () => appointmentsService.concluir(estabelecimentoId, id),
-      t('appointments.completeSuccess'),
-    );
+  const handleComplete = (id: number) => {
+    setCompleteTarget({ ids: [id], isBatch: false });
+  };
 
   const handleCancel = (ids: number[]) => {
     setCancelTarget({ ids, isBatch: ids.length > 1 });
@@ -336,15 +341,34 @@ export function AppointmentList({
     }
   };
 
+  const confirmComplete = () => {
+    if (!completeTarget) return;
+    const { ids, isBatch } = completeTarget;
+    setCompleteTarget(null);
+    if (isBatch) {
+      const confirmedIds = (data?.itens ?? [])
+        .filter((i) => ids.includes(i.id) && appointmentsService.canComplete(i.status))
+        .map((i) => i.id);
+      if (confirmedIds.length === 0) return;
+      doTransition(
+        () => appointmentsService.concluirLote(estabelecimentoId, confirmedIds),
+        t('appointments.batchCompleteSuccess', { n: confirmedIds.length }),
+      );
+    } else {
+      doTransition(
+        () => appointmentsService.concluir(estabelecimentoId, ids[0]),
+        t('appointments.completeSuccess'),
+      );
+    }
+  };
+
   const handleBatchConfirm = () => {
     setConfirmTarget({ ids: selectedList, isBatch: true });
   };
 
-  const handleBatchComplete = () =>
-    doTransition(
-      () => appointmentsService.concluirLote(estabelecimentoId, selectedList),
-      t('appointments.batchCompleteSuccess', { n: selectedList.length }),
-    );
+  const handleBatchComplete = () => {
+    setCompleteTarget({ ids: selectedList, isBatch: true });
+  };
 
   // ── derived ────────────────────────────────────────────────────────────────
   const statusLabel = (s: AppointmentStatus) =>
@@ -382,6 +406,14 @@ export function AppointmentList({
     batchConfirmAllIds.length - batchConfirmPendingItems.length;
   const batchConfirmDisplay = batchConfirmPendingItems.slice(0, 5);
   const batchConfirmRemaining = batchConfirmPendingItems.length - batchConfirmDisplay.length;
+
+  // ── batch complete dialog derived ─────────────────────────────────────────
+  const batchCompleteAllIds = completeTarget?.isBatch ? completeTarget.ids : [];
+  const batchCompleteConfirmedItems = (data?.itens ?? []).filter(
+    (i) => batchCompleteAllIds.includes(i.id) && appointmentsService.canComplete(i.status),
+  );
+  const batchCompleteDisplay = batchCompleteConfirmedItems.slice(0, 5);
+  const batchCompleteRemaining = batchCompleteConfirmedItems.length - batchCompleteDisplay.length;
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
@@ -519,7 +551,7 @@ export function AppointmentList({
             )}
             {batchCanComplete && (
               <Button
-                variant="secondary"
+                variant="success"
                 size="sm"
                 isLoading={isTransitioning}
                 onClick={handleBatchComplete}
@@ -895,6 +927,87 @@ export function AppointmentList({
           )}
         </div>
       </Dialog>
+
+      {/* ── Complete individual dialog ──────────────────────────────────────── */}
+      <Dialog
+        open={!!completeTarget && !completeTarget.isBatch}
+        onClose={() => !isTransitioning && setCompleteTarget(null)}
+        title={t('appointments.completeDialogTitle')}
+        confirmLabel={t('appointments.completeDialogConfirm')}
+        cancelLabel={t('appointments.completeDialogCancel')}
+        onConfirm={confirmComplete}
+        confirmVariant="success"
+        isLoading={isTransitioning}
+      >
+        {completeTarget && !completeTarget.isBatch && (() => {
+          const item = data?.itens.find((i) => i.id === completeTarget.ids[0]);
+          if (!item) return null;
+          return (
+            <div className="flex flex-col gap-4">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {t('appointments.completeDialogDesc')}
+              </p>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+                <p className="text-sm text-slate-900 dark:text-slate-100">
+                  <strong>{item.nomeCliente}</strong>
+                  {' · '}
+                  {item.servico.titulo}
+                </p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {formatDisplayDate(item.dataAgendamento, i18n.language)}
+                  {' · '}
+                  {formatTime(item.horaInicio)} – {formatTime(item.horaFim)}
+                </p>
+              </div>
+            </div>
+          );
+        })()}
+      </Dialog>
+
+      {/* ── Complete batch dialog ───────────────────────────────────────────── */}
+      <Dialog
+        open={!!completeTarget?.isBatch}
+        onClose={() => !isTransitioning && setCompleteTarget(null)}
+        title={t('appointments.completeBatchDialogTitle')}
+        confirmLabel={t('appointments.completeBatchButtonLabel', { count: batchCompleteConfirmedItems.length })}
+        cancelLabel={t('appointments.completeDialogCancel')}
+        onConfirm={confirmComplete}
+        confirmVariant="success"
+        isLoading={isTransitioning}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {t('appointments.completeBatchDialogDesc', {
+              total: completeTarget?.ids.length ?? 0,
+              confirmed: batchCompleteConfirmedItems.length,
+            })}
+          </p>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/50">
+            {batchCompleteDisplay.map((item, i) => (
+              <div
+                key={item.id}
+                className={`flex items-baseline justify-between px-4 py-2.5 text-sm ${
+                  i > 0 ? 'border-t border-slate-200 dark:border-slate-700' : ''
+                }`}
+              >
+                <span className="text-slate-900 dark:text-slate-100">
+                  <strong>{item.nomeCliente}</strong>
+                  {' · '}
+                  {item.servico.titulo}
+                </span>
+                <span className="ml-4 whitespace-nowrap text-slate-500">
+                  {item.dataAgendamento.slice(5).replace('-', '/')}{' · '}{formatTime(item.horaInicio)}
+                </span>
+              </div>
+            ))}
+            {batchCompleteRemaining > 0 && (
+              <div className="border-t border-slate-200 px-4 py-2.5 text-sm text-slate-400 dark:border-slate-700">
+                {t('appointments.completeBatchDialogMoreItems', { n: batchCompleteRemaining })}
+              </div>
+            )}
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }
@@ -989,7 +1102,7 @@ function AppointmentRow({
           )}
           {canComplete && (
             <Button
-              variant="secondary"
+              variant="success"
               size="sm"
               isLoading={isTransitioning}
               onClick={() => onComplete(item.id)}
@@ -1076,7 +1189,7 @@ function AppointmentCard({
           </Button>
         )}
         {canComplete && (
-          <Button variant="secondary" size="sm" isLoading={isTransitioning} onClick={() => onComplete(item.id)}>
+          <Button variant="success" size="sm" isLoading={isTransitioning} onClick={() => onComplete(item.id)}>
             {t('appointments.actionComplete')}
           </Button>
         )}
@@ -1159,17 +1272,24 @@ function SimpleAppointmentRow({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-1">
-          {(canConfirm || canComplete) && (
+          {canConfirm && (
             <button
               type="button"
               disabled={isTransitioning}
-              onClick={() => (canConfirm ? onConfirm(item.id) : onComplete(item.id))}
-              aria-label={
-                canConfirm
-                  ? t('appointments.iconConfirmLabel', { name: item.nomeCliente })
-                  : t('appointments.iconCompleteLabel', { name: item.nomeCliente })
-              }
-              className="flex h-11 w-11 items-center justify-center rounded-lg btn-brand transition-colors disabled:opacity-50"
+              onClick={() => onConfirm(item.id)}
+              aria-label={t('appointments.iconConfirmLabel', { name: item.nomeCliente })}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md btn-brand transition-colors disabled:opacity-50"
+            >
+              <ThumbsUp className="h-4 w-4 text-white" />
+            </button>
+          )}
+          {canComplete && (
+            <button
+              type="button"
+              disabled={isTransitioning}
+              onClick={() => onComplete(item.id)}
+              aria-label={t('appointments.iconCompleteLabel', { name: item.nomeCliente })}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md btn-success transition-colors disabled:opacity-50"
             >
               <Check className="h-4 w-4 text-white" />
             </button>
@@ -1180,7 +1300,7 @@ function SimpleAppointmentRow({
               disabled={isTransitioning}
               onClick={() => onCancel(item.id)}
               aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
-              className="flex h-11 w-11 items-center justify-center rounded-lg border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1223,17 +1343,24 @@ function SimpleAppointmentCard({
       </div>
       {(canConfirm || canComplete || canCancel) && (
         <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-          {(canConfirm || canComplete) && (
+          {canConfirm && (
             <button
               type="button"
               disabled={isTransitioning}
-              onClick={() => (canConfirm ? onConfirm(item.id) : onComplete(item.id))}
-              aria-label={
-                canConfirm
-                  ? t('appointments.iconConfirmLabel', { name: item.nomeCliente })
-                  : t('appointments.iconCompleteLabel', { name: item.nomeCliente })
-              }
-              className="flex h-11 w-11 items-center justify-center rounded-lg btn-brand transition-colors disabled:opacity-50"
+              onClick={() => onConfirm(item.id)}
+              aria-label={t('appointments.iconConfirmLabel', { name: item.nomeCliente })}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md btn-brand transition-colors disabled:opacity-50"
+            >
+              <ThumbsUp className="h-4 w-4 text-white" />
+            </button>
+          )}
+          {canComplete && (
+            <button
+              type="button"
+              disabled={isTransitioning}
+              onClick={() => onComplete(item.id)}
+              aria-label={t('appointments.iconCompleteLabel', { name: item.nomeCliente })}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md btn-success transition-colors disabled:opacity-50"
             >
               <Check className="h-4 w-4 text-white" />
             </button>
@@ -1244,7 +1371,7 @@ function SimpleAppointmentCard({
               disabled={isTransitioning}
               onClick={() => onCancel(item.id)}
               aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
-              className="flex h-11 w-11 items-center justify-center rounded-lg border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1373,7 +1500,7 @@ function AppointmentDetailBody({
         )}
         {canComplete && (
           <Button
-            variant="primary"
+            variant="success"
             size="md"
             className="min-h-[44px] w-full sm:w-auto"
             isLoading={isTransitioning}

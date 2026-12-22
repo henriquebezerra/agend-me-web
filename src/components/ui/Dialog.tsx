@@ -14,7 +14,7 @@ interface DialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   onConfirm?: () => void;
-  confirmVariant?: 'primary' | 'danger';
+  confirmVariant?: 'primary' | 'danger' | 'success';
   isLoading?: boolean;
 }
 
@@ -120,6 +120,7 @@ export function Dialog({
                 className={cn(
                   'w-full sm:w-auto',
                   confirmVariant === 'primary' && 'btn-brand',
+                  confirmVariant === 'success' && 'btn-success',
                 )}
               >
                 {confirmLabel}

@@ -108,6 +108,15 @@
     }
   }
 
+  .btn-success {
+    background-color: var(--color-success);
+    color: white;
+    border: none;
+    &:hover:not(:disabled) {
+      background-color: hsl(152, 69%, 36%);
+    }
+  }
+
   .scrollbar-hide {
     scrollbar-width: none;
     &::-webkit-scrollbar { display: none; }
