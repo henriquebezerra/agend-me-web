@@ -84,13 +84,12 @@ export default function DashboardPage() {
   }
 
   return (
-    <>
-    <InstallPrompt className="fixed bottom-20 left-3 right-20 z-40 sm:hidden" />
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold text-token-primary">{t('dashboard.title')}</h1>
         <p className="mt-1 text-sm text-token-muted">{t('appointments.subtitle')}</p>
       </div>
+      <InstallPrompt className="" />
 
       {/* Establishment selector + public link */}
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800 sm:flex-row sm:flex-wrap sm:items-end">
@@ -153,6 +152,5 @@ export default function DashboardPage() {
         </div>
       )}
     </div>
-    </>
   );
 }

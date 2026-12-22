@@ -70,15 +70,40 @@ describe('AuthProvider', () => {
     expect(mockRefreshSession).not.toHaveBeenCalled();
   });
 
-  it('calls logout if refreshSession fails', async () => {
+  it('calls logout if refreshSession fails with 401', async () => {
     setSessionHintCookie();
-    mockRefreshSession.mockRejectedValue(new Error('refresh failed'));
+    const authError = Object.assign(new Error('Unauthorized'), { response: { status: 401 } });
+    mockRefreshSession.mockRejectedValue(authError);
 
     render(<AuthProvider><div /></AuthProvider>);
 
     await vi.waitFor(() => {
       expect(mockLogout).toHaveBeenCalled();
     });
+  });
+
+  it('calls logout if refreshSession fails with 403', async () => {
+    setSessionHintCookie();
+    const authError = Object.assign(new Error('Forbidden'), { response: { status: 403 } });
+    mockRefreshSession.mockRejectedValue(authError);
+
+    render(<AuthProvider><div /></AuthProvider>);
+
+    await vi.waitFor(() => {
+      expect(mockLogout).toHaveBeenCalled();
+    });
+  });
+
+  it('does not call logout if refreshSession fails with a network error (no response)', async () => {
+    setSessionHintCookie();
+    mockRefreshSession.mockRejectedValue(new Error('Network Error'));
+
+    render(<AuthProvider><div /></AuthProvider>);
+
+    await vi.waitFor(() => {
+      expect(mockSetLoading).toHaveBeenLastCalledWith(false);
+    });
+    expect(mockLogout).not.toHaveBeenCalled();
   });
 
   it('removes old localStorage entry that contains a token (migration)', async () => {

@@ -48,7 +48,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!store.user?.token && hasSessionHint()) {
       store.setLoading(true);
       refreshSession()
-        .catch(() => useAuthStore.getState().logout())
+        .catch((err: unknown) => {
+          const status =
+            typeof err === 'object' &&
+            err !== null &&
+            'response' in err
+              ? (err as { response?: { status?: number } }).response?.status
+              : undefined;
+          // Only clear the session on explicit auth rejection (401/403).
+          // Network failures keep the hint so the user can recover when connectivity returns.
+          if (status === 401 || status === 403) {
+            useAuthStore.getState().logout();
+          }
+        })
         .finally(() => useAuthStore.getState().setLoading(false));
     }
   }, []);
