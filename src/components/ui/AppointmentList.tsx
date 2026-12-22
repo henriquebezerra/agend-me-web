@@ -1012,6 +1012,71 @@ export function AppointmentList({
   );
 }
 
+// ─── Action icon-buttons (shared) ────────────────────────────────────────────
+
+interface ActionButtonsProps {
+  item: AppointmentListItem;
+  isTransitioning: boolean;
+  onConfirm: (id: number) => void;
+  onComplete: (id: number) => void;
+  onCancel: (id: number) => void;
+  t: ReturnType<typeof useTranslation>['t'];
+}
+
+function AppointmentActionButtons({
+  item,
+  isTransitioning,
+  onConfirm,
+  onComplete,
+  onCancel,
+  t,
+}: ActionButtonsProps) {
+  const canConfirm = appointmentsService.canConfirm(item.status);
+  const canComplete = appointmentsService.canComplete(item.status);
+  const canCancel = appointmentsService.canCancel(item.status);
+
+  return (
+    <>
+      {canConfirm && (
+        <button
+          type="button"
+          disabled={isTransitioning}
+          onClick={() => onConfirm(item.id)}
+          aria-label={t('appointments.iconConfirmLabel', { name: item.nomeCliente })}
+          title={t('appointments.actionConfirm')}
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#268596] transition-colors hover:bg-[#268596]/10 active:bg-[#268596]/20 disabled:opacity-50"
+        >
+          <ThumbsUp className="h-[18px] w-[18px]" />
+        </button>
+      )}
+      {canComplete && (
+        <button
+          type="button"
+          disabled={isTransitioning}
+          onClick={() => onComplete(item.id)}
+          aria-label={t('appointments.iconCompleteLabel', { name: item.nomeCliente })}
+          title={t('appointments.actionComplete')}
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-emerald-600 transition-colors hover:bg-emerald-50 active:bg-emerald-100 dark:text-emerald-400 dark:hover:bg-emerald-900/20 disabled:opacity-50"
+        >
+          <Check className="h-[18px] w-[18px]" />
+        </button>
+      )}
+      {canCancel && (
+        <button
+          type="button"
+          disabled={isTransitioning}
+          onClick={() => onCancel(item.id)}
+          aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
+          title={t('appointments.actionCancel')}
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-red-500 transition-colors hover:bg-red-50 active:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/20 disabled:opacity-50"
+        >
+          <X className="h-[18px] w-[18px]" />
+        </button>
+      )}
+    </>
+  );
+}
+
 // ─── Row (desktop, full mode) ──────────────────────────────────────────────────
 
 interface RowProps {
@@ -1141,10 +1206,7 @@ function AppointmentCard({
   statusLabel,
   t,
 }: RowProps) {
-  const canConfirm = appointmentsService.canConfirm(item.status);
-  const canComplete = appointmentsService.canComplete(item.status);
-  const canCancel = appointmentsService.canCancel(item.status);
-  const isActionable = canConfirm || canComplete || canCancel;
+  const isActionable = appointmentsService.isActionable(item.status);
 
   return (
     <div
@@ -1192,42 +1254,14 @@ function AppointmentCard({
           className="mt-2 flex justify-end gap-0.5"
           onClick={(e) => e.stopPropagation()}
         >
-          {canConfirm && (
-            <button
-              type="button"
-              disabled={isTransitioning}
-              onClick={() => onConfirm(item.id)}
-              aria-label={t('appointments.iconConfirmLabel', { name: item.nomeCliente })}
-              title={t('appointments.actionConfirm')}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#268596] transition-colors hover:bg-[#268596]/10 active:bg-[#268596]/20 disabled:opacity-50"
-            >
-              <ThumbsUp className="h-[18px] w-[18px]" />
-            </button>
-          )}
-          {canComplete && (
-            <button
-              type="button"
-              disabled={isTransitioning}
-              onClick={() => onComplete(item.id)}
-              aria-label={t('appointments.iconCompleteLabel', { name: item.nomeCliente })}
-              title={t('appointments.actionComplete')}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-emerald-600 transition-colors hover:bg-emerald-50 active:bg-emerald-100 dark:text-emerald-400 dark:hover:bg-emerald-900/20 disabled:opacity-50"
-            >
-              <Check className="h-[18px] w-[18px]" />
-            </button>
-          )}
-          {canCancel && (
-            <button
-              type="button"
-              disabled={isTransitioning}
-              onClick={() => onCancel(item.id)}
-              aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
-              title={t('appointments.actionCancel')}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-red-500 transition-colors hover:bg-red-50 active:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/20 disabled:opacity-50"
-            >
-              <X className="h-[18px] w-[18px]" />
-            </button>
-          )}
+          <AppointmentActionButtons
+            item={item}
+            isTransitioning={isTransitioning}
+            onConfirm={onConfirm}
+            onComplete={onComplete}
+            onCancel={onCancel}
+            t={t}
+          />
         </div>
       )}
     </div>
@@ -1259,10 +1293,6 @@ function SimpleAppointmentRow({
   statusLabel,
   t,
 }: SimpleRowProps) {
-  const canConfirm = appointmentsService.canConfirm(item.status);
-  const canComplete = appointmentsService.canComplete(item.status);
-  const canCancel = appointmentsService.canCancel(item.status);
-
   return (
     <tr
       className="cursor-pointer transition-colors hover:bg-[#f0f8fa] dark:hover:bg-[#268596]/10"
@@ -1297,55 +1327,15 @@ function SimpleAppointmentRow({
         className="border-b border-slate-100 py-3 pr-2 dark:border-slate-700/50"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-1">
-          {canConfirm && (
-            <div className="group/btn relative inline-flex">
-              <button
-                type="button"
-                disabled={isTransitioning}
-                onClick={() => onConfirm(item.id)}
-                aria-label={t('appointments.iconConfirmLabel', { name: item.nomeCliente })}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md btn-brand transition-colors disabled:opacity-50"
-              >
-                <ThumbsUp className="h-4 w-4 text-white" />
-              </button>
-              <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover/btn:opacity-100">
-                {t('appointments.actionConfirm')}
-              </span>
-            </div>
-          )}
-          {canComplete && (
-            <div className="group/btn relative inline-flex">
-              <button
-                type="button"
-                disabled={isTransitioning}
-                onClick={() => onComplete(item.id)}
-                aria-label={t('appointments.iconCompleteLabel', { name: item.nomeCliente })}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md btn-success transition-colors disabled:opacity-50"
-              >
-                <Check className="h-4 w-4 text-white" />
-              </button>
-              <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover/btn:opacity-100">
-                {t('appointments.actionComplete')}
-              </span>
-            </div>
-          )}
-          {canCancel && (
-            <div className="group/btn relative inline-flex">
-              <button
-                type="button"
-                disabled={isTransitioning}
-                onClick={() => onCancel(item.id)}
-                aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover/btn:opacity-100">
-                {t('appointments.actionCancel')}
-              </span>
-            </div>
-          )}
+        <div className="flex items-center gap-0.5">
+          <AppointmentActionButtons
+            item={item}
+            isTransitioning={isTransitioning}
+            onConfirm={onConfirm}
+            onComplete={onComplete}
+            onCancel={onCancel}
+            t={t}
+          />
         </div>
       </td>
     </tr>
@@ -1365,73 +1355,42 @@ function SimpleAppointmentCard({
   statusLabel,
   t,
 }: SimpleRowProps) {
-  const canConfirm = appointmentsService.canConfirm(item.status);
-  const canComplete = appointmentsService.canComplete(item.status);
-  const canCancel = appointmentsService.canCancel(item.status);
+  const isActionable = appointmentsService.isActionable(item.status);
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800"
       onClick={() => onOpenDetail(item)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenDetail(item);
+        }
+      }}
     >
       <div className="mb-1 flex items-start justify-between gap-2">
         <span className="font-semibold text-slate-900 dark:text-slate-100">{item.nomeCliente}</span>
         <StatusBadge status={item.status} label={statusLabel} />
       </div>
       <div className="mb-1 text-xs text-slate-500">{formatPhone(item.contato)}</div>
-      <div className="mb-3 text-xs text-slate-500">
+      <div className="text-xs text-slate-500">
         {dateLabel} · {formatTime(item.horaInicio)} – {formatTime(item.horaFim)}
       </div>
-      {(canConfirm || canComplete || canCancel) && (
-        <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-          {canConfirm && (
-            <div className="group/btn relative inline-flex">
-              <button
-                type="button"
-                disabled={isTransitioning}
-                onClick={() => onConfirm(item.id)}
-                aria-label={t('appointments.iconConfirmLabel', { name: item.nomeCliente })}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md btn-brand transition-colors disabled:opacity-50"
-              >
-                <ThumbsUp className="h-4 w-4 text-white" />
-              </button>
-              <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover/btn:opacity-100">
-                {t('appointments.actionConfirm')}
-              </span>
-            </div>
-          )}
-          {canComplete && (
-            <div className="group/btn relative inline-flex">
-              <button
-                type="button"
-                disabled={isTransitioning}
-                onClick={() => onComplete(item.id)}
-                aria-label={t('appointments.iconCompleteLabel', { name: item.nomeCliente })}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md btn-success transition-colors disabled:opacity-50"
-              >
-                <Check className="h-4 w-4 text-white" />
-              </button>
-              <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover/btn:opacity-100">
-                {t('appointments.actionComplete')}
-              </span>
-            </div>
-          )}
-          {canCancel && (
-            <div className="group/btn relative inline-flex">
-              <button
-                type="button"
-                disabled={isTransitioning}
-                onClick={() => onCancel(item.id)}
-                aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-800 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover/btn:opacity-100">
-                {t('appointments.actionCancel')}
-              </span>
-            </div>
-          )}
+      {isActionable && (
+        <div
+          className="mt-2 flex justify-end gap-0.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <AppointmentActionButtons
+            item={item}
+            isTransitioning={isTransitioning}
+            onConfirm={onConfirm}
+            onComplete={onComplete}
+            onCancel={onCancel}
+            t={t}
+          />
         </div>
       )}
     </div>
