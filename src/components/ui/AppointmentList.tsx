@@ -458,7 +458,7 @@ export function AppointmentList({
             </button>
           ))}
 
-          <div className="flex flex-wrap items-end gap-2 ml-auto">
+          <div className="flex flex-wrap items-end gap-2 sm:ml-auto">
             <div className="flex items-end gap-1">
               <label className="text-xs font-semibold text-[#268596]">
                 {t('appointments.periodFrom')}
