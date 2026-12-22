@@ -453,5 +453,26 @@
     "requestNewLink": "Solicitar novo link",
     "successToast": "Senha redefinida com sucesso! Faça login com sua nova senha.",
     "backToLogin": "Voltar ao login"
+  },
+  "pwa": {
+    "bannerTitle": "Instale o AgendMe",
+    "bannerBody": "Adicione à tela inicial para acesso rápido e experiência completa.",
+    "bannerInstall": "Instalar",
+    "bannerLater": "Agora não",
+    "updateBanner": "Uma nova versão está disponível.",
+    "updateButton": "Atualizar",
+    "iosSheetTitle": "Adicionar à tela inicial",
+    "iosStep1Before": "Toque no botão",
+    "iosStep1Label": "Compartilhar",
+    "iosStep2Before": "Selecione",
+    "iosStep2Label": "Adicionar à Tela de Início",
+    "iosStep3Before": "Toque em",
+    "iosStep3Label": "Adicionar",
+    "iosClose": "Fechar"
+  },
+  "offline": {
+    "title": "Sem conexão",
+    "description": "Você está offline. Verifique sua conexão e tente novamente.",
+    "retry": "Tentar novamente"
   }
 }

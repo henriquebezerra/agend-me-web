@@ -1,5 +1,6 @@
 import { Header, BottomTabBar } from '@/components/layout';
 import { FloatingActionButton } from '@/components/ui';
+import { InstallPrompt } from '@/components/pwa/InstallPrompt';
 
 export default function DashboardLayout({
   children,
@@ -14,6 +15,7 @@ export default function DashboardLayout({
       </main>
       <BottomTabBar />
       <FloatingActionButton />
+      <InstallPrompt />
     </div>
   );
 }

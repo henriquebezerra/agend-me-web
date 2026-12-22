@@ -20,11 +20,11 @@ Testes com **Vitest** — `npx vitest run` (execução única) ou `npx vitest` (
 ## Arquitetura
 
 **Next.js 16 App Router** com três grupos de rotas:
-- `src/app/(auth)/` — páginas públicas (login, cadastro); o layout envolve o conteúdo em um card gradiente centralizado na tela
+- `src/app/(auth)/` — páginas públicas (login, cadastro, recuperação de senha `/esqueci-senha` e `/redefinir-senha`); o layout envolve o conteúdo em um card gradiente centralizado na tela
 - `src/app/(dashboard)/` — páginas protegidas; o layout renderiza `<Header>` + `<main>`
 - `src/app/(public)/` — páginas públicas sem autenticação (ex: tela de agendamento `/agendar/[slug]`); herda o root layout (ThemeProvider + I18nProvider) sem Header/Drawer do dashboard
 
-**Proteção de rotas** fica em `src/proxy.ts` (NÃO `middleware.ts` — o Next.js 16 renomeou). Lê o cookie de sessão `agendme_session=1` (`STORAGE_KEYS.SESSION_HINT`) e redireciona requisições não autenticadas para `/login`. Rotas públicas listadas em `publicRoutes` — incluir `/agendar` ao adicionar novas rotas públicas.
+**Proteção de rotas** fica em `src/proxy.ts` (NÃO `middleware.ts` — o Next.js 16 renomeou). Lê o cookie de sessão `agendme_session=1` (`STORAGE_KEYS.SESSION_HINT`) e redireciona requisições não autenticadas para `/login`. Rotas públicas listadas em `publicRoutes` (atualmente: `/login`, `/register`, `/esqueci-senha`, `/redefinir-senha`, `/agendar`) — incluir a rota ao adicionar novas páginas públicas.
 
 **Estado de autenticação** é gerenciado pelo Zustand com `persist` em `src/store/auth.store.ts`. Arquitetura de tokens:
 - **Access token** — vive exclusivamente em memória (Zustand). `partialize` remove `token` antes de persistir no localStorage, então o JWT nunca fica gravado em disco.
@@ -40,7 +40,7 @@ Testes com **Vitest** — `npx vitest run` (execução única) ou `npx vitest` (
 **Cliente HTTP público** em `src/lib/api/publicAxios.ts` — instância Axios sem interceptor de Bearer token, para chamadas a endpoints públicos (ex: `booking.service.ts`). Usar sempre que o endpoint não exigir autenticação.
 
 **Componentes** divididos em:
-- `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`, `FloatingActionButton`, `Tabs`, `BusinessHoursCard`, `ScrollableList`, `EmptyState`, `PublicServiceCard`, `ServiceDetailCard`, `ScheduleCalendar`, `CalendarHeader`, `DayStrip`, `TimeStrip`, `BookingIdentificationSheet`
+- `src/components/ui/` — primitivos: `Button`, `Card`, `Input`, `Textarea`, `TextareaWithLimit`, `TimeInput`, `Dialog`, `IconButton`, `InputFile`, `EstablishmentCard`, `FloatingActionButton`, `Tabs`, `BusinessHoursCard`, `ScrollableList`, `EmptyState`, `PublicServiceCard`, `ServiceDetailCard`, `ServiceCard`, `ScheduleCalendar`, `CalendarHeader`, `DayStrip`, `TimeStrip`, `BookingIdentificationSheet`, `PasswordStrengthMeter`, `Pagination`, `AppointmentList`, `ThemeToggleButton`
 - `src/components/layout/` — `Header`, `Drawer`, `FooterDrawer`, `HeaderMobileProfile`, `BottomTabBar`
 - `src/components/providers/` — `ThemeProvider` (next-themes), `I18nProvider`
 
@@ -59,7 +59,7 @@ Testes com **Vitest** — `npx vitest run` (execução única) ou `npx vitest` (
 
 **i18n** usa `i18next` + `react-i18next` + `i18next-browser-languagedetector`. Idiomas: `pt-BR` (fallback) e `en-US`, definidos em `src/localization/languages/`. Use `useTranslation()` do react-i18next nos componentes. Não crie mecanismos alternativos de i18n.
 
-**Feature folders** — `src/features/appointments/` e `src/features/clients/` guardam tipos de domínio; estrutura preparada para expansão futura.
+**Feature folders** — `src/features/appointments/` define os tipos do dashboard de agendamentos (`AppointmentListItem`, `AppointmentPage`, `AppointmentStatus`, `AppointmentCounters`, `BatchTransitionResult`, `AppointmentListParams`), ativamente usados por `AppointmentList` e `appointmentsService`. `src/features/scheduling/` guarda os tipos do agendamento público (`PublicEstablishment`, `CreateBookingRequest`, etc.). `src/features/clients/` é scaffolding para feature futura.
 
 **Tipos de horário de funcionamento** vivem em `src/types/businessHours.ts`: `Shift` (`horaInicio`, `horaFim`), `BusinessHours` (shape da API — `id: number | null`, `idEstabelecimento`, `diaSemana`, `ativo`, `turnos: Shift[]`), `BusinessDay` (estado local da tela — `id: number | null`, `diaSemana`, `ativo`, `turnos: Shift[]`). `id: null` representa registros ainda não persistidos. Mock padrão dos 7 dias exportado como `DEFAULT_BUSINESS_HOURS` em `src/lib/utils/index.ts` (todos com `id: null`).
 
@@ -111,6 +111,16 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 
 **ServiceForm** (`src/components/ui/ServiceForm.tsx`) aceita `editMode?: boolean` (muda label do botão para "Salvar alterações") e `initialData?: Partial<ServiceFormData>` (pré-preenche os campos). Usar `key={recurso.id}` ao renderizar em modo edição para garantir remount ao trocar de item. Validações Zod: `z.number()` + `{ valueAsNumber: true }` nos campos numéricos — nunca `z.coerce.number()`.
 
+**Recuperação de senha** — duas rotas no grupo `(auth)`, ambas públicas via `publicAxios` (sem Bearer token):
+- `/esqueci-senha` — coleta e-mail, chama `authService.forgotPassword(email)` → POST `/auth/esqueci-senha`. Sempre exibe estado de sucesso ao finalizar, mesmo em erro, para evitar enumeração de e-mails.
+- `/redefinir-senha?token=...` — recebe o token por query string, exibe `PasswordStrengthMeter` ao digitar nova senha. Chama `authService.resetPassword(token, novaSenha)` → POST `/auth/redefinir-senha`. Link inválido ou ausente exibe estado de erro com link para `/esqueci-senha`.
+
+**PasswordStrengthMeter** (`src/components/ui/PasswordStrengthMeter.tsx`) — barra de força de senha com checklist dos critérios obrigatórios (mínimo 8 chars, maiúscula, número). Usa `calculatePasswordStrength` de `src/lib/utils/passwordStrength.ts`, que retorna `{ level: 0–4, criteria }`. Tokens CSS `bg-strength-weak/fair/strong/excellent` e `text-strength-*` definidos em `globals.css`.
+
+**Dashboard de agendamentos** (`src/components/ui/AppointmentList.tsx`) — componente autônomo que gerencia listagem, filtros, paginação e transições de status de agendamentos de um estabelecimento. Recebe apenas `estabelecimentoId`. Filtros: status (aba), período (semana atual por padrão, range até 180 dias) e busca textual. Transições individuais (confirmar/concluir/cancelar) e em lote por seleção com checkbox. `appointmentsService` em `src/services/appointments.service.ts` expõe: `list`, `confirmar`, `concluir`, `cancelar`, `confirmarLote`, `concluirLote`, `cancelarLote` e helpers de permissão `canConfirm`/`canComplete`/`canCancel`/`isActionable`. Regras de negócio: `canConfirm` aceita apenas `PENDING`; `canComplete` aceita `PENDING` ou `CONFIRMED`; `canCancel` aceita `PENDING` ou `CONFIRMED`.
+
+**Pagination** (`src/components/ui/Pagination.tsx`) — paginador numérico com elipses. Usa `buildPageWindow(current, total)` de `src/lib/utils/paginationUtils.ts`, que retorna array de números e `'...'` para montar a janela de páginas visíveis.
+
 **Specs** de funcionalidades ficam em `.claude/specs/`. Criar uma spec antes de implementar features complexas.
 
 **Padrão de URL como fonte de verdade em formulários multi-etapa:** a aba ativa e o ID do recurso vivem na URL (`?id=<id>&tab=<tab>`), nunca em `useState`. Após criar um recurso, usar `router.replace` com o novo ID para gravar na URL atomicamente — isso previne duplicação no F5 e habilita a aba seguinte. Em create mode, o submit navega para a próxima aba; em edit mode, o submit exibe o toast e volta para a tela anterior com `router.back()` (aba de horários).
@@ -119,7 +129,7 @@ O `login`/`setUser` **deve ocorrer antes do `uploadAvatar`** porque o intercepto
 
 - Cor da marca: `#268596` (teal), gradiente: `from-[#268596] to-[#1f6377]`
 - URL base da API vem da variável de ambiente `NEXT_PUBLIC_API_URL`; padrão: `http://localhost:8082`
-- `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME`, `APP_URL` e configurações da API. `APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'` — usar sempre para montar links públicos, nunca hardcodar o host. `STORAGE_KEYS` inclui: `AUTH_TOKEN` (`@agend-me-web:token` — chave do store Zustand no localStorage), `SESSION_HINT` (`agendme_session` — cookie não-HttpOnly de presença de sessão lido pelo proxy), `THEME`, `LANGUAGE` e `BOOKING_CLIENT_INFO` (`'agendme_cliente_info'` — dados do cliente para pré-preenchimento no agendamento público)
+- `src/constants/index.ts` é a fonte única para `ROUTES`, `STORAGE_KEYS`, `APP_NAME`, `APP_URL`, `APPOINTMENT_STATUS` e configurações da API. `APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'` — usar sempre para montar links públicos, nunca hardcodar o host. `STORAGE_KEYS` inclui: `AUTH_TOKEN` (`@agend-me-web:token` — chave do store Zustand no localStorage), `SESSION_HINT` (`agendme_session` — cookie não-HttpOnly de presença de sessão lido pelo proxy), `THEME`, `LANGUAGE` e `BOOKING_CLIENT_INFO` (`'agendme_cliente_info'` — dados do cliente para pré-preenchimento no agendamento público)
 - `src/types/index.ts` define `User` e `UserRole` (`'Admin'` — papel único emitido pelo backend no JWT)
 - Validações usam schemas Zod em `src/lib/validations/index.ts`, consumidos via `@hookform/resolvers/zod`
 - Alias de caminho `@/` aponta para `src/`
@@ -138,6 +148,15 @@ Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`, `--c
 - `.env.prod` — template com chaves e valores vazios; serve apenas como referência para configurar as variáveis diretamente na plataforma AWS (EB / ECS / Amplify); não é carregado automaticamente por nenhum runtime
 - `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL` e `NEXT_PUBLIC_APP_NAME` são as três variáveis públicas do projeto
 
+**PWA — Service Worker** (`src/app/sw.ts`, compilado pelo `@serwist/turbopack` via Route Handler em `src/app/[path]/route.ts`). O SW serve `/sw.js`. Regras de cache:
+- **Sempre pela rede (NetworkOnly):** todas as navegações (HTML/RSC). Offline fallback: `/offline` (pré-cacheada).
+- **CacheFirst (64 entradas / 30 dias):** imagens e fontes de mesma origem.
+- **Pré-cache:** `_next/static/**` (hashed), `/icons/**`, `/offline`.
+- **NUNCA cachear:** requisições cross-origin (API), métodos não-GET, rotas autenticadas (`/dashboard`, `/profile`, `/establishment/**`), booking (`/agendar/**`), páginas de auth, payloads RSC (`?_rsc=`), URLs com `?token=`.
+- O SW só é registrado em produção (`NODE_ENV === 'production'`). `skipWaiting: false` — o novo SW aguarda aceitação do usuário.
+- Componentes PWA: `SerwistRegistrar` (root layout — banner de atualização) e `InstallPrompt` (dashboard layout — somente mobile `< sm`).
+- Ícones gerados com `node scripts/generate-icons.mjs` (requer `sharp`).
+
 **Varredura de código morto** — a cada alteração (feature, correção, refatoração, spec), antes de concluir, identificar e remover o que ficou morto:
 - Tipos, interfaces e aliases sem nenhum uso (ex.: tipo de payload antigo após criar um tipo de requisição novo)
 - Funções, componentes e hooks sem chamador; imports não usados; constantes órfãs
@@ -146,30 +165,3 @@ Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`, `--c
 - Código comentado "para depois": remover; o git guarda o histórico
 
 Como verificar: `grep` por cada símbolo removido/renomeado (zero referências = morto), `npm run type-check`, `npm run lint`, suíte Vitest verde. A remoção entra no mesmo commit da alteração. Não remover por precaução sem confirmar — falso positivo quebra funcionalidade. Faxina geral do repositório fora do escopo da alteração requer pedido explícito.
-
-## Código morto — registro da varredura de 21/12/2026
-
-Executada no topo `648d3bc` (branch `dev`). Regressão limpa (type-check, lint, Vitest).
-
-### Removido
-
-| Commit | O que saiu |
-|---|---|
-| `1211966` | `auth.service.ts`: função `me()` e export de `LoginCredentials` |
-| `f70b3d1` | `constants/index.ts`: `APP_VERSION`, constantes de paginação/formatação (`DEFAULT_PAGE`, `DEFAULT_PAGE_SIZE`, `DATE_FORMAT`, `TIME_FORMAT`, `DATETIME_FORMAT`), `STORAGE_KEYS.REFRESH_TOKEN`, `STORAGE_KEYS.USER`, `ROUTES.HOME/SCHEDULING/CLIENTS/SETTINGS/BOOKING`; `types/index.ts`: `PaginatedResponse<T>`, `ApiError`, `SelectOption`, `Status` |
-| `78c8943` | `lib/utils/index.ts`: `formatCurrency`, `formatPhone`, `formatCPF`, `truncate`, `getInitials`, `sleep`, `isServer`; `hooks/useAsync.ts`: arquivo completo |
-| `4f6fe83` | i18n (`pt-BR.json`, `en.json`): chaves `layout.navAppointments`, `layout.navClients`, `layout.navSettings` |
-
-### Mantido por framework
-
-- **`page.tsx` / `layout.tsx` / `error.tsx`** (todos) — roteamento App Router do Next.js; nenhum arquivo os importa; registrados pelo file system
-- **`src/proxy.ts`** — carregado pelo Next.js como edge middleware pelo nome de arquivo convencional, sem `import` explícito no código da aplicação
-- **`ROUTES.APPOINTMENTS`** — mantido em `constants`; referenciado por `BottomTabBar.tsx` mesmo sem `page.tsx` em `/dashboard/appointments`; a rota existe como destino de navegação planejada
-
-### Duvidosos
-
-- **`features/appointments/types/index.ts`** (`Appointment`, `Service`, `TimeSlot`) e **`features/clients/types/index.ts`** (`Client`, `ClientListFilters`) — zero importadores. Scaffolding de features futuras (consultas/clientes do lado do prestador). Decisão pendente: manter até a feature ser cancelada explicitamente ou a pasta descartada.
-
-### Áreas varridas sem remoção
-
-Foram olhadas e estavam limpas: horários de funcionamento, serviços, perfil/dashboard, agendamento público, validações Zod, infraestrutura de testes.

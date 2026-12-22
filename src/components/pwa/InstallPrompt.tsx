@@ -1,0 +1,291 @@
+'use client';
+
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { X } from 'lucide-react';
+import { STORAGE_KEYS } from '@/constants';
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+};
+
+const DISMISS_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+// ─── pure helpers (exported for unit tests) ─────────────────────────────────
+
+export function isStandaloneMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (('standalone' in navigator) &&
+      (navigator as unknown as { standalone: boolean }).standalone === true)
+  );
+}
+
+export function isIOSDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !('MSStream' in window);
+}
+
+export function isSafariIOSBrowser(): boolean {
+  if (!isIOSDevice()) return false;
+  const ua = navigator.userAgent;
+  // Exclude Chrome/Firefox/Opera for iOS and embedded webviews.
+  return (
+    /Safari/.test(ua) &&
+    !/CriOS/.test(ua) &&
+    !/FxiOS/.test(ua) &&
+    !/OPiOS/.test(ua) &&
+    !/FBAN/.test(ua) &&
+    !/FBAV/.test(ua) &&
+    !/Instagram/.test(ua) &&
+    !/WhatsApp/.test(ua)
+  );
+}
+
+export function isDismissed(): boolean {
+  try {
+    const val = localStorage.getItem(STORAGE_KEYS.INSTALL_DISMISSED);
+    if (!val) return false;
+    return Date.now() - parseInt(val, 10) < DISMISS_DURATION_MS;
+  } catch {
+    return false;
+  }
+}
+
+export function setDismissed(): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.INSTALL_DISMISSED, Date.now().toString());
+  } catch {
+    // ignore storage errors
+  }
+}
+
+// ─── iOS share icon (the real iOS square-with-upward-arrow icon) ─────────────
+
+function IOSShareIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <polyline points="8 7 12 3 16 7" />
+      <line x1="12" y1="3" x2="12" y2="16" />
+      <path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" />
+    </svg>
+  );
+}
+
+// ─── iOS instruction sheet ───────────────────────────────────────────────────
+
+interface IOSSheetProps {
+  onClose: () => void;
+}
+
+function IOSInstructionsSheet({ onClose }: IOSSheetProps) {
+  const { t } = useTranslation();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // ESC closes the sheet and returns focus.
+  useEffect(() => {
+    closeButtonRef.current?.focus();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('pwa.iosSheetTitle')}
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+    >
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/50"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Sheet */}
+      <div className="relative z-10 w-full max-w-sm rounded-t-2xl bg-[var(--surface)] px-6 pb-8 pt-5 shadow-lg sm:rounded-2xl">
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-token-primary">
+            {t('pwa.iosSheetTitle')}
+          </h2>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label={t('pwa.iosClose')}
+            className="rounded-full p-1.5 text-token-muted hover:bg-[var(--surface-raised)] focus:outline-none focus:ring-2 focus:ring-[#268596]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <ol className="flex flex-col gap-5">
+          <li className="flex items-start gap-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#268596] text-xs font-bold text-white">
+              1
+            </span>
+            <span className="pt-0.5 text-sm text-token-secondary">
+              {t('pwa.iosStep1Before')}{' '}
+              <strong className="inline-flex items-center gap-1 font-semibold text-token-primary">
+                <IOSShareIcon className="h-4 w-4 text-[#268596]" />
+                {t('pwa.iosStep1Label')}
+              </strong>
+            </span>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#268596] text-xs font-bold text-white">
+              2
+            </span>
+            <span className="pt-0.5 text-sm text-token-secondary">
+              {t('pwa.iosStep2Before')}{' '}
+              <strong className="font-semibold text-token-primary">
+                &ldquo;{t('pwa.iosStep2Label')}&rdquo;
+              </strong>
+            </span>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#268596] text-xs font-bold text-white">
+              3
+            </span>
+            <span className="pt-0.5 text-sm text-token-secondary">
+              {t('pwa.iosStep3Before')}{' '}
+              <strong className="font-semibold text-token-primary">
+                &ldquo;{t('pwa.iosStep3Label')}&rdquo;
+              </strong>
+            </span>
+          </li>
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+// ─── main component ──────────────────────────────────────────────────────────
+
+type View = 'banner' | 'ios-sheet' | null;
+
+export function InstallPrompt() {
+  const { t } = useTranslation();
+  // iOS Safari has no install event — show banner directly on mount if eligible.
+  const [view, setView] = useState<View>(() => {
+    if (typeof window === 'undefined') return null;
+    if (isStandaloneMode() || isDismissed()) return null;
+    if (isSafariIOSBrowser()) return 'banner';
+    return null;
+  });
+  const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    // Never show if running as an installed app or already dismissed.
+    if (isStandaloneMode() || isDismissed()) return;
+
+    // Android/Chrome: capture the beforeinstallprompt event.
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setPromptEvent(e as BeforeInstallPromptEvent);
+      setView('banner');
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+
+    // Hide permanently once installed.
+    const handleInstalled = () => setView(null);
+    window.addEventListener('appinstalled', handleInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
+  }, []);
+
+  const handleInstall = useCallback(async () => {
+    if (promptEvent) {
+      // Android: trigger the native install dialog.
+      await promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      if (outcome === 'accepted') setView(null);
+    } else if (isSafariIOSBrowser()) {
+      // iOS: open the step-by-step instruction sheet.
+      setView('ios-sheet');
+    }
+  }, [promptEvent]);
+
+  const handleDismiss = useCallback(() => {
+    setDismissed();
+    setView(null);
+  }, []);
+
+  if (view === 'ios-sheet') {
+    return <IOSInstructionsSheet onClose={() => setView('banner')} />;
+  }
+
+  if (view !== 'banner') return null;
+
+  return (
+    <div
+      role="complementary"
+      aria-label={t('pwa.bannerTitle')}
+      className="mx-4 mb-4 flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-lg sm:hidden"
+    >
+      {/* Brand icon */}
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#268596]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/icons/icon-192.png"
+          alt=""
+          className="h-8 w-8 rounded-lg"
+          aria-hidden="true"
+        />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-token-primary">{t('pwa.bannerTitle')}</p>
+        <p className="mt-0.5 text-xs text-token-muted">{t('pwa.bannerBody')}</p>
+
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleInstall}
+            className="btn-brand min-h-[44px] rounded-lg px-4 py-2 text-xs font-semibold text-white"
+          >
+            {t('pwa.bannerInstall')}
+          </button>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            className="min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium text-token-muted hover:bg-[var(--surface-raised)]"
+          >
+            {t('pwa.bannerLater')}
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleDismiss}
+        aria-label={t('pwa.bannerLater')}
+        className="shrink-0 rounded-full p-1 text-token-muted hover:bg-[var(--surface-raised)] focus:outline-none focus:ring-2 focus:ring-[#268596]"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}

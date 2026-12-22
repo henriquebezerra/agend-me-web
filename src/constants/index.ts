@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
   LANGUAGE: '@agend-me-web:language',
   BOOKING_CLIENT_INFO: 'agendme_cliente_info',
   SESSION_HINT: 'agendme_session',
+  INSTALL_DISMISSED: 'agendme_install_dismissed',
 } as const;
 
 // Routes

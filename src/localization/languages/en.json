@@ -453,5 +453,26 @@
     "requestNewLink": "Request new link",
     "successToast": "Password reset successfully! Log in with your new password.",
     "backToLogin": "Back to login"
+  },
+  "pwa": {
+    "bannerTitle": "Install AgendMe",
+    "bannerBody": "Add to your home screen for quick access and a full app experience.",
+    "bannerInstall": "Install",
+    "bannerLater": "Not now",
+    "updateBanner": "A new version is available.",
+    "updateButton": "Update",
+    "iosSheetTitle": "Add to Home Screen",
+    "iosStep1Before": "Tap the",
+    "iosStep1Label": "Share",
+    "iosStep2Before": "Select",
+    "iosStep2Label": "Add to Home Screen",
+    "iosStep3Before": "Tap",
+    "iosStep3Label": "Add",
+    "iosClose": "Close"
+  },
+  "offline": {
+    "title": "No connection",
+    "description": "You are offline. Check your connection and try again.",
+    "retry": "Try again"
   }
 }
