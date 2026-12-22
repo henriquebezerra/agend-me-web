@@ -40,9 +40,11 @@ describe('isStandaloneMode', () => {
 
 describe('isIOSDevice', () => {
   const originalUA = navigator.userAgent;
+  const originalMTP = navigator.maxTouchPoints;
 
   afterEach(() => {
     Object.defineProperty(navigator, 'userAgent', { value: originalUA, configurable: true });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: originalMTP, configurable: true });
   });
 
   it('returns true for iPhone user agent', () => {
@@ -59,6 +61,33 @@ describe('isIOSDevice', () => {
       configurable: true,
     });
     expect(isIOSDevice()).toBe(true);
+  });
+
+  it('returns true for iPad with Macintosh user agent and maxTouchPoints > 1', () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+    expect(isIOSDevice()).toBe(true);
+  });
+
+  it('returns false for real Mac with Macintosh user agent and maxTouchPoints = 0', () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true });
+    expect(isIOSDevice()).toBe(false);
+  });
+
+  it('returns false for Mac with Touch Bar (maxTouchPoints = 1)', () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 1, configurable: true });
+    expect(isIOSDevice()).toBe(false);
   });
 
   it('returns false for Android user agent', () => {
@@ -82,9 +111,11 @@ describe('isIOSDevice', () => {
 
 describe('isSafariIOSBrowser', () => {
   const originalUA = navigator.userAgent;
+  const originalMTP = navigator.maxTouchPoints;
 
   afterEach(() => {
     Object.defineProperty(navigator, 'userAgent', { value: originalUA, configurable: true });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: originalMTP, configurable: true });
   });
 
   function setUA(ua: string) {
@@ -94,6 +125,18 @@ describe('isSafariIOSBrowser', () => {
   it('returns true for iPhone Safari', () => {
     setUA('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1');
     expect(isSafariIOSBrowser()).toBe(true);
+  });
+
+  it('returns true for iPad with Macintosh UA and touch (Safari)', () => {
+    setUA('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15');
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+    expect(isSafariIOSBrowser()).toBe(true);
+  });
+
+  it('returns false for real Mac with Macintosh UA and no touch', () => {
+    setUA('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15');
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true });
+    expect(isSafariIOSBrowser()).toBe(false);
   });
 
   it('returns false for Chrome on iOS (CriOS)', () => {

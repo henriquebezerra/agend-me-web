@@ -26,7 +26,11 @@ export function isStandaloneMode(): boolean {
 
 export function isIOSDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) && !('MSStream' in window);
+  // Classic iOS user agents (iPhone, iPod, older iPad)
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !('MSStream' in window)) return true;
+  // iPadOS 13+ can report as "Macintosh" — distinguish from real Mac via touch points
+  if (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) return true;
+  return false;
 }
 
 export function isSafariIOSBrowser(): boolean {
@@ -288,7 +292,7 @@ export function InstallPrompt({ className }: InstallPromptProps = {}) {
       role="complementary"
       aria-label={t('pwa.bannerTitle')}
       className={cn(
-        'flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-lg sm:hidden',
+        'flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-lg max-w-lg lg:hidden',
         className ?? 'mx-4 mb-4',
       )}
     >
