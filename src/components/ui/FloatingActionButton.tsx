@@ -50,7 +50,7 @@ export function FloatingActionButton() {
         />
       )}
 
-      <div className="sm:hidden fixed bottom-20 right-4 z-50 flex flex-col items-end gap-3">
+      <div className="sm:hidden fixed bottom-20 right-4 z-50 flex flex-col items-end gap-3 pointer-events-none">
         {/* Ações — surgem de baixo para cima */}
         {actions.map((action, i) => (
           <div
@@ -89,7 +89,7 @@ export function FloatingActionButton() {
           aria-label={open ? t('fab.close') : t('fab.open')}
           aria-expanded={open}
           className={cn(
-            'flex h-[52px] w-[52px] items-center justify-center rounded-full',
+            'pointer-events-auto flex h-[52px] w-[52px] items-center justify-center rounded-full',
             'bg-gradient-to-br from-[#268596] to-[#1f6377]',
             'shadow-[0_6px_24px_rgba(38,133,150,0.45),0_2px_8px_rgba(0,0,0,0.2)]',
             'transition-transform duration-200 active:scale-95',
