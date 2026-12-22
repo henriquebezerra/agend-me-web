@@ -451,7 +451,7 @@ export function AppointmentList({
               className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
                 period === p
                   ? 'border-[#268596] bg-[#268596] text-white'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-[#268596]/10'
               }`}
             >
               {t(`appointments.period${p.charAt(0).toUpperCase() + p.slice(1)}` as Parameters<typeof t>[0])}
@@ -513,7 +513,7 @@ export function AppointmentList({
                 className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${
                   isActive
                     ? 'border-[#268596] bg-[#268596] text-white'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-[#268596]/10'
                 }`}
               >
                 {TAB_LABELS[key]}
