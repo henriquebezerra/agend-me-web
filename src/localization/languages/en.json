@@ -461,14 +461,18 @@
     "bannerLater": "Not now",
     "updateBanner": "A new version is available.",
     "updateButton": "Update",
-    "iosSheetTitle": "Add to Home Screen",
-    "iosStep1Before": "Tap the",
+    "iosSheetTitle": "Install AgendMe on iPhone",
+    "iosStep1Before": "Tap",
     "iosStep1Label": "Share",
-    "iosStep2Before": "Select",
+    "iosStep1After": ", in the Safari toolbar.",
+    "iosStep2Before": "Scroll and tap",
     "iosStep2Label": "Add to Home Screen",
-    "iosStep3Before": "Tap",
+    "iosStep2After": ".",
+    "iosStep3Before": "Confirm",
     "iosStep3Label": "Add",
-    "iosClose": "Close"
+    "iosStep3After": " — AgendMe will appear as an app.",
+    "iosConfirm": "Got it",
+    "iosDismiss": "Not now"
   },
   "offline": {
     "title": "No connection",

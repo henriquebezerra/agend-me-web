@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { STORAGE_KEYS } from '@/constants';
@@ -87,16 +87,16 @@ function IOSShareIcon({ className }: { className?: string }) {
 // ─── iOS instruction sheet ───────────────────────────────────────────────────
 
 interface IOSSheetProps {
+  /** "Entendi" — close sheet, no dismiss stored */
   onClose: () => void;
+  /** "Agora não" — store 30-day dismiss and close */
+  onDismiss: () => void;
 }
 
-function IOSInstructionsSheet({ onClose }: IOSSheetProps) {
+function IOSInstructionsSheet({ onClose, onDismiss }: IOSSheetProps) {
   const { t } = useTranslation();
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // ESC closes the sheet and returns focus.
   useEffect(() => {
-    closeButtonRef.current?.focus();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -109,11 +109,12 @@ function IOSInstructionsSheet({ onClose }: IOSSheetProps) {
   }, [onClose]);
 
   return (
+    // z-[60] to sit above the FAB container (z-50) and BottomTabBar (z-40)
     <div
       role="dialog"
       aria-modal="true"
       aria-label={t('pwa.iosSheetTitle')}
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      className="fixed inset-0 z-[60] flex items-end justify-center"
     >
       {/* Backdrop */}
       <div
@@ -123,23 +124,28 @@ function IOSInstructionsSheet({ onClose }: IOSSheetProps) {
       />
 
       {/* Sheet */}
-      <div className="relative z-10 w-full max-w-sm rounded-t-2xl bg-[var(--surface)] px-6 pb-8 pt-5 shadow-lg sm:rounded-2xl">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-token-primary">
-            {t('pwa.iosSheetTitle')}
-          </h2>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={onClose}
-            aria-label={t('pwa.iosClose')}
-            className="rounded-full p-1.5 text-token-muted hover:bg-[var(--surface-raised)] focus:outline-none focus:ring-2 focus:ring-[#268596]"
-          >
-            <X className="h-4 w-4" />
-          </button>
+      <div className="relative z-10 w-full max-w-sm rounded-t-2xl bg-[var(--surface)] px-6 pb-8 pt-4 shadow-lg">
+        {/* Handle bar */}
+        <div className="mb-5 flex justify-center">
+          <div className="h-1 w-10 rounded-full bg-[var(--border)]" />
         </div>
 
-        <ol className="flex flex-col gap-5">
+        {/* Header: icon + title */}
+        <div className="mb-6 flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icons/icon-192.png"
+            alt=""
+            className="h-12 w-12 rounded-xl"
+            aria-hidden="true"
+          />
+          <h2 className="text-base font-bold text-token-primary leading-snug">
+            {t('pwa.iosSheetTitle')}
+          </h2>
+        </div>
+
+        {/* Steps */}
+        <ol className="mb-8 flex flex-col gap-5">
           <li className="flex items-start gap-3">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#268596] text-xs font-bold text-white">
               1
@@ -150,6 +156,7 @@ function IOSInstructionsSheet({ onClose }: IOSSheetProps) {
                 <IOSShareIcon className="h-4 w-4 text-[#268596]" />
                 {t('pwa.iosStep1Label')}
               </strong>
+              {t('pwa.iosStep1After')}
             </span>
           </li>
           <li className="flex items-start gap-3">
@@ -161,6 +168,7 @@ function IOSInstructionsSheet({ onClose }: IOSSheetProps) {
               <strong className="font-semibold text-token-primary">
                 &ldquo;{t('pwa.iosStep2Label')}&rdquo;
               </strong>
+              {t('pwa.iosStep2After')}
             </span>
           </li>
           <li className="flex items-start gap-3">
@@ -172,9 +180,28 @@ function IOSInstructionsSheet({ onClose }: IOSSheetProps) {
               <strong className="font-semibold text-token-primary">
                 &ldquo;{t('pwa.iosStep3Label')}&rdquo;
               </strong>
+              {t('pwa.iosStep3After')}
             </span>
           </li>
         </ol>
+
+        {/* Footer buttons */}
+        <div className="flex flex-col items-center gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-brand w-full min-h-[48px] rounded-xl text-sm font-semibold text-white"
+          >
+            {t('pwa.iosConfirm')}
+          </button>
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="min-h-[44px] px-4 text-sm text-token-muted hover:text-token-secondary"
+          >
+            {t('pwa.iosDismiss')}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -246,7 +273,12 @@ export function InstallPrompt({ className }: InstallPromptProps = {}) {
   }, []);
 
   if (view === 'ios-sheet') {
-    return <IOSInstructionsSheet onClose={() => setView('banner')} />;
+    return (
+      <IOSInstructionsSheet
+        onClose={() => setView(null)}
+        onDismiss={() => { setDismissed(); setView(null); }}
+      />
+    );
   }
 
   if (view !== 'banner') return null;

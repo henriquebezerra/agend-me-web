@@ -461,14 +461,18 @@
     "bannerLater": "Agora não",
     "updateBanner": "Uma nova versão está disponível.",
     "updateButton": "Atualizar",
-    "iosSheetTitle": "Adicionar à tela inicial",
-    "iosStep1Before": "Toque no botão",
+    "iosSheetTitle": "Instale o AgendMe no iPhone",
+    "iosStep1Before": "Toque em",
     "iosStep1Label": "Compartilhar",
-    "iosStep2Before": "Selecione",
+    "iosStep1After": ", na barra do Safari.",
+    "iosStep2Before": "Role e toque em",
     "iosStep2Label": "Adicionar à Tela de Início",
-    "iosStep3Before": "Toque em",
+    "iosStep2After": ".",
+    "iosStep3Before": "Confirme em",
     "iosStep3Label": "Adicionar",
-    "iosClose": "Fechar"
+    "iosStep3After": " — o AgendMe aparece como aplicativo.",
+    "iosConfirm": "Entendi",
+    "iosDismiss": "Agora não"
   },
   "offline": {
     "title": "Sem conexão",
