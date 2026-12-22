@@ -3,13 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-declare global {
-  interface Window {
-    serwist?: import('@serwist/window').Serwist;
-  }
-}
-
-const SW_URL = '/sw.js';
+const SW_URL = '/serwist/sw.js';
 
 // Registers the service worker (production only) and shows a subtle "New
 // version available" banner when a SW update is waiting.
@@ -19,16 +13,16 @@ export function SerwistRegistrar() {
   const [serwist, setSerwist] = useState<import('@serwist/window').Serwist | null>(null);
 
   useEffect(() => {
-    // SW registration only in production and when supported.
     if (process.env.NODE_ENV !== 'production') return;
     if (typeof window === 'undefined') return;
     if (!('serviceWorker' in navigator)) return;
 
-    let sw: import('@serwist/window').Serwist;
+    // Track cleanup so the returned function can reach it even though
+    // the actual setup is async (inside .then()).
+    let cleanupFn: (() => void) | undefined;
 
-    // Dynamic import keeps the serwist/window bundle out of the initial JS.
     import('@serwist/window').then(({ Serwist }) => {
-      sw = new Serwist(SW_URL, { scope: '/', type: 'module' });
+      const sw = new Serwist(SW_URL, { scope: '/', type: 'module' });
       sw.register();
       setSerwist(sw);
 
@@ -36,14 +30,15 @@ export function SerwistRegistrar() {
 
       const handleFocus = () => sw.update();
       window.addEventListener('focus', handleFocus);
-
       const hourlyCheck = setInterval(() => sw.update(), 60 * 60 * 1000);
 
-      return () => {
+      cleanupFn = () => {
         window.removeEventListener('focus', handleFocus);
         clearInterval(hourlyCheck);
       };
     });
+
+    return () => cleanupFn?.();
   }, []);
 
   if (!updateReady) return null;
@@ -61,7 +56,13 @@ export function SerwistRegistrar() {
         type="button"
         onClick={() => {
           serwist?.messageSkipWaiting();
-          window.location.reload();
+          // Wait for the new SW to take control before reloading —
+          // reloading immediately may still serve the old version.
+          navigator.serviceWorker.addEventListener(
+            'controllerchange',
+            () => window.location.reload(),
+            { once: true },
+          );
         }}
         className="shrink-0 rounded-lg bg-[#268596] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1f6377] focus:outline-none focus:ring-2 focus:ring-[#268596] focus:ring-offset-2"
       >

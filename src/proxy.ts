@@ -6,7 +6,7 @@ import { STORAGE_KEYS, ROUTES } from '@/constants';
 // Proxy — Route protection & auth guards (Next.js 16+)
 // ============================================================
 
-const publicRoutes = [ROUTES.LOGIN, ROUTES.REGISTER, '/esqueci-senha', '/redefinir-senha', '/agendar'];
+const publicRoutes = [ROUTES.LOGIN, ROUTES.REGISTER, '/esqueci-senha', '/redefinir-senha', '/agendar', '/offline'];
 const authRoutes = [ROUTES.LOGIN, ROUTES.REGISTER];
 
 export function proxy(request: NextRequest) {
@@ -37,6 +37,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Matcher: apply middleware to all routes except static files and API routes
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|public|api/health).*)',
+    '/((?!_next/static|_next/image|favicon.ico|icons|serwist|manifest.webmanifest|api/health).*)',
   ],
 };

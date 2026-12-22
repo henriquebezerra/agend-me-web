@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { STORAGE_KEYS } from '@/constants';
+import { cn } from '@/lib/utils';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -183,20 +184,28 @@ function IOSInstructionsSheet({ onClose }: IOSSheetProps) {
 
 type View = 'banner' | 'ios-sheet' | null;
 
-export function InstallPrompt() {
+interface InstallPromptProps {
+  className?: string;
+}
+
+export function InstallPrompt({ className }: InstallPromptProps = {}) {
   const { t } = useTranslation();
-  // iOS Safari has no install event — show banner directly on mount if eligible.
-  const [view, setView] = useState<View>(() => {
-    if (typeof window === 'undefined') return null;
-    if (isStandaloneMode() || isDismissed()) return null;
-    if (isSafariIOSBrowser()) return 'banner';
-    return null;
-  });
+  // Always start null to match SSR output and avoid hydration mismatch.
+  // iOS and Android checks run inside useEffect (client-only).
+  const [view, setView] = useState<View>(null);
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
     // Never show if running as an installed app or already dismissed.
     if (isStandaloneMode() || isDismissed()) return;
+
+    // iOS Safari has no install event — schedule banner after mount
+    // (setTimeout defers the setState out of the effect body, satisfying
+    // the react-hooks/set-state-in-effect rule without a hydration mismatch).
+    if (isSafariIOSBrowser()) {
+      const id = setTimeout(() => setView('banner'), 0);
+      return () => clearTimeout(id);
+    }
 
     // Android/Chrome: capture the beforeinstallprompt event.
     const handleBeforeInstall = (e: Event) => {
@@ -221,7 +230,10 @@ export function InstallPrompt() {
       // Android: trigger the native install dialog.
       await promptEvent.prompt();
       const { outcome } = await promptEvent.userChoice;
-      if (outcome === 'accepted') setView(null);
+      // The event is consumed regardless of outcome; hide the card.
+      // On dismiss, record 30-day cooldown so the banner stays away.
+      if (outcome === 'dismissed') setDismissed();
+      setView(null);
     } else if (isSafariIOSBrowser()) {
       // iOS: open the step-by-step instruction sheet.
       setView('ios-sheet');
@@ -243,7 +255,10 @@ export function InstallPrompt() {
     <div
       role="complementary"
       aria-label={t('pwa.bannerTitle')}
-      className="mx-4 mb-4 flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-lg sm:hidden"
+      className={cn(
+        'flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-lg sm:hidden',
+        className ?? 'mx-4 mb-4',
+      )}
     >
       {/* Brand icon */}
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#268596]">

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { AppointmentList } from '@/components/ui/AppointmentList';
 import { Button } from '@/components/ui/Button';
+import { InstallPrompt } from '@/components/pwa/InstallPrompt';
 import establishmentService from '@/services/establishment.service';
 import type { Establishment } from '@/types/establishment';
 import { APP_URL, ROUTES } from '@/constants';
@@ -83,6 +84,8 @@ export default function DashboardPage() {
   }
 
   return (
+    <>
+    <InstallPrompt className="fixed bottom-20 left-3 right-20 z-40 sm:hidden" />
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold text-token-primary">{t('dashboard.title')}</h1>
@@ -150,5 +153,6 @@ export default function DashboardPage() {
         </div>
       )}
     </div>
+    </>
   );
 }

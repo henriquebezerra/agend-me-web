@@ -148,13 +148,14 @@ Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`, `--c
 - `.env.prod` — template com chaves e valores vazios; serve apenas como referência para configurar as variáveis diretamente na plataforma AWS (EB / ECS / Amplify); não é carregado automaticamente por nenhum runtime
 - `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL` e `NEXT_PUBLIC_APP_NAME` são as três variáveis públicas do projeto
 
-**PWA — Service Worker** (`src/app/sw.ts`, compilado pelo `@serwist/turbopack` via Route Handler em `src/app/[path]/route.ts`). O SW serve `/sw.js`. Regras de cache:
+**PWA — Service Worker** (`src/app/sw.ts`, compilado pelo `@serwist/turbopack` via Route Handler em `src/app/serwist/[path]/route.ts`). O SW é servido em `/serwist/sw.js` (sub-caminho para não sombrear rotas de um segmento). Regras de cache:
 - **Sempre pela rede (NetworkOnly):** todas as navegações (HTML/RSC). Offline fallback: `/offline` (pré-cacheada).
-- **CacheFirst (64 entradas / 30 dias):** imagens e fontes de mesma origem.
-- **Pré-cache:** `_next/static/**` (hashed), `/icons/**`, `/offline`.
+- **CacheFirst (64 entradas / 30 dias):** somente `/icons/**` e fontes (nunca avatares dinâmicos nem `/_next/image`).
+- **Pré-cache:** `_next/static/**` (hashed), `/icons/**`, `/offline` (revisão = hash do commit git).
 - **NUNCA cachear:** requisições cross-origin (API), métodos não-GET, rotas autenticadas (`/dashboard`, `/profile`, `/establishment/**`), booking (`/agendar/**`), páginas de auth, payloads RSC (`?_rsc=`), URLs com `?token=`.
-- O SW só é registrado em produção (`NODE_ENV === 'production'`). `skipWaiting: false` — o novo SW aguarda aceitação do usuário.
-- Componentes PWA: `SerwistRegistrar` (root layout — banner de atualização) e `InstallPrompt` (dashboard layout — somente mobile `< sm`).
+- O SW só é registrado em produção (`NODE_ENV === 'production'`). `skipWaiting: false` — o novo SW aguarda aceitação do usuário via banner.
+- Componentes PWA: `SerwistRegistrar` (root layout — banner de atualização) e `InstallPrompt` (somente na página `/dashboard`, mobile `< sm`, posição `fixed bottom-20`).
+- `esbuild-wasm` (não `esbuild` nativo): vite 5.x declara `esbuild ^0.21.3` como dependência direta, incompatível com o `>=0.25.0` que o `@serwist/turbopack` exige. `esbuild-wasm@^0.25.x` resolve o conflito sem criar nesting desnecessário.
 - Ícones gerados com `node scripts/generate-icons.mjs` (requer `sharp`).
 
 **Varredura de código morto** — a cada alteração (feature, correção, refatoração, spec), antes de concluir, identificar e remover o que ficou morto:
@@ -165,3 +166,30 @@ Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`, `--c
 - Código comentado "para depois": remover; o git guarda o histórico
 
 Como verificar: `grep` por cada símbolo removido/renomeado (zero referências = morto), `npm run type-check`, `npm run lint`, suíte Vitest verde. A remoção entra no mesmo commit da alteração. Não remover por precaução sem confirmar — falso positivo quebra funcionalidade. Faxina geral do repositório fora do escopo da alteração requer pedido explícito.
+
+## Código morto — registro da varredura de 21/12/2026
+
+Executada no topo `648d3bc` (branch `dev`). Regressão limpa (type-check, lint, Vitest).
+
+### Removido
+
+| Commit | O que saiu |
+|---|---|
+| `1211966` | `auth.service.ts`: função `me()` e export de `LoginCredentials` |
+| `f70b3d1` | `constants/index.ts`: `APP_VERSION`, constantes de paginação/formatação (`DEFAULT_PAGE`, `DEFAULT_PAGE_SIZE`, `DATE_FORMAT`, `TIME_FORMAT`, `DATETIME_FORMAT`), `STORAGE_KEYS.REFRESH_TOKEN`, `STORAGE_KEYS.USER`, `ROUTES.HOME/SCHEDULING/CLIENTS/SETTINGS/BOOKING`; `types/index.ts`: `PaginatedResponse<T>`, `ApiError`, `SelectOption`, `Status` |
+| `78c8943` | `lib/utils/index.ts`: `formatCurrency`, `formatPhone`, `formatCPF`, `truncate`, `getInitials`, `sleep`, `isServer`; `hooks/useAsync.ts`: arquivo completo |
+| `4f6fe83` | i18n (`pt-BR.json`, `en.json`): chaves `layout.navAppointments`, `layout.navClients`, `layout.navSettings` |
+
+### Mantido por framework
+
+- **`page.tsx` / `layout.tsx` / `error.tsx`** (todos) — roteamento App Router do Next.js; nenhum arquivo os importa; registrados pelo file system
+- **`src/proxy.ts`** — carregado pelo Next.js como edge middleware pelo nome de arquivo convencional, sem `import` explícito no código da aplicação
+- **`ROUTES.APPOINTMENTS`** — mantido em `constants`; referenciado por `BottomTabBar.tsx` mesmo sem `page.tsx` em `/dashboard/appointments`; a rota existe como destino de navegação planejada
+
+### Duvidosos
+
+- **`features/appointments/types/index.ts`** (`Appointment`, `Service`, `TimeSlot`) e **`features/clients/types/index.ts`** (`Client`, `ClientListFilters`) — zero importadores. Scaffolding de features futuras (consultas/clientes do lado do prestador). Decisão pendente: manter até a feature ser cancelada explicitamente ou a pasta descartada.
+
+### Áreas varridas sem remoção
+
+Foram olhadas e estavam limpas: horários de funcionamento, serviços, perfil/dashboard, agendamento público, validações Zod, infraestrutura de testes.

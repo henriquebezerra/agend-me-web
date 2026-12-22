@@ -6,13 +6,13 @@ const nextConfig: NextConfig = {
     return [
       // Serve the SW script without caching so browsers always detect new versions.
       {
-        source: '/sw.js',
+        source: '/serwist/sw.js',
         headers: [
           { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
         ],
       },
       {
-        source: '/sw.js.map',
+        source: '/serwist/sw.js.map',
         headers: [
           { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
         ],

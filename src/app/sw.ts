@@ -43,12 +43,12 @@ const serwist = new Serwist({
         ],
       }),
     },
-    // Same-origin images and fonts (icons, avatars, web fonts).
-    // CacheFirst with a generous TTL; evict old entries to cap storage.
+    // Static icons and web fonts served from the same origin.
+    // Restricts to /icons/** (never catches dynamic avatars or /_next/image).
     {
       matcher: ({ request, url }) =>
-        (request.destination === 'image' || request.destination === 'font') &&
-        url.origin === self.location.origin,
+        (request.destination === 'image' && url.pathname.startsWith('/icons/')) ||
+        request.destination === 'font',
       handler: new CacheFirst({
         cacheName: 'static-resources',
         plugins: [
