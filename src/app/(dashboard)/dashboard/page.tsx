@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { AppointmentList } from '@/components/ui/AppointmentList';
 import { Button } from '@/components/ui/Button';
 import { InstallPrompt } from '@/components/pwa/InstallPrompt';
+import { PushPrompt } from '@/components/pwa/PushPrompt';
 import establishmentService from '@/services/establishment.service';
 import type { Establishment } from '@/types/establishment';
 import { APP_URL, ROUTES } from '@/constants';
@@ -21,6 +22,7 @@ export default function DashboardPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [installVisible, setInstallVisible] = useState(false);
 
   useEffect(() => {
     establishmentService
@@ -89,7 +91,8 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold text-token-primary">{t('dashboard.title')}</h1>
         <p className="mt-1 text-sm text-token-muted">{t('appointments.subtitle')}</p>
       </div>
-      <InstallPrompt className="" />
+      <InstallPrompt className="" onVisibilityChange={setInstallVisible} />
+      <PushPrompt establishments={establishments} installVisible={installVisible} />
 
       {/* Establishment selector + public link */}
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800 sm:flex-row sm:flex-wrap sm:items-end">

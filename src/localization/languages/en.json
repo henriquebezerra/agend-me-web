@@ -473,6 +473,23 @@
     "iosConfirm": "Got it",
     "iosDismiss": "Not now"
   },
+  "pushNotifications": {
+    "activateTitle": "Receive new booking alerts",
+    "activateBody": "Enable notifications on this device and get instant alerts when a client books. Works for all your establishments.",
+    "activateButton": "Enable notifications",
+    "activateLater": "Not now",
+    "activatedLabel": "Notifications enabled on this device",
+    "deactivateButton": "Disable",
+    "deniedTitle": "Notifications blocked on this device",
+    "deniedBody": "To receive new booking alerts, allow AgendMe notifications in your browser settings.",
+    "deniedConfirm": "Got it",
+    "iosTitle": "Install AgendMe to receive alerts",
+    "iosBody": "On iPhone, new booking notifications work in the installed app.",
+    "iosInstallButton": "How to install",
+    "iosLater": "Not now",
+    "errorRegister": "Could not enable notifications. Please try again.",
+    "errorDeactivate": "Could not disable notifications. Please try again."
+  },
   "offline": {
     "title": "No connection",
     "description": "You are offline. Check your connection and try again.",

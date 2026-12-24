@@ -9,6 +9,7 @@ export const APP_DESCRIPTION = 'Plataforma de agendamento inteligente';
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8082';
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 export const API_TIMEOUT = 10000; // 10s
+export const NOTIFICATIONS_BASE_URL = process.env.NEXT_PUBLIC_NOTIFICATIONS_URL ?? 'http://localhost:8083';
 
 // Local Storage Keys
 export const STORAGE_KEYS = {
@@ -18,6 +19,8 @@ export const STORAGE_KEYS = {
   BOOKING_CLIENT_INFO: 'agendme_cliente_info',
   SESSION_HINT: 'agendme_session',
   INSTALL_DISMISSED: 'agendme_install_dismissed',
+  PUSH_DISMISSED: 'agendme_push_dismissed',
+  PUSH_REGISTERED: 'agendme_push_registered',
 } as const;
 
 // Routes

@@ -15,6 +15,8 @@ import { InputFile } from '@/components/ui/InputFile';
 import { Dialog } from '@/components/ui/Dialog';
 import establishmentService from '@/services/establishment.service';
 import businessHoursService from '@/services/businessHours.service';
+import { getExistingSubscription, registerEstablishments, hashEndpoint, getRegisteredIds, writeMarker } from '@/services/push.service';
+import { useAuthStore } from '@/store/auth.store';
 import { createEstablishmentSchema, SLUG_RESERVED_WORDS, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentRequest } from '@/types/establishment';
 import type { BusinessDay, BusinessHours, Shift, ShiftError } from '@/types/businessHours';
@@ -35,6 +37,7 @@ export default function NewEstablishmentPage() {
   const isEdit = editId !== null;
   const activeTab = searchParams.get('tab') ?? 'dados';
   const { t } = useTranslation();
+  const user = useAuthStore((s) => s.user);
 
   const navigateToTab = (tab: string, id?: number) => {
     const targetId = id ?? editId;
@@ -239,6 +242,31 @@ export default function NewEstablishmentPage() {
       } else {
         const created = await establishmentService.create(payload);
         targetId = created.id;
+        // Registro silencioso de push para o novo estabelecimento
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          void (async () => {
+            try {
+              const sub = await Promise.race([
+                getExistingSubscription(),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+              ]);
+              if (!sub || !user?.id) return;
+              const json = sub.toJSON() as { endpoint: string; keys?: { p256dh?: string; auth?: string } };
+              if (!json.keys?.p256dh || !json.keys?.auth) return;
+              const { registered } = await registerEstablishments(
+                { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth }, userAgent: navigator.userAgent },
+                [created.id],
+              );
+              if (registered.length > 0) {
+                const hash = await hashEndpoint(json.endpoint);
+                const alreadyRegistered = getRegisteredIds(String(user.id), hash);
+                writeMarker({ userId: String(user.id), endpointHash: hash, registeredIds: [...alreadyRegistered, ...registered] });
+              }
+            } catch {
+              // Best-effort — Dashboard will cover on next open
+            }
+          })();
+        }
       }
 
       if (avatarFile) {

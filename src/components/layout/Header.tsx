@@ -10,6 +10,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth.store';
 import authService from '@/services/auth.service';
+import { getExistingSubscription, unregisterDevice, clearMarker } from '@/services/push.service';
 import { Dialog } from '@/components/ui';
 import { Drawer } from './Drawer';
 
@@ -27,6 +28,26 @@ export function Header({ className }: HeaderProps) {
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
+
+    // Best-effort: delete push subscription while token is still valid.
+    // Fire and don't await — logout proceeds regardless of push cleanup outcome.
+    void (async () => {
+      try {
+        const sub = await Promise.race([
+          getExistingSubscription(),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+        ]);
+        if (sub) {
+          const json = sub.toJSON() as { endpoint: string };
+          await unregisterDevice(json.endpoint);
+        }
+      } catch {
+        // Best-effort only — push cleanup never blocks logout
+      } finally {
+        clearMarker();
+      }
+    })();
+
     try {
       await authService.logout();
     } finally {

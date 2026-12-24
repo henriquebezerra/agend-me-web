@@ -62,4 +62,158 @@ const serwist = new Serwist({
   ],
 });
 
+// ─── Push notification handler ───────────────────────────────────────────────
+
+self.addEventListener('push', (event: PushEvent) => {
+  let title = 'Novo agendamento';
+  let body = 'Você tem um novo agendamento.';
+  let icon = '/icons/icon-192.png';
+  let tag = 'agendamento';
+  let url = '/dashboard';
+  let agendamentoId: number | undefined;
+
+  try {
+    if (event.data) {
+      const payload = event.data.json() as {
+        title?: string;
+        body?: string;
+        icon?: string;
+        tag?: string;
+        url?: string;
+        data?: { url?: string; agendamentoId?: number };
+      };
+      title = payload.title ?? title;
+      body = payload.body ?? body;
+      icon = payload.icon ?? icon;
+      tag = payload.tag ?? tag;
+      url = payload.data?.url ?? payload.url ?? url;
+      agendamentoId = payload.data?.agendamentoId;
+    }
+  } catch {
+    // Payload malformed — use defaults
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon,
+      tag,
+      data: { url, agendamentoId },
+    }),
+  );
+});
+
+// ─── Notification click handler ──────────────────────────────────────────────
+
+self.addEventListener('notificationclick', (event: NotificationEvent) => {
+  event.notification.close();
+
+  const rawUrl: string =
+    (event.notification.data as { url?: string } | null)?.url ?? '/dashboard';
+
+  // Only navigate to same-origin URLs
+  let targetUrl: string;
+  try {
+    const parsed = new URL(rawUrl, self.location.origin);
+    targetUrl =
+      parsed.origin === self.location.origin
+        ? parsed.href
+        : `${self.location.origin}/dashboard`;
+  } catch {
+    targetUrl = `${self.location.origin}/dashboard`;
+  }
+
+  event.waitUntil(
+    (self.clients as Clients)
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((windowClients) => {
+        for (const client of windowClients) {
+          if ('focus' in client) {
+            (client as WindowClient).navigate(targetUrl);
+            return client.focus();
+          }
+        }
+        if ('openWindow' in self.clients) {
+          return (self.clients as Clients).openWindow(targetUrl);
+        }
+      }),
+  );
+});
+
 serwist.addEventListeners();
+
+// ─── Push notification handler ────────────────────────────────────────────────
+
+self.addEventListener('push', (event: PushEvent) => {
+  let title = 'Novo agendamento';
+  let body = 'Você tem um novo agendamento.';
+  let icon = '/icons/icon-192.png';
+  let tag = 'agendamento';
+  let url = '/dashboard';
+  let agendamentoId: number | undefined;
+
+  try {
+    if (event.data) {
+      const payload = event.data.json() as {
+        title?: string;
+        body?: string;
+        icon?: string;
+        tag?: string;
+        url?: string;
+        data?: { url?: string; agendamentoId?: number };
+      };
+      title = payload.title ?? title;
+      body = payload.body ?? body;
+      icon = payload.icon ?? icon;
+      tag = payload.tag ?? tag;
+      url = payload.data?.url ?? payload.url ?? url;
+      agendamentoId = payload.data?.agendamentoId;
+    }
+  } catch {
+    // Payload malformed — use defaults, never throw
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon,
+      tag,
+      data: { url, agendamentoId },
+    }),
+  );
+});
+
+// ─── Notification click handler ───────────────────────────────────────────────
+
+self.addEventListener('notificationclick', (event: NotificationEvent) => {
+  event.notification.close();
+
+  const rawUrl: string =
+    (event.notification.data as { url?: string } | null)?.url ?? '/dashboard';
+
+  // Only navigate to same-origin URLs — never follow payload to a foreign origin
+  let targetUrl: string;
+  try {
+    const parsed = new URL(rawUrl, self.location.origin);
+    targetUrl =
+      parsed.origin === self.location.origin
+        ? parsed.href
+        : `${self.location.origin}/dashboard`;
+  } catch {
+    targetUrl = `${self.location.origin}/dashboard`;
+  }
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((windowClients) => {
+        for (const client of windowClients) {
+          if ('navigate' in client) {
+            (client as WindowClient).navigate(targetUrl);
+            return client.focus();
+          }
+        }
+        return self.clients.openWindow(targetUrl);
+      }),
+  );
+});

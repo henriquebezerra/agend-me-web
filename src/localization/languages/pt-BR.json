@@ -473,6 +473,23 @@
     "iosConfirm": "Entendi",
     "iosDismiss": "Agora não"
   },
+  "pushNotifications": {
+    "activateTitle": "Receba avisos de novos agendamentos",
+    "activateBody": "Ative as notificações neste aparelho e saiba na hora quando um cliente agendar. Vale para todos os seus estabelecimentos.",
+    "activateButton": "Ativar notificações",
+    "activateLater": "Agora não",
+    "activatedLabel": "Notificações ativadas neste aparelho",
+    "deactivateButton": "Desativar",
+    "deniedTitle": "Notificações bloqueadas neste aparelho",
+    "deniedBody": "Para receber avisos de novos agendamentos, permita as notificações do AgendMe nas configurações do navegador.",
+    "deniedConfirm": "Entendi",
+    "iosTitle": "Instale o AgendMe para receber avisos",
+    "iosBody": "No iPhone, as notificações de novos agendamentos funcionam no aplicativo instalado.",
+    "iosInstallButton": "Como instalar",
+    "iosLater": "Agora não",
+    "errorRegister": "Não foi possível ativar as notificações. Tente novamente.",
+    "errorDeactivate": "Não foi possível desativar as notificações. Tente novamente."
+  },
   "offline": {
     "title": "Sem conexão",
     "description": "Você está offline. Verifique sua conexão e tente novamente.",

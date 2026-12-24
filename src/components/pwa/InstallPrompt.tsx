@@ -97,7 +97,7 @@ interface IOSSheetProps {
   onDismiss: () => void;
 }
 
-function IOSInstructionsSheet({ onClose, onDismiss }: IOSSheetProps) {
+export function IOSInstructionsSheet({ onClose, onDismiss }: IOSSheetProps) {
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -217,9 +217,10 @@ type View = 'banner' | 'ios-sheet' | null;
 
 interface InstallPromptProps {
   className?: string;
+  onVisibilityChange?: (visible: boolean) => void;
 }
 
-export function InstallPrompt({ className }: InstallPromptProps = {}) {
+export function InstallPrompt({ className, onVisibilityChange }: InstallPromptProps = {}) {
   const { t } = useTranslation();
   // Always start null to match SSR output and avoid hydration mismatch.
   // iOS and Android checks run inside useEffect (client-only).
@@ -275,6 +276,10 @@ export function InstallPrompt({ className }: InstallPromptProps = {}) {
     setDismissed();
     setView(null);
   }, []);
+
+  useEffect(() => {
+    onVisibilityChange?.(view !== null);
+  }, [view, onVisibilityChange]);
 
   if (view === 'ios-sheet') {
     return (
