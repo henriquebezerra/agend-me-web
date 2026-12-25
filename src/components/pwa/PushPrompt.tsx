@@ -343,7 +343,7 @@ export function PushPrompt({ establishments, installVisible }: PushPromptProps) 
             type="button"
             onClick={handleActivate}
             disabled={pushState === 'activating'}
-            className="btn-brand min-h-[44px] rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-60 disabled:cursor-not-allowed"
+            className="cursor-pointer btn-brand min-h-[44px] rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {t('pushNotifications.activateButton')}
           </button>
@@ -351,7 +351,7 @@ export function PushPrompt({ establishments, installVisible }: PushPromptProps) 
             type="button"
             onClick={handleDismiss}
             disabled={pushState === 'activating'}
-            className="min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium text-token-muted hover:bg-[var(--surface-raised)] disabled:opacity-60"
+            className="cursor-pointer min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium text-token-muted hover:bg-[var(--surface-raised)] disabled:opacity-60"
           >
             {t('pushNotifications.activateLater')}
           </button>
