@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Home, Menu, LogOut } from 'lucide-react';
+import { CalendarPlus, Menu, LogOut } from 'lucide-react';
 import { ROUTES } from '@/constants';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
@@ -78,7 +78,7 @@ export function Header({ className }: HeaderProps) {
           <div className="hidden sm:flex items-center gap-1">
             <div className="h-5 w-px bg-white/20" />
             <IconButton
-              icon={<Home className="h-5 w-5" />}
+              icon={<CalendarPlus className="h-5 w-5" />}
               tooltip={t('layout.navDashboard')}
               tooltipSide="right"
               className="rounded-lg bg-transparent hover:bg-white/10 text-white/80 hover:text-white"
