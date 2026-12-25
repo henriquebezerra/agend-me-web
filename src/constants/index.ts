@@ -30,6 +30,7 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   APPOINTMENTS: '/dashboard/appointments',
   PROFILE: '/profile',
+  ESTABLISHMENTS: '/establishments',
   NEW_ESTABLISHMENT: '/establishment/new-establishment',
   EDIT_ESTABLISHMENT: (id: number) => `/establishment/new-establishment?id=${id}`,
   ESTABLISHMENT_DETAIL: (id: number) => `/establishment/${id}`,

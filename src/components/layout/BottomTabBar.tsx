@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { CalendarPlus, User } from 'lucide-react';
+import { CalendarPlus, Store, User } from 'lucide-react';
 import { ROUTES } from '@/constants';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +12,7 @@ export function BottomTabBar() {
   const { t } = useTranslation();
 
   const isDashboardActive = pathname === ROUTES.DASHBOARD;
+  const isEstablishmentsActive = pathname.startsWith('/establishment');
   const isProfileActive = pathname.startsWith(ROUTES.PROFILE);
 
   return (
@@ -20,13 +21,27 @@ export function BottomTabBar() {
       className="sm:hidden fixed bottom-0 left-0 right-0 z-40"
     >
       <div className="relative flex items-end bg-gradient-to-r from-[#268596] to-[#3a9bae] shadow-[0_-2px_16px_rgba(0,0,0,0.2)] px-2 h-16">
-        {/* Spacer — mirrors profile width to keep featured button centered */}
-        <div className="flex-1" />
+        {/* Establishments */}
+        <button
+          onClick={() => router.push(ROUTES.ESTABLISHMENTS)}
+          aria-label={t('layout.tabEstablishments')}
+          aria-current={isEstablishmentsActive ? 'page' : undefined}
+          className="flex flex-col items-center justify-center gap-1 flex-1 h-full transition-transform active:scale-95"
+        >
+          <Store
+            className={cn('h-5 w-5 transition-colors', isEstablishmentsActive ? 'text-white' : 'text-white/60')}
+            strokeWidth={1.8}
+          />
+          <span className={cn('text-[10px] font-medium leading-none transition-colors', isEstablishmentsActive ? 'text-white' : 'text-white/60')}>
+            {t('layout.tabEstablishments')}
+          </span>
+        </button>
 
         {/* Featured center: CalendarPlus → Dashboard */}
         <button
           onClick={() => router.push(ROUTES.DASHBOARD)}
           aria-label={t('layout.tabAppointment')}
+          aria-current={isDashboardActive ? 'page' : undefined}
           className="relative -top-5 flex flex-col items-center gap-1"
         >
           <span
@@ -53,6 +68,7 @@ export function BottomTabBar() {
         <button
           onClick={() => router.push(ROUTES.PROFILE)}
           aria-label={t('layout.tabProfile')}
+          aria-current={isProfileActive ? 'page' : undefined}
           className="flex flex-col items-center justify-center gap-1 flex-1 h-full transition-transform active:scale-95"
         >
           <User
