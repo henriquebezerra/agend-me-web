@@ -123,33 +123,34 @@ export function PushPrompt({ establishments, installVisible }: PushPromptProps) 
       currentSubscriptionRef.current = await getExistingSubscription();
 
       const allIds = establishments.map((e) => e.id);
-      const { registered, failed } = await registerEstablishments(sub, allIds);
+      const hash = await hashEndpoint(sub.endpoint);
+      const idsToRegister = user ? getMissingIds(String(user.id), hash, allIds) : allIds;
 
-      if (registered.length === 0 && failed.length > 0) {
+      if (idsToRegister.length === 0) {
+        clearPushDismissed();
+        setPushState('granted');
+        return;
+      }
+
+      const { registered, failed } = await registerEstablishments(sub, idsToRegister);
+
+      if (user && registered.length > 0) {
+        const alreadyRegistered = getRegisteredIds(String(user.id), hash);
+        writeMarker({
+          userId: String(user.id),
+          endpointHash: hash,
+          registeredIds: [...new Set([...alreadyRegistered, ...registered])],
+        });
+      }
+
+      if (failed.length > 0) {
         toast.error(t('pushNotifications.errorRegister'));
         setPushState('default');
         return;
       }
 
-      if (failed.length > 0) {
-        toast.error(t('pushNotifications.errorRegister'));
-      }
-
-      if (user && registered.length > 0) {
-        const hash = await hashEndpoint(sub.endpoint);
-        writeMarker({
-          userId: String(user.id),
-          endpointHash: hash,
-          registeredIds: registered,
-        });
-      }
-
-      if (registered.length > 0) {
-        clearPushDismissed();
-        setPushState('granted');
-      } else {
-        setPushState('default');
-      }
+      clearPushDismissed();
+      setPushState('granted');
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
       if (message === 'permission-denied') {

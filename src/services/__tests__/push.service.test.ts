@@ -56,7 +56,6 @@ import {
   clearMarker,
   registerEstablishments,
 } from '../push.service';
-import { refreshSession } from '@/lib/api/refresh-session';
 
 // ─── getPushSupport ───────────────────────────────────────────────────────────
 
