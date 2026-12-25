@@ -155,7 +155,7 @@ Tokens existentes: `--shadow-sm/md/lg`, `--shadow-float`, `--border-float`, `--c
 - **NUNCA cachear:** requisições cross-origin (API), métodos não-GET, rotas autenticadas (`/dashboard`, `/profile`, `/establishment/**`), booking (`/agendar/**`), páginas de auth, payloads RSC (`?_rsc=`), URLs com `?token=`.
 - O SW só é registrado em produção (`NODE_ENV === 'production'`). `skipWaiting: false` — o novo SW aguarda aceitação do usuário via banner.
 - Componentes PWA: `SerwistRegistrar` (root layout — banner de atualização) e `InstallPrompt` (somente na página `/dashboard`, mobile `< sm`, posição `fixed bottom-20`).
-- `esbuild-wasm` (não `esbuild` nativo): vite 5.x declara `esbuild ^0.21.3` como dependência direta, incompatível com o `>=0.25.0` que o `@serwist/turbopack` exige. `esbuild-wasm@^0.25.x` resolve o conflito sem criar nesting desnecessário.
+- `esbuild` nativo `^0.25.x` como devDependency: necessário no Windows porque o `esbuild-wasm` rejeita caminhos absolutos do Windows (ex: `C:\...`) como não-absolutos, quebrando o build. O Vite 5 aninha sua própria cópia antiga do esbuild dentro de `node_modules/vite/node_modules/` — isso é esperado e não deve ser "corrigido" atualizando o Vite ou o Vitest.
 - Ícones gerados com `node scripts/generate-icons.mjs` (requer `sharp`).
 
 **Varredura de código morto** — a cada alteração (feature, correção, refatoração, spec), antes de concluir, identificar e remover o que ficou morto:

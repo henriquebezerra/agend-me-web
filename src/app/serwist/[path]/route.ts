@@ -49,11 +49,10 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
     injectionPoint: 'self.__SW_MANIFEST',
 
     cwd: process.cwd(),
-    // esbuild-wasm is used instead of native esbuild because vite 5.x pins
-    // esbuild to ^0.21.3 (< 0.22.0), while @serwist/turbopack requires >= 0.25.0.
-    // Installing native esbuild@^0.25.0 would cause npm to nest a second copy
-    // inside vite's node_modules; esbuild-wasm avoids that conflict entirely.
-    // See CLAUDE.md → PWA — Service Worker for details.
-    useNativeEsbuild: false,
+    // Native esbuild is required on Windows: esbuild-wasm rejects absolute Windows
+    // paths (e.g. C:\...) as non-absolute, crashing the build. Vite 5 nests its
+    // own older esbuild copy inside its node_modules — that is expected and must
+    // not be "fixed" by upgrading Vite/Vitest outside the scope of this change.
+    useNativeEsbuild: true,
     rebuildOnChange: process.env.NODE_ENV !== 'production',
   });
