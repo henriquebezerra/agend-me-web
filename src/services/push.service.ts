@@ -46,12 +46,13 @@ export function getPushSupport(): PushSupport {
 
 /**
  * Normalizes any BCP-47 tag to the two supported push locales.
+ * Only exact tag 'en'/'pt' or subtags 'en-*'/'pt-*' are recognized.
  * Falls back to 'pt-BR' for unrecognized values.
  */
 export function normalizePushLocale(languageTag: string): PushLocale {
   const lower = String(languageTag).toLowerCase().replace('_', '-');
-  if (lower.startsWith('en')) return 'en-US';
-  if (lower.startsWith('pt')) return 'pt-BR';
+  if (lower === 'en' || lower.startsWith('en-')) return 'en-US';
+  if (lower === 'pt' || lower.startsWith('pt-')) return 'pt-BR';
   return 'pt-BR';
 }
 
@@ -76,6 +77,16 @@ export async function hashEndpoint(endpoint: string): Promise<string> {
 
 // ─── LocalStorage markers ──────────────────────────────────────────────────────
 
+function isValidMarkerV2(parsed: Record<string, unknown>): boolean {
+  if (typeof parsed['userId'] !== 'string' || typeof parsed['endpointHash'] !== 'string') return false;
+  const locale = parsed['localeByEstablishmentId'];
+  if (typeof locale !== 'object' || locale === null || Array.isArray(locale)) return false;
+  for (const val of Object.values(locale as Record<string, unknown>)) {
+    if (val !== 'pt-BR' && val !== 'en-US') return false;
+  }
+  return true;
+}
+
 function readMarker(): PushMarker | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.PUSH_REGISTERED);
@@ -84,6 +95,7 @@ function readMarker(): PushMarker | null {
     if (typeof parsed !== 'object' || !parsed) return null;
 
     if (parsed['version'] === 2) {
+      if (!isValidMarkerV2(parsed)) return null; // Corrupted — treat as absent, re-sync will recover
       return parsed as unknown as PushMarker;
     }
 

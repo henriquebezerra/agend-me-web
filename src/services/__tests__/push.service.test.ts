@@ -82,6 +82,15 @@ describe('normalizePushLocale', () => {
   it.each([['fr-FR'], ['es'], ['de'], ['zh-CN']])('%s → pt-BR (fallback)', (input) => {
     expect(normalizePushLocale(input)).toBe('pt-BR');
   });
+
+  it.each([
+    ['english', 'pt-BR'],
+    ['entry', 'pt-BR'],
+    ['portugues', 'pt-BR'],
+    ['ptx', 'pt-BR'],
+  ])('"%s" does not match prefix boundary → pt-BR (Issue 4)', (input, expected) => {
+    expect(normalizePushLocale(input)).toBe(expected);
+  });
 });
 
 // ─── getPushSupport ───────────────────────────────────────────────────────────
@@ -217,6 +226,60 @@ describe('dismiss helpers', () => {
 });
 
 // ─── Marker helpers (v2) ──────────────────────────────────────────────────────
+
+describe('getIdsNeedingSync — corrupted v2 marker (Issue 3)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('treats v2 marker with missing localeByEstablishmentId as absent → all ids need sync', () => {
+    localStorage.setItem('agendme_push_registered', JSON.stringify({
+      version: 2,
+      userId: 'u1',
+      endpointHash: 'h1',
+      // localeByEstablishmentId missing
+    }));
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'pt-BR')).toEqual([1, 2]);
+  });
+
+  it('treats v2 marker with invalid locale value as absent → all ids need sync', () => {
+    localStorage.setItem('agendme_push_registered', JSON.stringify({
+      version: 2,
+      userId: 'u1',
+      endpointHash: 'h1',
+      localeByEstablishmentId: { '1': 'fr-FR' }, // invalid value
+    }));
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'pt-BR')).toEqual([1, 2]);
+  });
+
+  it('treats v2 marker with numeric locale value as absent → all ids need sync', () => {
+    localStorage.setItem('agendme_push_registered', JSON.stringify({
+      version: 2,
+      userId: 'u1',
+      endpointHash: 'h1',
+      localeByEstablishmentId: { '1': 123 }, // wrong type
+    }));
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'pt-BR')).toEqual([1, 2]);
+  });
+
+  it('treats v2 marker with array localeByEstablishmentId as absent → all ids need sync', () => {
+    localStorage.setItem('agendme_push_registered', JSON.stringify({
+      version: 2,
+      userId: 'u1',
+      endpointHash: 'h1',
+      localeByEstablishmentId: ['pt-BR'], // array instead of object
+    }));
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'pt-BR')).toEqual([1, 2]);
+  });
+
+  it('accepts v2 marker with empty localeByEstablishmentId as valid', () => {
+    localStorage.setItem('agendme_push_registered', JSON.stringify({
+      version: 2,
+      userId: 'u1',
+      endpointHash: 'h1',
+      localeByEstablishmentId: {},
+    }));
+    expect(getIdsNeedingSync('u1', 'h1', [1], 'pt-BR')).toEqual([1]);
+  });
+});
 
 describe('getIdsNeedingSync', () => {
   beforeEach(() => localStorage.clear());

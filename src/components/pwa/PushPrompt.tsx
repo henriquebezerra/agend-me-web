@@ -18,6 +18,7 @@ import {
   updateMarkerLocales,
   normalizePushLocale,
   clearMarker,
+  type PushLocale,
 } from '@/services/push.service';
 import { IOSInstructionsSheet } from '@/components/pwa/InstallPrompt';
 import type { Establishment } from '@/types/establishment';
@@ -55,33 +56,51 @@ export function PushPrompt({ establishments, installVisible }: PushPromptProps) 
   );
   const [iosSheetOpen, setIosSheetOpen] = useState(false);
   const currentSubscriptionRef = useRef<PushSubscription | null>(null);
-  // Serializes locale sync calls: a newer sync discards results from older ones
-  const syncGenRef = useRef(0);
+  // Serializes locale sync: at most one POST in flight; queues the latest locale for a re-sync after.
+  const syncInFlightRef = useRef(false);
+  const pendingLocaleRef = useRef<PushLocale | null>(null);
 
   const silentlySync = useCallback(
-    async (sub: PushSubscription, allIds: number[], userId: number, locale: ReturnType<typeof normalizePushLocale>) => {
-      try {
-        const json = sub.toJSON() as { endpoint: string; keys?: { p256dh?: string; auth?: string } };
-        if (!json.keys?.p256dh || !json.keys?.auth) return;
-
-        const hash = await hashEndpoint(json.endpoint);
-        const needsSync = getIdsNeedingSync(String(userId), hash, allIds, locale);
-        if (needsSync.length === 0) return;
-
-        const gen = ++syncGenRef.current;
-        const { confirmedLocale } = await registerEstablishments(
-          { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth }, userAgent: navigator.userAgent },
-          needsSync,
-          locale,
-        );
-
-        if (gen !== syncGenRef.current) return;
-        if (Object.keys(confirmedLocale).length > 0) {
-          updateMarkerLocales(String(userId), hash, confirmedLocale);
-        }
-      } catch {
-        // Silent failure — will retry on next Dashboard open
+    async (sub: PushSubscription, allIds: number[], userId: number, locale: PushLocale) => {
+      if (syncInFlightRef.current) {
+        // Queue latest locale — the in-flight sync will re-run for it on completion
+        pendingLocaleRef.current = locale;
+        return;
       }
+
+      let currentLocale = locale;
+      syncInFlightRef.current = true;
+
+      // Loop so a pending locale queued during the POST is processed without recursion
+      while (true) {
+        try {
+          const json = sub.toJSON() as { endpoint: string; keys?: { p256dh?: string; auth?: string } };
+          if (!json.keys?.p256dh || !json.keys?.auth) break;
+
+          const hash = await hashEndpoint(json.endpoint);
+          const needsSync = getIdsNeedingSync(String(userId), hash, allIds, currentLocale);
+          if (needsSync.length > 0) {
+            const { confirmedLocale } = await registerEstablishments(
+              { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth }, userAgent: navigator.userAgent },
+              needsSync,
+              currentLocale,
+            );
+            if (Object.keys(confirmedLocale).length > 0) {
+              updateMarkerLocales(String(userId), hash, confirmedLocale);
+            }
+          }
+        } catch {
+          // Silent failure — will retry on next Dashboard open
+        }
+
+        // Check if another locale was queued while this POST was in flight
+        const nextLocale = pendingLocaleRef.current;
+        if (nextLocale === null) break;
+        pendingLocaleRef.current = null;
+        currentLocale = nextLocale;
+      }
+
+      syncInFlightRef.current = false;
     },
     [],
   );

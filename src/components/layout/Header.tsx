@@ -29,27 +29,30 @@ export function Header({ className }: HeaderProps) {
   const handleLogout = async () => {
     setIsLoggingOut(true);
 
-    // Best-effort: delete push subscription while token is still valid.
-    // Fire and don't await — logout proceeds regardless of push cleanup outcome.
-    void (async () => {
-      try {
-        const sub = await Promise.race([
-          getExistingSubscription(),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+    // Best-effort push cleanup — awaited BEFORE clearing the token so DELETE has valid auth.
+    // Short timeouts prevent this from ever blocking the logout UI.
+    try {
+      const sub = await Promise.race([
+        getExistingSubscription(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+      ]);
+      if (sub) {
+        const json = sub.toJSON() as { endpoint: string };
+        await Promise.race([
+          unregisterDevice(json.endpoint),
+          new Promise<void>((resolve) => setTimeout(resolve, 3000)),
         ]);
-        if (sub) {
-          const json = sub.toJSON() as { endpoint: string };
-          await unregisterDevice(json.endpoint);
-        }
-      } catch {
-        // Best-effort only — push cleanup never blocks logout
-      } finally {
-        clearMarker();
       }
-    })();
+    } catch {
+      // Best-effort only — push cleanup never blocks logout
+    } finally {
+      clearMarker();
+    }
 
     try {
       await authService.logout();
+    } catch {
+      // Network error — navigate to login and clear local state anyway
     } finally {
       logout();
       router.push('/login');
