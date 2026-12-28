@@ -10,12 +10,13 @@ const {
   mockSubscribeDevice,
   mockRegisterEstablishments,
   mockHashEndpoint,
-  mockGetMissingIds,
-  mockGetRegisteredIds,
-  mockWriteMarker,
+  mockGetIdsNeedingSync,
+  mockUpdateMarkerLocales,
   mockIsPushDismissed,
   mockClearPushDismissed,
   mockToastError,
+  mockI18nOn,
+  mockI18nOff,
 } = vi.hoisted(() => ({
   mockGetPushSupport: vi.fn(() => 'supported' as const),
   mockGetExistingSubscription: vi.fn().mockResolvedValue(null),
@@ -26,12 +27,13 @@ const {
   }),
   mockRegisterEstablishments: vi.fn(),
   mockHashEndpoint: vi.fn().mockResolvedValue('abc123hash'),
-  mockGetMissingIds: vi.fn(),
-  mockGetRegisteredIds: vi.fn().mockReturnValue([]),
-  mockWriteMarker: vi.fn(),
+  mockGetIdsNeedingSync: vi.fn(),
+  mockUpdateMarkerLocales: vi.fn(),
   mockIsPushDismissed: vi.fn(() => false),
   mockClearPushDismissed: vi.fn(),
   mockToastError: vi.fn(),
+  mockI18nOn: vi.fn(),
+  mockI18nOff: vi.fn(),
 }));
 
 vi.mock('@/services/push.service', () => ({
@@ -44,16 +46,20 @@ vi.mock('@/services/push.service', () => ({
   setPushDismissed: vi.fn(),
   clearPushDismissed: mockClearPushDismissed,
   hashEndpoint: mockHashEndpoint,
-  getMissingIds: mockGetMissingIds,
-  getRegisteredIds: mockGetRegisteredIds,
-  writeMarker: mockWriteMarker,
+  getIdsNeedingSync: mockGetIdsNeedingSync,
+  updateMarkerLocales: mockUpdateMarkerLocales,
+  normalizePushLocale: vi.fn((tag: string) => (tag.startsWith('en') ? 'en-US' : 'pt-BR')),
   clearMarker: vi.fn(),
 }));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { language: 'pt-BR' },
+    i18n: {
+      language: 'pt-BR',
+      on: mockI18nOn,
+      off: mockI18nOff,
+    },
   }),
 }));
 
@@ -95,9 +101,7 @@ beforeEach(() => {
     userAgent: 'test-ua',
   });
   mockHashEndpoint.mockResolvedValue('abc123hash');
-  mockGetRegisteredIds.mockReturnValue([]);
 
-  // Stub matchMedia (not implemented in jsdom)
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockReturnValue({
@@ -113,76 +117,95 @@ beforeEach(() => {
 async function renderAndWaitForCard() {
   const { PushPrompt } = await import('@/components/pwa/PushPrompt');
   render(<PushPrompt establishments={establishments} installVisible={false} />);
-  // Wait for async init (getExistingSubscription) to resolve 'initializing' → 'default'
   await waitFor(() => screen.getByText('pushNotifications.activateButton'));
 }
 
 // ─── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('PushPrompt — partial activation failure', () => {
-  it('partial failure: keeps activation card and does not show activated line', async () => {
-    // First attempt: 2 succeed, 1 fails
-    mockGetMissingIds.mockReturnValueOnce(allIds);
-    mockRegisterEstablishments.mockResolvedValueOnce({ registered: [1, 3], failed: [2] });
+  it('partial failure: keeps activation card and writes confirmed locales to marker', async () => {
+    mockGetIdsNeedingSync.mockReturnValueOnce(allIds);
+    mockRegisterEstablishments.mockResolvedValueOnce({
+      registered: [1, 3],
+      failed: [2],
+      confirmedLocale: { 1: 'pt-BR', 3: 'pt-BR' },
+    });
 
     await renderAndWaitForCard();
-
     fireEvent.click(screen.getByRole('button', { name: 'pushNotifications.activateButton' }));
 
     await waitFor(() => {
-      // Activation card must remain visible
       expect(screen.getByText('pushNotifications.activateTitle')).toBeInTheDocument();
-      // Activated status line must NOT appear
       expect(screen.queryByText('pushNotifications.activatedLabel')).not.toBeInTheDocument();
     });
 
-    // Error toast must have fired
     expect(mockToastError).toHaveBeenCalledWith('pushNotifications.errorRegister');
-    // Partial successes written to marker
-    expect(mockWriteMarker).toHaveBeenCalledWith(
-      expect.objectContaining({ registeredIds: expect.arrayContaining([1, 3]) }),
-    );
+    expect(mockUpdateMarkerLocales).toHaveBeenCalledWith('1', 'abc123hash', { 1: 'pt-BR', 3: 'pt-BR' });
   });
 
-  it('retry after partial failure: registers only missing ids and shows activated line', async () => {
-    // First attempt: register all, 1 fails
-    mockGetMissingIds
-      .mockReturnValueOnce(allIds) // first activation
-      .mockReturnValueOnce([2]);   // retry: only the failed id
-
-    mockGetRegisteredIds
-      .mockReturnValueOnce([])    // writeMarker after first attempt
-      .mockReturnValueOnce([1, 3]); // writeMarker after retry
+  it('retry after partial failure: registers only ids needing sync and shows activated line', async () => {
+    mockGetIdsNeedingSync
+      .mockReturnValueOnce(allIds)
+      .mockReturnValueOnce([2]);
 
     mockRegisterEstablishments
-      .mockResolvedValueOnce({ registered: [1, 3], failed: [2] })
-      .mockResolvedValueOnce({ registered: [2], failed: [] });
+      .mockResolvedValueOnce({ registered: [1, 3], failed: [2], confirmedLocale: { 1: 'pt-BR', 3: 'pt-BR' } })
+      .mockResolvedValueOnce({ registered: [2], failed: [], confirmedLocale: { 2: 'pt-BR' } });
 
     await renderAndWaitForCard();
 
-    // First click → partial failure
     fireEvent.click(screen.getByRole('button', { name: 'pushNotifications.activateButton' }));
-
     await waitFor(() => {
       expect(screen.getByText('pushNotifications.activateTitle')).toBeInTheDocument();
     });
 
-    // Second click → retry with missing ids only
     fireEvent.click(screen.getByRole('button', { name: 'pushNotifications.activateButton' }));
-
     await waitFor(() => {
-      // Activated status line must now appear
       expect(screen.getByText('pushNotifications.activatedLabel')).toBeInTheDocument();
-      // Activation card must be gone
       expect(screen.queryByText('pushNotifications.activateTitle')).not.toBeInTheDocument();
     });
 
-    // Second call must register only the missing id [2]
     expect(mockRegisterEstablishments).toHaveBeenCalledTimes(2);
     expect(mockRegisterEstablishments).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ endpoint: 'https://push.example.com/endpoint' }),
       [2],
+      'pt-BR',
     );
+  });
+});
+
+describe('PushPrompt — language change sync', () => {
+  it('registers i18n.on(languageChanged) listener when state is granted', async () => {
+    // Simulate already-granted: existing subscription + granted permission
+    const fakeSub = {
+      toJSON: () => ({ endpoint: 'https://push.example.com/ep', keys: { p256dh: 'k', auth: 'a' } }),
+    };
+    mockGetExistingSubscription.mockResolvedValue(fakeSub);
+    mockGetIdsNeedingSync.mockReturnValue([]); // already synced
+
+    Object.defineProperty(window, 'Notification', {
+      writable: true,
+      value: { permission: 'granted', requestPermission: vi.fn() },
+    });
+
+    const { PushPrompt } = await import('@/components/pwa/PushPrompt');
+    render(<PushPrompt establishments={establishments} installVisible={false} />);
+
+    await waitFor(() => screen.getByText('pushNotifications.activatedLabel'));
+
+    expect(mockI18nOn).toHaveBeenCalledWith('languageChanged', expect.any(Function));
+  });
+
+  it('does not register language listener when state is not granted', async () => {
+    mockGetExistingSubscription.mockResolvedValue(null);
+
+    const { PushPrompt } = await import('@/components/pwa/PushPrompt');
+    render(<PushPrompt establishments={establishments} installVisible={false} />);
+
+    await waitFor(() => screen.getByText('pushNotifications.activateButton'));
+
+    // languageChanged listener should not be registered for non-granted state
+    expect(mockI18nOn).not.toHaveBeenCalledWith('languageChanged', expect.any(Function));
   });
 });

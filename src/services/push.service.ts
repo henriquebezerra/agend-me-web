@@ -4,6 +4,7 @@ import { refreshSession } from '@/lib/api/refresh-session';
 import { isIOSDevice, isStandaloneMode } from '@/components/pwa/InstallPrompt';
 
 export type PushSupport = 'supported' | 'ios-needs-install' | 'unsupported';
+export type PushLocale = 'pt-BR' | 'en-US';
 
 export interface SubscriptionData {
   endpoint: string;
@@ -12,9 +13,10 @@ export interface SubscriptionData {
 }
 
 interface PushMarker {
+  version: 2;
   userId: string;
   endpointHash: string;
-  registeredIds: number[];
+  localeByEstablishmentId: Record<string, PushLocale>;
 }
 
 const SW_READY_TIMEOUT_MS = 3000;
@@ -42,6 +44,17 @@ export function getPushSupport(): PushSupport {
   return 'supported';
 }
 
+/**
+ * Normalizes any BCP-47 tag to the two supported push locales.
+ * Falls back to 'pt-BR' for unrecognized values.
+ */
+export function normalizePushLocale(languageTag: string): PushLocale {
+  const lower = String(languageTag).toLowerCase().replace('_', '-');
+  if (lower.startsWith('en')) return 'en-US';
+  if (lower.startsWith('pt')) return 'pt-BR';
+  return 'pt-BR';
+}
+
 export function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -67,7 +80,24 @@ function readMarker(): PushMarker | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.PUSH_REGISTERED);
     if (!raw) return null;
-    return JSON.parse(raw) as PushMarker;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (typeof parsed !== 'object' || !parsed) return null;
+
+    if (parsed['version'] === 2) {
+      return parsed as unknown as PushMarker;
+    }
+
+    // v1 migration: { userId, endpointHash, registeredIds[] } — treat locale as unknown
+    if (typeof parsed['userId'] === 'string' && typeof parsed['endpointHash'] === 'string') {
+      return {
+        version: 2,
+        userId: parsed['userId'],
+        endpointHash: parsed['endpointHash'],
+        localeByEstablishmentId: {},
+      };
+    }
+
+    return null;
   } catch {
     return null;
   }
@@ -89,19 +119,43 @@ export function clearMarker(): void {
   }
 }
 
-export function getRegisteredIds(userId: string, endpointHash: string): number[] {
-  const marker = readMarker();
-  if (!marker || marker.userId !== userId || marker.endpointHash !== endpointHash) return [];
-  return marker.registeredIds;
-}
-
-export function getMissingIds(
+/**
+ * Returns establishment IDs that need locale sync:
+ * those absent from the marker or confirmed with a different locale.
+ */
+export function getIdsNeedingSync(
   userId: string,
   endpointHash: string,
   allIds: number[],
+  currentLocale: PushLocale,
 ): number[] {
-  const registeredIds = getRegisteredIds(userId, endpointHash);
-  return allIds.filter((id) => !registeredIds.includes(id));
+  const marker = readMarker();
+  if (!marker || marker.userId !== userId || marker.endpointHash !== endpointHash) {
+    return allIds;
+  }
+  return allIds.filter((id) => marker.localeByEstablishmentId[String(id)] !== currentLocale);
+}
+
+/**
+ * Merges confirmed locales into the stored marker without overwriting
+ * establishments whose sync is not part of this call.
+ */
+export function updateMarkerLocales(
+  userId: string,
+  endpointHash: string,
+  confirmedLocale: Record<number, PushLocale>,
+): void {
+  const existing = readMarker();
+  const baseLocales: Record<string, PushLocale> =
+    existing?.userId === userId && existing?.endpointHash === endpointHash
+      ? { ...existing.localeByEstablishmentId }
+      : {};
+
+  for (const [id, locale] of Object.entries(confirmedLocale)) {
+    baseLocales[id] = locale;
+  }
+
+  writeMarker({ version: 2, userId, endpointHash, localeByEstablishmentId: baseLocales });
 }
 
 // ─── Dismiss helpers ───────────────────────────────────────────────────────────
@@ -235,9 +289,11 @@ export async function subscribeDevice(): Promise<SubscriptionData> {
 export async function registerEstablishments(
   subscription: SubscriptionData,
   establishmentIds: number[],
-): Promise<{ registered: number[]; failed: number[] }> {
+  locale: PushLocale,
+): Promise<{ registered: number[]; failed: number[]; confirmedLocale: Record<number, PushLocale> }> {
   const registered: number[] = [];
   const failed: number[] = [];
+  const confirmedLocale: Record<number, PushLocale> = {};
 
   for (const id of establishmentIds) {
     try {
@@ -247,11 +303,20 @@ export async function registerEstablishments(
           endpoint: subscription.endpoint,
           keys: subscription.keys,
           userAgent: subscription.userAgent,
+          locale,
         },
       });
 
       if (res.status === 200 || res.status === 201) {
         registered.push(id);
+        try {
+          const body = (await res.json()) as { locale?: string };
+          if (body.locale === locale) {
+            confirmedLocale[id] = locale;
+          }
+        } catch {
+          // Empty body or non-JSON — locale sync pending
+        }
       } else {
         failed.push(id);
       }
@@ -260,7 +325,7 @@ export async function registerEstablishments(
     }
   }
 
-  return { registered, failed };
+  return { registered, failed, confirmedLocale };
 }
 
 export async function unregisterDevice(endpoint: string): Promise<void> {

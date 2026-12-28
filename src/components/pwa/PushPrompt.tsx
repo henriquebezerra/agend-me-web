@@ -14,9 +14,9 @@ import {
   setPushDismissed,
   clearPushDismissed,
   hashEndpoint,
-  getMissingIds,
-  getRegisteredIds,
-  writeMarker,
+  getIdsNeedingSync,
+  updateMarkerLocales,
+  normalizePushLocale,
   clearMarker,
 } from '@/services/push.service';
 import { IOSInstructionsSheet } from '@/components/pwa/InstallPrompt';
@@ -38,7 +38,7 @@ interface PushPromptProps {
 }
 
 export function PushPrompt({ establishments, installVisible }: PushPromptProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const user = useAuthStore((s) => s.user);
 
   const [pushState, setPushState] = useState<PushState>(() => {
@@ -55,29 +55,29 @@ export function PushPrompt({ establishments, installVisible }: PushPromptProps) 
   );
   const [iosSheetOpen, setIosSheetOpen] = useState(false);
   const currentSubscriptionRef = useRef<PushSubscription | null>(null);
+  // Serializes locale sync calls: a newer sync discards results from older ones
+  const syncGenRef = useRef(0);
 
-  const silentlyRegisterMissing = useCallback(
-    async (sub: PushSubscription, allIds: number[], userId: number) => {
+  const silentlySync = useCallback(
+    async (sub: PushSubscription, allIds: number[], userId: number, locale: ReturnType<typeof normalizePushLocale>) => {
       try {
         const json = sub.toJSON() as { endpoint: string; keys?: { p256dh?: string; auth?: string } };
         if (!json.keys?.p256dh || !json.keys?.auth) return;
 
         const hash = await hashEndpoint(json.endpoint);
-        const missing = getMissingIds(String(userId), hash, allIds);
-        if (missing.length === 0) return;
+        const needsSync = getIdsNeedingSync(String(userId), hash, allIds, locale);
+        if (needsSync.length === 0) return;
 
-        const { registered } = await registerEstablishments(
+        const gen = ++syncGenRef.current;
+        const { confirmedLocale } = await registerEstablishments(
           { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth }, userAgent: navigator.userAgent },
-          missing,
+          needsSync,
+          locale,
         );
 
-        if (registered.length > 0) {
-          const alreadyRegistered = getRegisteredIds(String(userId), hash);
-          writeMarker({
-            userId: String(userId),
-            endpointHash: hash,
-            registeredIds: [...alreadyRegistered, ...registered],
-          });
+        if (gen !== syncGenRef.current) return;
+        if (Object.keys(confirmedLocale).length > 0) {
+          updateMarkerLocales(String(userId), hash, confirmedLocale);
         }
       } catch {
         // Silent failure — will retry on next Dashboard open
@@ -106,7 +106,8 @@ export function PushPrompt({ establishments, installVisible }: PushPromptProps) 
       if (permission === 'granted' && sub) {
         setPushState('granted');
         if (user && establishments.length > 0) {
-          void silentlyRegisterMissing(sub, establishments.map((e) => e.id), user.id);
+          const locale = normalizePushLocale(i18n.language);
+          void silentlySync(sub, establishments.map((e) => e.id), user.id, locale);
         }
       } else {
         setPushState('default');
@@ -114,9 +115,27 @@ export function PushPrompt({ establishments, installVisible }: PushPromptProps) 
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Language change sync — registers/re-syncs all establishments for the new locale
+  useEffect(() => {
+    if (pushState !== 'granted' || !user) return;
+
+    const handleLangChange = (newLang: string) => {
+      const sub = currentSubscriptionRef.current;
+      if (!sub || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      const allIds = establishments.map((e) => e.id);
+      if (allIds.length === 0) return;
+      void silentlySync(sub, allIds, user.id, normalizePushLocale(newLang));
+    };
+
+    i18n.on('languageChanged', handleLangChange);
+    return () => i18n.off('languageChanged', handleLangChange);
+  }, [pushState, user, establishments, i18n, silentlySync]);
+
   const handleActivate = useCallback(async () => {
     if (pushState === 'activating') return;
     setPushState('activating');
+
+    const locale = normalizePushLocale(i18n.language);
 
     try {
       const sub = await subscribeDevice();
@@ -124,23 +143,18 @@ export function PushPrompt({ establishments, installVisible }: PushPromptProps) 
 
       const allIds = establishments.map((e) => e.id);
       const hash = await hashEndpoint(sub.endpoint);
-      const idsToRegister = user ? getMissingIds(String(user.id), hash, allIds) : allIds;
+      const idsNeedingSync = user ? getIdsNeedingSync(String(user.id), hash, allIds, locale) : allIds;
 
-      if (idsToRegister.length === 0) {
+      if (idsNeedingSync.length === 0) {
         clearPushDismissed();
         setPushState('granted');
         return;
       }
 
-      const { registered, failed } = await registerEstablishments(sub, idsToRegister);
+      const { failed, confirmedLocale } = await registerEstablishments(sub, idsNeedingSync, locale);
 
-      if (user && registered.length > 0) {
-        const alreadyRegistered = getRegisteredIds(String(user.id), hash);
-        writeMarker({
-          userId: String(user.id),
-          endpointHash: hash,
-          registeredIds: [...new Set([...alreadyRegistered, ...registered])],
-        });
+      if (user && Object.keys(confirmedLocale).length > 0) {
+        updateMarkerLocales(String(user.id), hash, confirmedLocale);
       }
 
       if (failed.length > 0) {
@@ -160,7 +174,7 @@ export function PushPrompt({ establishments, installVisible }: PushPromptProps) 
         setPushState('default');
       }
     }
-  }, [pushState, establishments, user, t]);
+  }, [pushState, establishments, user, t, i18n]);
 
   const handleDeactivate = useCallback(async () => {
     const sub = currentSubscriptionRef.current;

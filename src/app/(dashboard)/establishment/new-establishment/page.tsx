@@ -15,7 +15,7 @@ import { InputFile } from '@/components/ui/InputFile';
 import { Dialog } from '@/components/ui/Dialog';
 import establishmentService from '@/services/establishment.service';
 import businessHoursService from '@/services/businessHours.service';
-import { getExistingSubscription, registerEstablishments, hashEndpoint, getRegisteredIds, writeMarker } from '@/services/push.service';
+import { getExistingSubscription, registerEstablishments, hashEndpoint, updateMarkerLocales, normalizePushLocale } from '@/services/push.service';
 import { useAuthStore } from '@/store/auth.store';
 import { createEstablishmentSchema, SLUG_RESERVED_WORDS, type EstablishmentFormData } from '@/lib/validations';
 import type { EstablishmentRequest } from '@/types/establishment';
@@ -36,7 +36,7 @@ export default function NewEstablishmentPage() {
   const editId = searchParams.get('id') ? Number(searchParams.get('id')) : null;
   const isEdit = editId !== null;
   const activeTab = searchParams.get('tab') ?? 'dados';
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const user = useAuthStore((s) => s.user);
 
   const navigateToTab = (tab: string, id?: number) => {
@@ -253,14 +253,15 @@ export default function NewEstablishmentPage() {
               if (!sub || !user?.id) return;
               const json = sub.toJSON() as { endpoint: string; keys?: { p256dh?: string; auth?: string } };
               if (!json.keys?.p256dh || !json.keys?.auth) return;
-              const { registered } = await registerEstablishments(
+              const locale = normalizePushLocale(i18n.language);
+              const { confirmedLocale } = await registerEstablishments(
                 { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth }, userAgent: navigator.userAgent },
                 [created.id],
+                locale,
               );
-              if (registered.length > 0) {
+              if (Object.keys(confirmedLocale).length > 0) {
                 const hash = await hashEndpoint(json.endpoint);
-                const alreadyRegistered = getRegisteredIds(String(user.id), hash);
-                writeMarker({ userId: String(user.id), endpointHash: hash, registeredIds: [...alreadyRegistered, ...registered] });
+                updateMarkerLocales(String(user.id), hash, confirmedLocale);
               }
             } catch {
               // Best-effort — Dashboard will cover on next open

@@ -50,17 +50,43 @@ import {
   isPushDismissed,
   setPushDismissed,
   clearPushDismissed,
-  getRegisteredIds,
-  getMissingIds,
+  getIdsNeedingSync,
+  updateMarkerLocales,
   writeMarker,
   clearMarker,
   registerEstablishments,
+  normalizePushLocale,
 } from '../push.service';
+
+// ─── normalizePushLocale ──────────────────────────────────────────────────────
+
+describe('normalizePushLocale', () => {
+  it.each([
+    ['pt', 'pt-BR'],
+    ['pt-BR', 'pt-BR'],
+    ['pt-PT', 'pt-BR'],
+    ['PT_br', 'pt-BR'],
+  ])('%s → pt-BR', (input, expected) => {
+    expect(normalizePushLocale(input)).toBe(expected);
+  });
+
+  it.each([
+    ['en', 'en-US'],
+    ['en-US', 'en-US'],
+    ['en-GB', 'en-US'],
+    ['EN_us', 'en-US'],
+  ])('%s → en-US', (input, expected) => {
+    expect(normalizePushLocale(input)).toBe(expected);
+  });
+
+  it.each([['fr-FR'], ['es'], ['de'], ['zh-CN']])('%s → pt-BR (fallback)', (input) => {
+    expect(normalizePushLocale(input)).toBe('pt-BR');
+  });
+});
 
 // ─── getPushSupport ───────────────────────────────────────────────────────────
 
 describe('getPushSupport', () => {
-  // Each test manages its own stubs; afterEach cleans up all vi.stubGlobal calls.
   afterEach(() => {
     mockIsIOSDevice.mockReturnValue(false);
     mockIsStandaloneMode.mockReturnValue(false);
@@ -76,30 +102,21 @@ describe('getPushSupport', () => {
   it('returns ios-needs-install for iOS non-standalone regardless of browser APIs', () => {
     mockIsIOSDevice.mockReturnValue(true);
     mockIsStandaloneMode.mockReturnValue(false);
-    // iOS check fires before any browser API check
     expect(getPushSupport()).toBe('ios-needs-install');
   });
 
   it('returns unsupported when navigator.serviceWorker is falsy (jsdom default)', () => {
-    // jsdom does not implement ServiceWorker — navigator.serviceWorker is undefined/null.
-    // Stub PushManager so only the serviceWorker check is the failing condition.
     vi.stubGlobal('PushManager', class FakePushManager {});
     expect(getPushSupport()).toBe('unsupported');
   });
 
   it('returns unsupported when PushManager is absent in window', () => {
-    // Provide a truthy serviceWorker so PushManager is the only missing API.
     vi.stubGlobal('navigator', { serviceWorker: { ready: Promise.resolve(null) } });
-    // PushManager is intentionally NOT stubbed — jsdom does not have it natively.
-    if ('PushManager' in window) {
-      // If this environment has native PushManager, skip the assertion.
-      return;
-    }
+    if ('PushManager' in window) return;
     expect(getPushSupport()).toBe('unsupported');
   });
 
   it('returns supported when all APIs are present on non-iOS', () => {
-    // Replace navigator so serviceWorker is truthy (jsdom returns undefined natively).
     vi.stubGlobal('navigator', { serviceWorker: { ready: Promise.resolve(null) } });
     vi.stubGlobal('PushManager', class FakePushManager {});
     if (!('Notification' in window)) vi.stubGlobal('Notification', { permission: 'default' });
@@ -111,11 +128,10 @@ describe('getPushSupport', () => {
 
 describe('urlBase64ToUint8Array', () => {
   it('converts base64url string to Uint8Array', () => {
-    // 'hello' → base64 'aGVsbG8=' → base64url 'aGVsbG8'
     const result = urlBase64ToUint8Array('aGVsbG8');
     expect(result).toBeInstanceOf(Uint8Array);
-    expect(result[0]).toBe(0x68); // 'h'
-    expect(result[1]).toBe(0x65); // 'e'
+    expect(result[0]).toBe(0x68);
+    expect(result[1]).toBe(0x65);
   });
 
   it('handles base64url with - and _ replacing + and /', () => {
@@ -125,10 +141,9 @@ describe('urlBase64ToUint8Array', () => {
   });
 
   it('handles strings requiring padding', () => {
-    // Length 1 mod 4 → 3 padding chars
     const result = urlBase64ToUint8Array('YQ');
     expect(result).toBeInstanceOf(Uint8Array);
-    expect(result[0]).toBe(0x61); // 'a'
+    expect(result[0]).toBe(0x61);
   });
 });
 
@@ -201,43 +216,85 @@ describe('dismiss helpers', () => {
   });
 });
 
-// ─── Marker helpers ───────────────────────────────────────────────────────────
+// ─── Marker helpers (v2) ──────────────────────────────────────────────────────
 
-describe('marker helpers', () => {
+describe('getIdsNeedingSync', () => {
   beforeEach(() => localStorage.clear());
 
-  it('getRegisteredIds returns empty array when no marker', () => {
-    expect(getRegisteredIds('user-1', 'hash-abc')).toEqual([]);
+  it('returns all ids when no marker exists', () => {
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2, 3], 'pt-BR')).toEqual([1, 2, 3]);
   });
 
-  it('getRegisteredIds returns empty when userId does not match', () => {
-    writeMarker({ userId: 'user-1', endpointHash: 'hash-abc', registeredIds: [1, 2] });
-    expect(getRegisteredIds('user-2', 'hash-abc')).toEqual([]);
+  it('returns all ids when userId does not match', () => {
+    writeMarker({ version: 2, userId: 'u1', endpointHash: 'h1', localeByEstablishmentId: { '1': 'pt-BR', '2': 'pt-BR' } });
+    expect(getIdsNeedingSync('u2', 'h1', [1, 2], 'pt-BR')).toEqual([1, 2]);
   });
 
-  it('getRegisteredIds returns empty when endpointHash does not match', () => {
-    writeMarker({ userId: 'user-1', endpointHash: 'hash-abc', registeredIds: [1, 2] });
-    expect(getRegisteredIds('user-1', 'hash-xyz')).toEqual([]);
+  it('returns all ids when endpointHash does not match', () => {
+    writeMarker({ version: 2, userId: 'u1', endpointHash: 'h1', localeByEstablishmentId: { '1': 'pt-BR' } });
+    expect(getIdsNeedingSync('u1', 'h2', [1, 2], 'pt-BR')).toEqual([1, 2]);
   });
 
-  it('getRegisteredIds returns ids when marker matches', () => {
-    writeMarker({ userId: 'user-1', endpointHash: 'hash-abc', registeredIds: [1, 2, 3] });
-    expect(getRegisteredIds('user-1', 'hash-abc')).toEqual([1, 2, 3]);
+  it('returns empty when all ids have correct locale', () => {
+    writeMarker({ version: 2, userId: 'u1', endpointHash: 'h1', localeByEstablishmentId: { '1': 'en-US', '2': 'en-US' } });
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'en-US')).toEqual([]);
   });
 
-  it('getMissingIds returns ids not yet in marker', () => {
-    writeMarker({ userId: 'u1', endpointHash: 'h1', registeredIds: [1, 2] });
-    expect(getMissingIds('u1', 'h1', [1, 2, 3, 4])).toEqual([3, 4]);
+  it('returns only ids with wrong locale', () => {
+    writeMarker({ version: 2, userId: 'u1', endpointHash: 'h1', localeByEstablishmentId: { '1': 'pt-BR', '2': 'en-US' } });
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'en-US')).toEqual([1]);
   });
 
-  it('getMissingIds returns all ids when no marker exists', () => {
-    expect(getMissingIds('u1', 'h1', [10, 20])).toEqual([10, 20]);
+  it('returns ids absent from marker', () => {
+    writeMarker({ version: 2, userId: 'u1', endpointHash: 'h1', localeByEstablishmentId: { '1': 'pt-BR' } });
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2, 3], 'pt-BR')).toEqual([2, 3]);
+  });
+
+  it('migrates v1 marker: treats all registeredIds as unknown locale → needs sync', () => {
+    // v1 format: no version field
+    localStorage.setItem('agendme_push_registered', JSON.stringify({
+      userId: 'u1',
+      endpointHash: 'h1',
+      registeredIds: [1, 2],
+    }));
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2, 3], 'pt-BR')).toEqual([1, 2, 3]);
+  });
+});
+
+describe('updateMarkerLocales', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('creates a new v2 marker when none exists', () => {
+    updateMarkerLocales('u1', 'h1', { 1: 'pt-BR', 2: 'en-US' });
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'pt-BR')).toEqual([2]);
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'en-US')).toEqual([1]);
+  });
+
+  it('merges into existing marker without erasing other ids', () => {
+    writeMarker({ version: 2, userId: 'u1', endpointHash: 'h1', localeByEstablishmentId: { '1': 'pt-BR' } });
+    updateMarkerLocales('u1', 'h1', { 2: 'en-US' });
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'pt-BR')).toEqual([2]);
+    expect(getIdsNeedingSync('u1', 'h1', [1, 2], 'en-US')).toEqual([1]);
+  });
+
+  it('overwrites locale for an already-confirmed id', () => {
+    writeMarker({ version: 2, userId: 'u1', endpointHash: 'h1', localeByEstablishmentId: { '1': 'pt-BR' } });
+    updateMarkerLocales('u1', 'h1', { 1: 'en-US' });
+    expect(getIdsNeedingSync('u1', 'h1', [1], 'en-US')).toEqual([]);
+    expect(getIdsNeedingSync('u1', 'h1', [1], 'pt-BR')).toEqual([1]);
+  });
+
+  it('starts fresh when userId differs', () => {
+    writeMarker({ version: 2, userId: 'u1', endpointHash: 'h1', localeByEstablishmentId: { '1': 'pt-BR' } });
+    updateMarkerLocales('u2', 'h1', { 2: 'pt-BR' });
+    // u1's id 1 should be gone — different user
+    expect(getIdsNeedingSync('u2', 'h1', [1, 2], 'pt-BR')).toEqual([1]);
   });
 
   it('clearMarker removes the stored marker', () => {
-    writeMarker({ userId: 'u1', endpointHash: 'h1', registeredIds: [1] });
+    updateMarkerLocales('u1', 'h1', { 1: 'pt-BR' });
     clearMarker();
-    expect(getRegisteredIds('u1', 'h1')).toEqual([]);
+    expect(getIdsNeedingSync('u1', 'h1', [1], 'pt-BR')).toEqual([1]);
   });
 });
 
@@ -260,58 +317,113 @@ describe('registerEstablishments', () => {
     vi.unstubAllGlobals();
   });
 
-  it('registers all establishments on 201 responses', async () => {
+  it('sends locale in subscription payload', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ id: '1', locale: 'en-US' }), { status: 201 }),
+    );
+    await registerEstablishments(sub, [1], 'en-US');
+    const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as RequestInit).body as string) as {
+      subscription: { locale: string };
+    };
+    expect(body.subscription.locale).toBe('en-US');
+  });
+
+  it('confirms locale when response.locale matches sent locale', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ id: '42', locale: 'en-US' }), { status: 201 }),
+    );
+    const result = await registerEstablishments(sub, [42], 'en-US');
+    expect(result.registered).toEqual([42]);
+    expect(result.confirmedLocale).toEqual({ 42: 'en-US' });
+  });
+
+  it('leaves locale unconfirmed when response has no locale field', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ id: '1' }), { status: 201 }),
+    );
+    const result = await registerEstablishments(sub, [1], 'pt-BR');
+    expect(result.registered).toEqual([1]);
+    expect(result.confirmedLocale).toEqual({});
+  });
+
+  it('leaves locale unconfirmed when response.locale differs from sent locale', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ id: '1', locale: 'pt-BR' }), { status: 201 }),
+    );
+    const result = await registerEstablishments(sub, [1], 'en-US');
+    expect(result.registered).toEqual([1]);
+    expect(result.confirmedLocale).toEqual({});
+  });
+
+  it('leaves locale unconfirmed when response body is empty', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 201 }));
-    const result = await registerEstablishments(sub, [1, 2, 3]);
+    const result = await registerEstablishments(sub, [1], 'pt-BR');
+    expect(result.registered).toEqual([1]);
+    expect(result.confirmedLocale).toEqual({});
+  });
+
+  it('registers all establishments on 201 responses', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ locale: 'pt-BR' }), { status: 201 }),
+    );
+    const result = await registerEstablishments(sub, [1, 2, 3], 'pt-BR');
     expect(result.registered).toEqual([1, 2, 3]);
     expect(result.failed).toEqual([]);
   });
 
   it('registers all on 200 (upsert)', async () => {
-    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 200 }));
-    const result = await registerEstablishments(sub, [1, 2]);
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ locale: 'pt-BR' }), { status: 200 }),
+    );
+    const result = await registerEstablishments(sub, [1, 2], 'pt-BR');
     expect(result.registered).toEqual([1, 2]);
     expect(result.failed).toEqual([]);
   });
 
-  it('handles partial failure — some succeed, some fail', async () => {
+  it('handles partial failure — partial successes write confirmedLocale, failed ids absent', async () => {
     let callCount = 0;
     vi.mocked(fetch).mockImplementation(() => {
       callCount++;
-      return Promise.resolve(new Response(null, { status: callCount === 2 ? 502 : 201 }));
+      if (callCount === 2) return Promise.resolve(new Response(null, { status: 502 }));
+      return Promise.resolve(
+        new Response(JSON.stringify({ locale: 'pt-BR' }), { status: 201 }),
+      );
     });
-    const result = await registerEstablishments(sub, [1, 2, 3]);
+    const result = await registerEstablishments(sub, [1, 2, 3], 'pt-BR');
     expect(result.registered).toEqual([1, 3]);
     expect(result.failed).toEqual([2]);
+    expect(result.confirmedLocale).toEqual({ 1: 'pt-BR', 3: 'pt-BR' });
   });
 
   it('marks as failed when fetch throws (network error)', async () => {
     vi.mocked(fetch).mockRejectedValue(new Error('Network error'));
-    const result = await registerEstablishments(sub, [1]);
+    const result = await registerEstablishments(sub, [1], 'pt-BR');
     expect(result.failed).toEqual([1]);
     expect(result.registered).toEqual([]);
+    expect(result.confirmedLocale).toEqual({});
   });
 
   it('retries once on 401 and succeeds', async () => {
     let callCount = 0;
     vi.mocked(fetch).mockImplementation(() => {
       callCount++;
-      // First call → 401; retry → 201
-      return Promise.resolve(new Response(null, { status: callCount === 1 ? 401 : 201 }));
+      const status = callCount === 1 ? 401 : 201;
+      return Promise.resolve(
+        new Response(JSON.stringify({ locale: 'pt-BR' }), { status }),
+      );
     });
-    const result = await registerEstablishments(sub, [1]);
+    const result = await registerEstablishments(sub, [1], 'pt-BR');
     expect(mockRefreshSession).toHaveBeenCalledTimes(1);
     expect(result.registered).toEqual([1]);
   });
 
   it('marks as failed when both attempt and retry return non-2xx', async () => {
-    // 401 → refreshSession → retry → 429
     let callCount = 0;
     vi.mocked(fetch).mockImplementation(() => {
       callCount++;
       return Promise.resolve(new Response(null, { status: callCount === 1 ? 401 : 429 }));
     });
-    const result = await registerEstablishments(sub, [1]);
+    const result = await registerEstablishments(sub, [1], 'pt-BR');
     expect(result.failed).toEqual([1]);
   });
 });

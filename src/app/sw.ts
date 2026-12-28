@@ -18,6 +18,7 @@
  */
 
 import { Serwist, CacheFirst, NetworkOnly, ExpirationPlugin } from 'serwist';
+import { getSwLocale, SW_FALLBACKS } from '../lib/utils/swLocale';
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist';
 
 declare const self: ServiceWorkerGlobalScope & SerwistGlobalConfig & {
@@ -65,32 +66,47 @@ const serwist = new Serwist({
 // ─── Push notification handler ───────────────────────────────────────────────
 
 self.addEventListener('push', (event: PushEvent) => {
-  let title = 'Novo agendamento';
-  let body = 'Você tem um novo agendamento.';
   let icon = '/icons/icon-192.png';
   let tag = 'agendamento';
   let url = '/dashboard';
   let agendamentoId: number | undefined;
+  let title: string;
+  let body: string;
+
+  const fallback = SW_FALLBACKS['pt-BR'];
+  title = fallback.title;
+  body = fallback.body;
 
   try {
     if (event.data) {
       const payload = event.data.json() as {
         title?: string;
         body?: string;
+        locale?: string;
         icon?: string;
         tag?: string;
         url?: string;
         data?: { url?: string; agendamentoId?: number };
       };
-      title = payload.title ?? title;
-      body = payload.body ?? body;
+
+      const swLocale = getSwLocale(payload.locale, navigator.language);
+      const localeFallback = SW_FALLBACKS[swLocale];
+
+      title =
+        typeof payload.title === 'string' && payload.title.length > 0
+          ? payload.title
+          : localeFallback.title;
+      body =
+        typeof payload.body === 'string' && payload.body.length > 0
+          ? payload.body
+          : localeFallback.body;
       icon = payload.icon ?? icon;
       tag = payload.tag ?? tag;
       url = payload.data?.url ?? payload.url ?? url;
       agendamentoId = payload.data?.agendamentoId;
     }
   } catch {
-    // Payload malformed — use defaults
+    // Payload malformed — use defaults already set
   }
 
   event.waitUntil(
