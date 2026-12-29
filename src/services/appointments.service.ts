@@ -50,9 +50,11 @@ const appointmentsService = {
   cancelar: async (
     estabelecimentoId: number,
     agendamentoId: number,
+    justificativa?: string,
   ): Promise<AppointmentListItem> => {
     const response = await api.put<AppointmentListItem>(
       `/estabelecimento/${estabelecimentoId}/agendamentos/${agendamentoId}/cancelar`,
+      justificativa ? { justificativa } : {},
     );
     return response.data;
   },
@@ -82,10 +84,11 @@ const appointmentsService = {
   cancelarLote: async (
     estabelecimentoId: number,
     ids: number[],
+    justificativa?: string,
   ): Promise<BatchTransitionResult> => {
     const response = await api.put<BatchTransitionResult>(
       `/estabelecimento/${estabelecimentoId}/agendamentos/cancelar`,
-      { ids },
+      justificativa ? { ids, justificativa } : { ids },
     );
     return response.data;
   },

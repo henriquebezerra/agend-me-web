@@ -58,7 +58,7 @@ export default function BookingServicePage() {
     const dataAgendamento = `${year}-${month}-${day}`;
     setIsBooking(true);
     try {
-      await bookingService.create({
+      const result = await bookingService.create({
         estabelecimento: { id: establishment.id },
         servico: { id: service.id },
         nome: pendingBookingData.nome,
@@ -68,8 +68,14 @@ export default function BookingServicePage() {
         dataAgendamento,
       });
       setIsConfirmDialogOpen(false);
-      toast.success(t('bookingPage.bookingSuccess'));
-      router.push(`/agendar/${slug}`);
+      const params = new URLSearchParams({
+        token: result.token,
+        servico: service.titulo,
+        estabelecimento: establishment.nome,
+        data: dataAgendamento,
+        hora: selectedTime,
+      });
+      router.push(`/agendar/${slug}/sucesso?${params.toString()}`);
     } catch (err: unknown) {
       setIsConfirmDialogOpen(false);
       const status = (err as { response?: { status?: number; data?: { message?: string } } })?.response?.status;

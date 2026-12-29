@@ -68,6 +68,7 @@ export function parsePushPayload(
         icon?: string;
         tag?: string;
         url?: string;
+        tipo?: string;
         data?: { url?: string; agendamentoId?: number };
       };
 

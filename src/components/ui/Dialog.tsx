@@ -16,6 +16,7 @@ interface DialogProps {
   onConfirm?: () => void;
   confirmVariant?: 'primary' | 'danger' | 'success';
   isLoading?: boolean;
+  disableConfirm?: boolean;
 }
 
 export function Dialog({
@@ -29,6 +30,7 @@ export function Dialog({
   onConfirm,
   confirmVariant = 'primary',
   isLoading = false,
+  disableConfirm = false,
 }: DialogProps) {
   useEffect(() => {
     if (!open) return;
@@ -117,6 +119,7 @@ export function Dialog({
                 size="lg"
                 onClick={onConfirm}
                 isLoading={isLoading}
+                disabled={disableConfirm}
                 className={cn(
                   'w-full sm:w-auto',
                   confirmVariant === 'primary' && 'btn-brand',

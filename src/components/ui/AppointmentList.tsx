@@ -102,6 +102,7 @@ type TabKey = AppointmentStatus;
 interface CancelTarget {
   ids: number[];
   isBatch: boolean;
+  justificativa?: string;
 }
 
 interface ConfirmTarget {
@@ -154,6 +155,7 @@ export function AppointmentList({
   // ── modal / dialog state ──────────────────────────────────────────────────
   const [detailItem, setDetailItem] = useState<AppointmentListItem | null>(null);
   const [cancelTarget, setCancelTarget] = useState<CancelTarget | null>(null);
+  const [cancelJustificativa, setCancelJustificativa] = useState('');
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null);
   const [completeTarget, setCompleteTarget] = useState<CompleteTarget | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -300,23 +302,39 @@ export function AppointmentList({
   };
 
   const handleCancel = (ids: number[]) => {
+    setCancelJustificativa('');
     setCancelTarget({ ids, isBatch: ids.length > 1 });
   };
 
-  const confirmCancel = () => {
+  const confirmCancel = async () => {
     if (!cancelTarget) return;
     const { ids, isBatch } = cancelTarget;
-    setCancelTarget(null);
-    if (isBatch) {
-      doTransition(
-        () => appointmentsService.cancelarLote(estabelecimentoId, ids),
-        t('appointments.batchCancelSuccess', { n: ids.length }),
-      );
-    } else {
-      doTransition(
-        () => appointmentsService.cancelar(estabelecimentoId, ids[0]),
-        t('appointments.cancelSuccess'),
-      );
+    const justif = cancelJustificativa.trim();
+    if (!justif) return;
+
+    setIsTransitioning(true);
+    try {
+      if (isBatch) {
+        await appointmentsService.cancelarLote(estabelecimentoId, ids, justif);
+        toast.success(t('appointments.batchCancelSuccess', { n: ids.length }));
+      } else {
+        await appointmentsService.cancelar(estabelecimentoId, ids[0], justif);
+        toast.success(t('appointments.cancelSuccess'));
+      }
+      setCancelTarget(null);
+      setCancelJustificativa('');
+      setSelectedIds(new Set());
+      setDetailItem(null);
+      await fetchData(page);
+    } catch (err) {
+      const errStatus = (err as { response?: { status?: number } })?.response?.status;
+      toast.error(t('appointments.transitionError'));
+      if (errStatus !== 400) {
+        setCancelTarget(null);
+        setCancelJustificativa('');
+      }
+    } finally {
+      setIsTransitioning(false);
     }
   };
 
@@ -824,23 +842,68 @@ export function AppointmentList({
       {/* ── Cancel confirmation dialog ──────────────────────────────────────── */}
       <Dialog
         open={!!cancelTarget}
-        onClose={() => !isTransitioning && setCancelTarget(null)}
+        onClose={() => {
+          if (!isTransitioning) {
+            setCancelTarget(null);
+            setCancelJustificativa('');
+          }
+        }}
         title={
           cancelTarget?.isBatch
             ? t('appointments.cancelBatchDialogTitle', { count: cancelTarget.ids.length })
             : t('appointments.cancelDialogTitle')
-        }
-        description={
-          cancelTarget?.isBatch
-            ? t('appointments.cancelBatchDialogDesc')
-            : t('appointments.cancelDialogDesc')
         }
         confirmLabel={t('appointments.cancelDialogConfirm')}
         cancelLabel={t('appointments.cancelDialogCancel')}
         onConfirm={confirmCancel}
         confirmVariant="danger"
         isLoading={isTransitioning}
-      />
+        disableConfirm={cancelJustificativa.trim() === ''}
+      >
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {cancelTarget?.isBatch
+              ? t('appointments.cancelBatchDialogDesc')
+              : t('appointments.cancelDialogDesc')}
+          </p>
+
+          {/* Quick reason chips */}
+          <div className="flex flex-wrap gap-2">
+            {([
+              t('appointments.cancelReasonUnexpected'),
+              t('appointments.cancelReasonClosed'),
+              t('appointments.cancelReasonReschedule'),
+            ] as string[]).map((reason) => (
+              <button
+                key={reason}
+                type="button"
+                onClick={() => setCancelJustificativa(reason)}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  cancelJustificativa === reason
+                    ? 'border-[#268596] bg-[#268596] text-white'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-[#268596] hover:text-[#268596] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                {reason}
+              </button>
+            ))}
+          </div>
+
+          {/* Justificativa textarea */}
+          <div className="relative">
+            <textarea
+              value={cancelJustificativa}
+              onChange={(e) => setCancelJustificativa(e.target.value.slice(0, 150))}
+              placeholder={t('appointments.cancelJustificativaPlaceholder')}
+              rows={3}
+              className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 pb-6 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#268596] focus:outline-none focus:ring-1 focus:ring-[#268596] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+            <span className="absolute bottom-2 right-3 text-xs text-slate-400">
+              {t('appointments.cancelJustificativaCounter', { count: cancelJustificativa.length })}
+            </span>
+          </div>
+        </div>
+      </Dialog>
 
       {/* ── Confirm individual dialog ───────────────────────────────────────── */}
       <Dialog
@@ -1452,6 +1515,18 @@ function AppointmentDetailBody({
   ];
   if (item.observacao) {
     rows.push({ label: t('appointments.modalNote'), value: item.observacao });
+  }
+  if (item.status === 'CANCELLED' && item.canceladoPor) {
+    rows.push({
+      label: t('appointments.modalCancelledBy'),
+      value:
+        item.canceladoPor === 'ESTABLISHMENT'
+          ? t('appointments.cancelledByEstablishment')
+          : t('appointments.cancelledByClient'),
+    });
+  }
+  if (item.status === 'CANCELLED' && item.justificativa) {
+    rows.push({ label: t('appointments.modalJustificativa'), value: item.justificativa });
   }
   rows.push({
     label: t('appointments.modalCreatedAt'),

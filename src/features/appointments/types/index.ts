@@ -23,6 +23,8 @@ export interface AppointmentListItem {
   horaFim: string;         // "09:30:00"
   criadoEm: string;        // "2026-12-21T15:42:00"
   servico: AppointmentService;
+  canceladoPor?: 'ESTABLISHMENT' | 'CLIENT';
+  justificativa?: string;
 }
 
 export interface AppointmentCounters {

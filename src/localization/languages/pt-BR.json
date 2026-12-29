@@ -263,7 +263,6 @@
       "ok": "Confirmar",
       "cancel": "Cancelar"
     },
-    "bookingSuccess": "Agendamento confirmado!",
     "bookingError": "Erro ao confirmar agendamento. Tente novamente.",
     "rateLimitError": "Muitos agendamentos feitos em pouco tempo. Tente novamente mais tarde.",
     "noAvailability": "Nenhum horário disponível para este dia.",
@@ -407,7 +406,18 @@
     "iconCompleteLabel": "Concluir agendamento de {{name}}",
     "iconCancelLabel": "Cancelar agendamento de {{name}}",
     "colActions": "Ações",
-    "simpleInfoSuffix": "· mais próximos primeiro"
+    "simpleInfoSuffix": "· mais próximos primeiro",
+    "cancelJustificativaPlaceholder": "Descreva o motivo do cancelamento...",
+    "cancelJustificativaCounter": "{{count}}/150",
+    "cancelReasonUnexpected": "Imprevisto",
+    "cancelReasonClosed": "Fecharemos neste horário",
+    "cancelReasonReschedule": "Remarcar com o cliente",
+    "cancelledByEstablishment": "Cancelado pelo estabelecimento",
+    "cancelledByClient": "Cancelado pelo cliente",
+    "shareWhatsApp": "WhatsApp",
+    "whatsappMessage": "Faça seu agendamento em {{nome}}: {{url}}",
+    "modalCancelledBy": "Cancelado por",
+    "modalJustificativa": "Justificativa do cancelamento"
   },
   "establishmentDetail": {
     "address": "Endereço",
@@ -494,5 +504,40 @@
     "title": "Sem conexão",
     "description": "Você está offline. Verifique sua conexão e tente novamente.",
     "retry": "Tentar novamente"
+  },
+  "bookingSuccess": {
+    "title": "Agendamento recebido!",
+    "subtitle": "O estabelecimento ainda vai confirmar o seu horário.",
+    "sendWhatsApp": "Enviar para meu WhatsApp",
+    "copyLink": "Copiar link",
+    "linkCopied": "Link copiado!",
+    "viewAppointment": "Ver meu agendamento",
+    "whatsappMessage": "Acabei de fazer um agendamento! Veja os detalhes e acompanhe o status aqui:"
+  },
+  "trackingPage": {
+    "title": "Meu agendamento",
+    "loading": "Carregando...",
+    "statusPending": "Aguardando confirmação",
+    "statusConfirmed": "Confirmado",
+    "statusCompleted": "Concluído",
+    "statusCancelledByEstablishment": "Cancelado pelo estabelecimento",
+    "statusCancelledByClient": "Cancelado por você",
+    "statusCancelled": "Cancelado",
+    "establishment": "Estabelecimento",
+    "service": "Serviço",
+    "dateTime": "Data e hora",
+    "justificativaLabel": "Motivo do cancelamento",
+    "bookAnother": "Agendar outro horário",
+    "cancelButton": "Cancelar agendamento",
+    "invalidToken": "Link inválido ou expirado",
+    "invalidTokenDesc": "Este link de acompanhamento é inválido ou expirou. Verifique o link e tente novamente.",
+    "cancelDialogTitle": "Cancelar agendamento",
+    "cancelDialogDesc": "Tem certeza que deseja cancelar? O horário será liberado para outros clientes.",
+    "cancelJustificativaPlaceholder": "Motivo do cancelamento (opcional)",
+    "cancelConfirmButton": "Confirmar cancelamento",
+    "cancelDialogCancel": "Voltar",
+    "cancelSuccess": "Agendamento cancelado!",
+    "cancelError": "Erro ao cancelar. Tente novamente.",
+    "atTime": "às"
   }
 }

@@ -128,11 +128,21 @@ describe('appointmentsService', () => {
   // ── cancelar ──────────────────────────────────────────────────────────────
 
   describe('cancelar', () => {
-    it('calls PUT /{estId}/agendamentos/{agId}/cancelar', async () => {
+    it('calls PUT /{estId}/agendamentos/{agId}/cancelar without justificativa', async () => {
       const item = makeItem({ status: 'CANCELLED' });
-      mock.onPut('/estabelecimento/1/agendamentos/5/cancelar').reply(200, item);
+      mock.onPut('/estabelecimento/1/agendamentos/5/cancelar', {}).reply(200, item);
 
       const result = await appointmentsService.cancelar(1, 5);
+      expect(result.status).toBe('CANCELLED');
+    });
+
+    it('sends justificativa in body when provided', async () => {
+      const item = makeItem({ status: 'CANCELLED' });
+      mock
+        .onPut('/estabelecimento/1/agendamentos/5/cancelar', { justificativa: 'Imprevisto' })
+        .reply(200, item);
+
+      const result = await appointmentsService.cancelar(1, 5, 'Imprevisto');
       expect(result.status).toBe('CANCELLED');
     });
   });
@@ -152,12 +162,25 @@ describe('appointmentsService', () => {
   // ── cancelarLote ──────────────────────────────────────────────────────────
 
   describe('cancelarLote', () => {
-    it('calls PUT /agendamentos/cancelar with ids array', async () => {
+    it('calls PUT /agendamentos/cancelar with ids array only', async () => {
       const result: BatchTransitionResult = { atualizados: 1, ignorados: 1 };
       mock.onPut('/estabelecimento/1/agendamentos/cancelar', { ids: [4] }).reply(200, result);
 
       const res = await appointmentsService.cancelarLote(1, [4]);
       expect(res.ignorados).toBe(1);
+    });
+
+    it('includes justificativa in body when provided', async () => {
+      const result: BatchTransitionResult = { atualizados: 2, ignorados: 0 };
+      mock
+        .onPut('/estabelecimento/1/agendamentos/cancelar', {
+          ids: [4, 5],
+          justificativa: 'Fecharemos neste horário',
+        })
+        .reply(200, result);
+
+      const res = await appointmentsService.cancelarLote(1, [4, 5], 'Fecharemos neste horário');
+      expect(res.atualizados).toBe(2);
     });
   });
 

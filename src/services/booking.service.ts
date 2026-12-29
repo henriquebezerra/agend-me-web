@@ -1,5 +1,5 @@
 import publicApi from '@/lib/api/publicAxios';
-import type { CreateBookingRequest, PublicEstablishment } from '@/features/scheduling/types';
+import type { CreateBookingRequest, CreateBookingResponse, PublicEstablishment } from '@/features/scheduling/types';
 
 const bookingService = {
   getBySlug: async (slug: string): Promise<PublicEstablishment> => {
@@ -9,8 +9,9 @@ const bookingService = {
     return response.data;
   },
 
-  create: async (data: CreateBookingRequest): Promise<void> => {
-    await publicApi.post('/agendamento', data);
+  create: async (data: CreateBookingRequest): Promise<CreateBookingResponse> => {
+    const response = await publicApi.post<CreateBookingResponse>('/agendamento', data);
+    return response.data;
   },
 };
 

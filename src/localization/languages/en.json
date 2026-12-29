@@ -263,7 +263,6 @@
       "ok": "Confirm",
       "cancel": "Cancel"
     },
-    "bookingSuccess": "Booking confirmed!",
     "bookingError": "Failed to confirm booking. Please try again.",
     "rateLimitError": "Too many bookings in a short time. Please try again later.",
     "noAvailability": "No availability for this day.",
@@ -407,7 +406,18 @@
     "iconCompleteLabel": "Complete appointment for {{name}}",
     "iconCancelLabel": "Cancel appointment for {{name}}",
     "colActions": "Actions",
-    "simpleInfoSuffix": "· upcoming first"
+    "simpleInfoSuffix": "· upcoming first",
+    "cancelJustificativaPlaceholder": "Describe the reason for cancellation...",
+    "cancelJustificativaCounter": "{{count}}/150",
+    "cancelReasonUnexpected": "Unexpected event",
+    "cancelReasonClosed": "We'll be closed at this time",
+    "cancelReasonReschedule": "Reschedule with the client",
+    "cancelledByEstablishment": "Cancelled by establishment",
+    "cancelledByClient": "Cancelled by client",
+    "shareWhatsApp": "WhatsApp",
+    "whatsappMessage": "Book your appointment at {{nome}}: {{url}}",
+    "modalCancelledBy": "Cancelled by",
+    "modalJustificativa": "Cancellation reason"
   },
   "establishmentDetail": {
     "address": "Address",
@@ -494,5 +504,40 @@
     "title": "No connection",
     "description": "You are offline. Check your connection and try again.",
     "retry": "Try again"
+  },
+  "bookingSuccess": {
+    "title": "Booking received!",
+    "subtitle": "The establishment will still confirm your appointment.",
+    "sendWhatsApp": "Send to my WhatsApp",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied!",
+    "viewAppointment": "View my appointment",
+    "whatsappMessage": "I just made a booking! View details and track the status here:"
+  },
+  "trackingPage": {
+    "title": "My appointment",
+    "loading": "Loading...",
+    "statusPending": "Awaiting confirmation",
+    "statusConfirmed": "Confirmed",
+    "statusCompleted": "Completed",
+    "statusCancelledByEstablishment": "Cancelled by establishment",
+    "statusCancelledByClient": "Cancelled by you",
+    "statusCancelled": "Cancelled",
+    "establishment": "Establishment",
+    "service": "Service",
+    "dateTime": "Date & time",
+    "justificativaLabel": "Cancellation reason",
+    "bookAnother": "Book another slot",
+    "cancelButton": "Cancel appointment",
+    "invalidToken": "Invalid or expired link",
+    "invalidTokenDesc": "This tracking link is invalid or has expired. Check the link and try again.",
+    "cancelDialogTitle": "Cancel appointment",
+    "cancelDialogDesc": "Are you sure you want to cancel? The time slot will be released for other clients.",
+    "cancelJustificativaPlaceholder": "Cancellation reason (optional)",
+    "cancelConfirmButton": "Confirm cancellation",
+    "cancelDialogCancel": "Go back",
+    "cancelSuccess": "Appointment cancelled!",
+    "cancelError": "Failed to cancel. Please try again.",
+    "atTime": "at"
   }
 }
