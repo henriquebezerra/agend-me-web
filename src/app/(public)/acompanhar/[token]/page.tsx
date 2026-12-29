@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
+  AlertCircle,
   AlertTriangle,
   CalendarCheck2,
   CheckCircle2,
@@ -33,7 +34,11 @@ function formatTime(timeStr: string): string {
   return timeStr.slice(0, 5);
 }
 
-type PageState = 'loading' | 'invalid' | 'loaded';
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+}
+
+type PageState = 'loading' | 'invalid' | 'error' | 'loaded';
 
 export default function TrackingPage() {
   const { token } = useParams<{ token: string }>();
@@ -46,22 +51,36 @@ export default function TrackingPage() {
   const [justificativa, setJustificativa] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
 
-  useEffect(() => {
-    if (!token) return;
+  const doFetch = (tok: string) => {
     trackingService
-      .getByToken(token)
+      .getByToken(tok)
       .then((data) => {
         setAppointment(data);
         setPageState('loaded');
       })
-      .catch(() => setPageState('invalid'));
+      .catch((err: unknown) => {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        setPageState(status === 404 ? 'invalid' : 'error');
+      });
+  };
+
+  const handleRetry = () => {
+    if (!token) return;
+    setPageState('loading');
+    doFetch(token);
+  };
+
+  useEffect(() => {
+    if (!token) return;
+    doFetch(token);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   async function handleCancel() {
     if (!token) return;
     setIsCancelling(true);
     try {
-      const updated = await trackingService.cancelar(token, justificativa || undefined);
+      const updated = await trackingService.cancelar(token, justificativa.trim() || undefined);
       setAppointment(updated);
       setCancelDialogOpen(false);
       setJustificativa('');
@@ -93,6 +112,20 @@ export default function TrackingPage() {
     );
   }
 
+  if (pageState === 'error') {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+          <AlertCircle className="h-10 w-10 text-slate-500 dark:text-slate-400" strokeWidth={1.5} />
+        </div>
+        <p className="text-sm text-token-muted">{t('trackingPage.networkError')}</p>
+        <Button variant="outline" size="md" onClick={handleRetry}>
+          {t('trackingPage.retry')}
+        </Button>
+      </div>
+    );
+  }
+
   if (!appointment) return null;
 
   const { status, canceladoPor } = appointment;
@@ -103,6 +136,7 @@ export default function TrackingPage() {
       bgClass: 'bg-amber-100 dark:bg-amber-900/30',
       label: t('trackingPage.statusPending'),
       badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
+      supportText: t('trackingPage.pendingSupportText'),
     },
     CONFIRMED: {
       icon: (
@@ -114,12 +148,14 @@ export default function TrackingPage() {
       bgClass: 'bg-emerald-100 dark:bg-emerald-900/30',
       label: t('trackingPage.statusConfirmed'),
       badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
+      supportText: t('trackingPage.confirmedSupportText'),
     },
     COMPLETED: {
       icon: <Star className="h-10 w-10 text-[#268596]" strokeWidth={1.5} />,
       bgClass: 'bg-[#e8f5f8] dark:bg-[#268596]/20',
       label: t('trackingPage.statusCompleted'),
       badgeClass: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300',
+      supportText: '',
     },
     CANCELLED: {
       icon: (
@@ -127,23 +163,29 @@ export default function TrackingPage() {
       ),
       bgClass: 'bg-red-100 dark:bg-red-900/30',
       label:
-        canceladoPor === 'ESTABLISHMENT'
+        canceladoPor === 'ESTABELECIMENTO'
           ? t('trackingPage.statusCancelledByEstablishment')
-          : canceladoPor === 'CLIENT'
+          : canceladoPor === 'CLIENTE'
             ? t('trackingPage.statusCancelledByClient')
             : t('trackingPage.statusCancelled'),
       badgeClass: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200',
+      supportText: '',
     },
   };
 
-  const { icon, bgClass, label, badgeClass } = statusConfig[status];
+  const { icon, bgClass, label, badgeClass, supportText } = statusConfig[status];
 
   const detailRows = [
+    { label: t('trackingPage.cliente'), value: appointment.nomeCliente },
     { label: t('trackingPage.service'), value: appointment.servico.titulo },
-    { label: t('trackingPage.establishment'), value: appointment.nomeEstabelecimento },
+    {
+      label: t('trackingPage.price'),
+      value: formatCurrency(appointment.servico.valor),
+    },
+    { label: t('trackingPage.establishment'), value: appointment.estabelecimento.nome },
     {
       label: t('trackingPage.dateTime'),
-      value: `${formatDate(appointment.dataAgendamento, i18n.language)} ${t('trackingPage.atTime')} ${formatTime(appointment.horaInicio)}`,
+      value: `${formatDate(appointment.dataAgendamento, i18n.language)} · ${formatTime(appointment.horaInicio)} – ${formatTime(appointment.horaFim)}`,
     },
   ];
 
@@ -166,21 +208,26 @@ export default function TrackingPage() {
             >
               {label}
             </span>
+            {supportText && (
+              <p className="text-center text-sm text-token-muted">{supportText}</p>
+            )}
           </div>
 
+          {/* Justificativa do estabelecimento */}
           {status === 'CANCELLED' &&
-            canceladoPor === 'ESTABLISHMENT' &&
-            appointment.justificativa && (
+            canceladoPor === 'ESTABELECIMENTO' &&
+            appointment.justificativaCancelamento && (
               <div className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-800/40 dark:bg-red-950/20">
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
                   {t('trackingPage.justificativaLabel')}
                 </p>
                 <p className="text-sm text-red-800 dark:text-red-200">
-                  {appointment.justificativa}
+                  {appointment.justificativaCancelamento}
                 </p>
               </div>
             )}
 
+          {/* Detalhes do agendamento */}
           <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
             {detailRows.map((row, i) => (
               <div
@@ -197,17 +244,19 @@ export default function TrackingPage() {
             ))}
           </div>
 
-          {status === 'CANCELLED' && canceladoPor === 'ESTABLISHMENT' && (
+          {/* Agendar outro horário (cancelado pelo estabelecimento) */}
+          {status === 'CANCELLED' && canceladoPor === 'ESTABELECIMENTO' && (
             <Button
               variant="primary"
               size="lg"
               className="w-full"
-              onClick={() => router.push(`/agendar/${appointment.slugEstabelecimento}`)}
+              onClick={() => router.push(`/agendar/${appointment.estabelecimento.slug}`)}
             >
               {t('trackingPage.bookAnother')}
             </Button>
           )}
 
+          {/* Cancelar (só quando podeCancelar) */}
           {appointment.podeCancelar && (
             <Button
               variant="outline"

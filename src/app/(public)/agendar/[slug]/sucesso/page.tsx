@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { APP_URL, STORAGE_KEYS } from '@/constants';
 
 export default function BookingSuccessPage() {
-  const { slug } = useParams<{ slug: string }>();
+  useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { t, i18n } = useTranslation();
@@ -45,7 +45,7 @@ export default function BookingSuccessPage() {
       setLinkCopied(true);
       toast.success(t('bookingSuccess.linkCopied'));
       setTimeout(() => setLinkCopied(false), 2000);
-    });
+    }).catch(() => {});
   };
 
   const handleWhatsApp = () => {
@@ -56,7 +56,7 @@ export default function BookingSuccessPage() {
       if (stored) {
         const parsed = JSON.parse(stored) as { whatsapp?: string };
         phone = (parsed.whatsapp ?? '').replace(/\D/g, '');
-        if (phone.length === 11) phone = `55${phone}`;
+        if (phone.length === 10 || phone.length === 11) phone = `55${phone}`;
       }
     } catch {
       // ignore localStorage errors
@@ -69,9 +69,6 @@ export default function BookingSuccessPage() {
       : `https://wa.me/?text=${encoded}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
-
-  // slug is used to build the back-link if needed; suppress unused warning
-  void slug;
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
@@ -121,28 +118,28 @@ export default function BookingSuccessPage() {
           </div>
         )}
 
-        <div className="flex w-full flex-col gap-3">
-          <Button variant="primary" size="lg" className="w-full" onClick={handleWhatsApp}>
-            {t('bookingSuccess.sendWhatsApp')}
-          </Button>
+        {token && (
+          <div className="flex w-full flex-col gap-3">
+            <Button variant="primary" size="lg" className="w-full" onClick={handleWhatsApp}>
+              {t('bookingSuccess.sendWhatsApp')}
+            </Button>
 
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full"
-            onClick={handleCopyLink}
-            leftIcon={
-              linkCopied ? (
-                <Check className="h-4 w-4 text-green-500" />
-              ) : (
-                <Copy className="h-4 w-4" />
-              )
-            }
-          >
-            {t('bookingSuccess.copyLink')}
-          </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full"
+              onClick={handleCopyLink}
+              leftIcon={
+                linkCopied ? (
+                  <Check className="h-4 w-4 text-green-500" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )
+              }
+            >
+              {t('bookingSuccess.copyLink')}
+            </Button>
 
-          {trackingUrl && (
             <Button
               variant="ghost"
               size="lg"
@@ -152,8 +149,8 @@ export default function BookingSuccessPage() {
             >
               {t('bookingSuccess.viewAppointment')}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

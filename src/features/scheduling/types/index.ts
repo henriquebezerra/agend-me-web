@@ -36,22 +36,21 @@ export interface CreateBookingRequest {
 }
 
 export interface CreateBookingResponse {
-  id: number;
-  token: string;
+  tokenAcompanhamento: string;
 }
 
 export type PublicAppointmentStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
-export type CancelledBy = 'ESTABLISHMENT' | 'CLIENT';
+export type CancelledBy = 'ESTABELECIMENTO' | 'CLIENTE';
 
 export interface PublicAppointment {
-  id: number;
   token: string;
   nomeCliente: string;
-  nomeEstabelecimento: string;
-  slugEstabelecimento: string;
+  estabelecimento: {
+    nome: string;
+    slug: string;
+  };
   servico: {
     titulo: string;
-    duracaoMinutos: number;
     valor: number;
   };
   status: PublicAppointmentStatus;
@@ -60,5 +59,5 @@ export interface PublicAppointment {
   horaFim: string;
   podeCancelar: boolean;
   canceladoPor?: CancelledBy;
-  justificativa?: string;
+  justificativaCancelamento?: string;
 }

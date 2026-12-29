@@ -102,7 +102,6 @@ type TabKey = AppointmentStatus;
 interface CancelTarget {
   ids: number[];
   isBatch: boolean;
-  justificativa?: string;
 }
 
 interface ConfirmTarget {
@@ -1520,13 +1519,13 @@ function AppointmentDetailBody({
     rows.push({
       label: t('appointments.modalCancelledBy'),
       value:
-        item.canceladoPor === 'ESTABLISHMENT'
+        item.canceladoPor === 'ESTABELECIMENTO'
           ? t('appointments.cancelledByEstablishment')
           : t('appointments.cancelledByClient'),
     });
   }
-  if (item.status === 'CANCELLED' && item.justificativa) {
-    rows.push({ label: t('appointments.modalJustificativa'), value: item.justificativa });
+  if (item.status === 'CANCELLED' && item.justificativaCancelamento) {
+    rows.push({ label: t('appointments.modalJustificativa'), value: item.justificativaCancelamento });
   }
   rows.push({
     label: t('appointments.modalCreatedAt'),

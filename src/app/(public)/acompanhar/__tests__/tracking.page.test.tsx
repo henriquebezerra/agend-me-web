@@ -38,12 +38,10 @@ import TrackingPage from '../[token]/page';
 
 function makeAppointment(overrides: Partial<PublicAppointment> = {}): PublicAppointment {
   return {
-    id: 1,
     token: 'abc123',
     nomeCliente: 'Maria Silva',
-    nomeEstabelecimento: 'Salão Teste',
-    slugEstabelecimento: 'salao-teste',
-    servico: { titulo: 'Corte', duracaoMinutos: 30, valor: 50 },
+    estabelecimento: { nome: 'Salão Teste', slug: 'salao-teste' },
+    servico: { titulo: 'Corte', valor: 50 },
     status: 'PENDING',
     dataAgendamento: '2026-12-22',
     horaInicio: '09:00:00',
@@ -67,11 +65,21 @@ describe('TrackingPage', () => {
   });
 
   it('shows invalid state on 404 error', async () => {
-    mockGetByToken.mockRejectedValue(new Error('404'));
+    const axiosLike404 = Object.assign(new Error('Not Found'), { response: { status: 404 } });
+    mockGetByToken.mockRejectedValue(axiosLike404);
     render(<TrackingPage />);
     await waitFor(() =>
       expect(screen.getByText('trackingPage.invalidToken')).toBeInTheDocument(),
     );
+  });
+
+  it('shows network error state and retry button on non-404 error', async () => {
+    mockGetByToken.mockRejectedValue(new Error('Network Error'));
+    render(<TrackingPage />);
+    await waitFor(() =>
+      expect(screen.getByText('trackingPage.networkError')).toBeInTheDocument(),
+    );
+    expect(screen.getByText('trackingPage.retry')).toBeInTheDocument();
   });
 
   it('shows PENDING status', async () => {
@@ -102,12 +110,12 @@ describe('TrackingPage', () => {
     );
   });
 
-  it('shows cancelled-by-establishment status with justificativa', async () => {
+  it('shows cancelled-by-establishment status with justificativaCancelamento', async () => {
     mockGetByToken.mockResolvedValue(
       makeAppointment({
         status: 'CANCELLED',
-        canceladoPor: 'ESTABLISHMENT',
-        justificativa: 'Fecharemos neste horário',
+        canceladoPor: 'ESTABELECIMENTO',
+        justificativaCancelamento: 'Fecharemos neste horário',
         podeCancelar: false,
       }),
     );
@@ -125,7 +133,7 @@ describe('TrackingPage', () => {
     mockGetByToken.mockResolvedValue(
       makeAppointment({
         status: 'CANCELLED',
-        canceladoPor: 'CLIENT',
+        canceladoPor: 'CLIENTE',
         podeCancelar: false,
       }),
     );
@@ -163,7 +171,7 @@ describe('TrackingPage', () => {
   it('calls cancelar without justificativa when textarea is empty', async () => {
     mockGetByToken.mockResolvedValue(makeAppointment({ podeCancelar: true }));
     mockCancelar.mockResolvedValue(
-      makeAppointment({ status: 'CANCELLED', canceladoPor: 'CLIENT', podeCancelar: false }),
+      makeAppointment({ status: 'CANCELLED', canceladoPor: 'CLIENTE', podeCancelar: false }),
     );
     render(<TrackingPage />);
     await waitFor(() => screen.getByText('trackingPage.cancelButton'));
@@ -179,7 +187,7 @@ describe('TrackingPage', () => {
   it('calls cancelar with justificativa when filled', async () => {
     mockGetByToken.mockResolvedValue(makeAppointment({ podeCancelar: true }));
     mockCancelar.mockResolvedValue(
-      makeAppointment({ status: 'CANCELLED', canceladoPor: 'CLIENT', podeCancelar: false }),
+      makeAppointment({ status: 'CANCELLED', canceladoPor: 'CLIENTE', podeCancelar: false }),
     );
     render(<TrackingPage />);
     await waitFor(() => screen.getByText('trackingPage.cancelButton'));

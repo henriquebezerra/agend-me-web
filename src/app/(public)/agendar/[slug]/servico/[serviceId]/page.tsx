@@ -69,7 +69,7 @@ export default function BookingServicePage() {
       });
       setIsConfirmDialogOpen(false);
       const params = new URLSearchParams({
-        token: result.token,
+        token: result.tokenAcompanhamento,
         servico: service.titulo,
         estabelecimento: establishment.nome,
         data: dataAgendamento,
