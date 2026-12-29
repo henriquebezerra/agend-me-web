@@ -11,6 +11,9 @@ export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000
 export const API_TIMEOUT = 10000; // 10s
 export const NOTIFICATIONS_BASE_URL = process.env.NEXT_PUBLIC_NOTIFICATIONS_URL ?? 'http://localhost:8083';
 
+// Subscription support contact (digits only: DDI+DDD+number, e.g. 5581999999999)
+export const SUPORTE_WHATSAPP = process.env.NEXT_PUBLIC_SUPORTE_WHATSAPP ?? '';
+
 // Local Storage Keys
 export const STORAGE_KEYS = {
   AUTH_TOKEN: '@agend-me-web:token',
@@ -34,6 +37,7 @@ export const ROUTES = {
   NEW_ESTABLISHMENT: '/establishment/new-establishment',
   EDIT_ESTABLISHMENT: (id: number) => `/establishment/new-establishment?id=${id}`,
   ESTABLISHMENT_DETAIL: (id: number) => `/establishment/${id}`,
+  ADMIN: '/admin',
 } as const;
 
 // Status Labels

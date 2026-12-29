@@ -34,10 +34,16 @@ export default function BookingServicePage() {
     if (!slug) return;
     bookingService
       .getBySlug(slug)
-      .then(setEstablishment)
+      .then((est) => {
+        if (est.aceitaAgendamentos === false) {
+          router.replace(`/agendar/${slug}`);
+        } else {
+          setEstablishment(est);
+        }
+      })
       .catch(() => setNotFound(true))
       .finally(() => setIsLoading(false));
-  }, [slug]);
+  }, [slug, router]);
 
   function handleAgendar() {
     setIsSheetOpen(true);
@@ -78,9 +84,13 @@ export default function BookingServicePage() {
       router.push(`/agendar/${slug}/sucesso?${params.toString()}`);
     } catch (err: unknown) {
       setIsConfirmDialogOpen(false);
-      const status = (err as { response?: { status?: number; data?: { message?: string } } })?.response?.status;
-      const apiMessage = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      if (status === 429) {
+      const errObj = err as { response?: { status?: number; data?: { message?: string; codigo?: string } } };
+      const status = errObj?.response?.status;
+      const apiMessage = errObj?.response?.data?.message;
+      const codigo = errObj?.response?.data?.codigo;
+      if (status === 403 && codigo === 'ASSINATURA_VENCIDA') {
+        router.push(`/agendar/${slug}`);
+      } else if (status === 429) {
         toast.error(t('bookingPage.rateLimitError'));
       } else if ((status === 409 || status === 422) && apiMessage) {
         toast.error(apiMessage);

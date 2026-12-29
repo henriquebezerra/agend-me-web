@@ -25,6 +25,7 @@
     "confirmPasswordLabel": "Confirm password",
     "confirmPasswordPlaceholder": "••••••••",
     "submitButton": "Create account",
+    "submitButtonTrial": "Start for free",
     "loading": "Creating account...",
     "haveAccount": "Already have an account?",
     "loginHere": "Log in here",
@@ -32,7 +33,11 @@
     "successSubtitle": "Your {{APP_NAME}} account is ready. Log in to get started.",
     "goToLogin": "Go to login",
     "errorDefault": "Error creating account. Please try again.",
-    "errorHeader": "Could not create account"
+    "errorHeader": "Could not create account",
+    "trialBannerTitle": "14 days free, no card required",
+    "trialBannerLine1": "Accept online bookings 24/7",
+    "trialBannerLine2": "Manage clients and services in one place",
+    "trialBannerLine3": "No complicated setup"
   },
   "establishment": {
     "title": "New establishment",
@@ -227,7 +232,8 @@
     "newService": "Register Service"
   },
   "drawer": {
-    "myProfile": "My profile"
+    "myProfile": "My profile",
+    "adminPanel": "Admin Panel"
   },
   "serviceForm": {
     "title": "Register Service",
@@ -269,6 +275,8 @@
     "noHoursConfigured": "Business hours not configured.",
     "noHoursActive": "This establishment is not accepting appointments at the moment.",
     "serviceNotFound": "Service not found.",
+    "unavailable": "Bookings are currently unavailable",
+    "unavailableDesc": "This establishment is not accepting new bookings at the moment. Please try again later.",
     "confirmSheet": {
       "title": "Confirm Booking",
       "summaryAt": "at",
@@ -544,5 +552,49 @@
     "cancelSuccess": "Appointment cancelled!",
     "cancelError": "Failed to cancel. Please try again.",
     "atTime": "at"
+  },
+  "subscriptionBanner": {
+    "blockedTitle": "Your subscription is blocked",
+    "blockedDesc": "Renew to continue receiving bookings and managing your business.",
+    "regularizeWhatsApp": "Regularize via WhatsApp",
+    "trialEndsToday": "Your trial ends today",
+    "trialEndsInDays": "Your trial ends in {{count}} day",
+    "trialEndsInDays_plural": "Your trial ends in {{count}} days",
+    "activeExpiresToday": "Your subscription expires today",
+    "activeExpiresInDays": "Your subscription expires in {{count}} day",
+    "activeExpiresInDays_plural": "Your subscription expires in {{count}} days",
+    "expiresOn": "Expires on {{date}}",
+    "price": "Contact us to renew",
+    "subscribeWhatsApp": "Renew via WhatsApp",
+    "whatsappMessage": "Hello! I need to renew my AgendMe subscription. My account is: {{email}}",
+    "readOnlyBadge": "Account blocked — booking actions are disabled"
+  },
+  "admin": {
+    "title": "Admin Panel",
+    "subtitle": "Manage user accounts and subscriptions",
+    "searchPlaceholder": "Search by name or email",
+    "colAccount": "Account",
+    "colStatus": "Status",
+    "colExpiry": "Expiry",
+    "colActions": "Actions",
+    "statusTrial": "Trial",
+    "statusActive": "Active",
+    "statusBlocked": "Blocked",
+    "expiresToday": "expires today",
+    "expiresInDays": "{{count}} day left",
+    "expiresInDays_plural": "{{count}} days left",
+    "expiredDaysAgo": "expired {{count}} day ago",
+    "expiredDaysAgo_plural": "expired {{count}} days ago",
+    "activateButton": "Activate +30 days",
+    "renewButton": "Renew +30 days",
+    "blockButton": "Block",
+    "blockDialogTitle": "Block account",
+    "blockDialogDesc": "Are you sure you want to block {{nome}}'s account ({{email}})? They will no longer be able to manage bookings.",
+    "activateSuccess": "Account activated for 30 more days.",
+    "blockSuccess": "Account blocked successfully.",
+    "errorNetwork": "Failed to load users.",
+    "retry": "Try again",
+    "emptySearch": "No users found for \"{{busca}}\"",
+    "emptyList": "No users registered."
   }
 }

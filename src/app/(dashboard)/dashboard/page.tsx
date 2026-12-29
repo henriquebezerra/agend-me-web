@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { AppointmentList } from '@/components/ui/AppointmentList';
 import { Button } from '@/components/ui/Button';
+import { SubscriptionBanner } from '@/components/ui/SubscriptionBanner';
 import { InstallPrompt } from '@/components/pwa/InstallPrompt';
 import { PushPrompt } from '@/components/pwa/PushPrompt';
 import establishmentService from '@/services/establishment.service';
@@ -91,6 +92,7 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold text-token-primary">{t('dashboard.title')}</h1>
         <p className="mt-1 text-sm text-token-muted">{t('appointments.subtitle')}</p>
       </div>
+      <SubscriptionBanner />
       <InstallPrompt className="" onVisibilityChange={setInstallVisible} />
       <PushPrompt establishments={establishments} installVisible={installVisible} />
 

@@ -15,6 +15,7 @@ export interface PublicEstablishment {
   endereco?: PublicEstablishmentAddress;
   servicos: PublicService[];
   horarioFuncionamento: BusinessHours[];
+  aceitaAgendamentos?: boolean;
 }
 
 export interface PublicService {

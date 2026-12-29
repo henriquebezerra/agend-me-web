@@ -58,7 +58,7 @@ export default function BookingPage() {
     );
   }
 
-  const { nome, foto, endereco, servicos } = establishment;
+  const { nome, foto, endereco, servicos, aceitaAgendamentos } = establishment;
 
   return (
     <div className="flex min-h-screen flex-col items-center px-4 py-12">
@@ -82,26 +82,39 @@ export default function BookingPage() {
           )}
         </div>
 
-        {/* Listagem de serviços */}
-        <div className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold text-token-primary">
-            {t('bookingPage.servicesTitle')}
-          </h2>
-          {servicos.length === 0 ? (
-            <EmptyState
-              icon={<Scissors className="h-10 w-10 text-slate-300" strokeWidth={1.5} />}
-              title={t('bookingPage.noServices')}
-            />
-          ) : (
-            <ScrollableList maxHeight="360px">
-              <div className="flex flex-col gap-3">
-                {servicos.map((s) => (
-                  <PublicServiceCard key={s.id} service={s} onClick={handleSelectService} />
-                ))}
-              </div>
-            </ScrollableList>
-          )}
-        </div>
+        {/* Agendamento indisponível */}
+        {aceitaAgendamentos === false ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-6 py-10 text-center dark:border-slate-700 dark:bg-slate-800/50">
+            <CalendarCheck2 className="h-12 w-12 text-slate-300 dark:text-slate-600" strokeWidth={1.5} />
+            <p className="font-semibold text-slate-700 dark:text-slate-300">
+              {t('bookingPage.unavailable')}
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {t('bookingPage.unavailableDesc')}
+            </p>
+          </div>
+        ) : (
+          /* Listagem de serviços */
+          <div className="flex flex-col gap-3">
+            <h2 className="text-base font-semibold text-token-primary">
+              {t('bookingPage.servicesTitle')}
+            </h2>
+            {servicos.length === 0 ? (
+              <EmptyState
+                icon={<Scissors className="h-10 w-10 text-slate-300" strokeWidth={1.5} />}
+                title={t('bookingPage.noServices')}
+              />
+            ) : (
+              <ScrollableList maxHeight="360px">
+                <div className="flex flex-col gap-3">
+                  {servicos.map((s) => (
+                    <PublicServiceCard key={s.id} service={s} onClick={handleSelectService} />
+                  ))}
+                </div>
+              </ScrollableList>
+            )}
+          </div>
+        )}
 
       </div>
     </div>

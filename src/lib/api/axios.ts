@@ -1,4 +1,5 @@
 import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios';
+import { toast } from 'sonner';
 import { API_BASE_URL, API_TIMEOUT } from '@/constants';
 import { localization } from '@/localization/localization-manager';
 import { useAuthStore } from '@/store/auth.store';
@@ -6,6 +7,7 @@ import { refreshSession } from '@/lib/api/refresh-session';
 
 type ApiErrorPayload = {
   message?: string;
+  codigo?: string;
   violations?: Array<{ message?: string; field?: string }>;
   errors?: Array<{ message?: string }> | Record<string, string[]>;
 };
@@ -121,6 +123,18 @@ api.interceptors.response.use(
         return Promise.reject(new Error(`${baseMessage} Aguarde ${timeLabel}.`));
       }
       return Promise.reject(new Error(baseMessage));
+    }
+
+    if (error.response?.status === 403) {
+      const payload = error.response.data as ApiErrorPayload | undefined;
+      if (payload?.codigo === 'ASSINATURA_VENCIDA') {
+        const current = useAuthStore.getState().user;
+        if (current) {
+          useAuthStore.getState().setUser({ ...current, statusAssinatura: 'BLOQUEADA' });
+        }
+        toast.error(getErrorMessage(error));
+      }
+      return Promise.reject(new Error(getErrorMessage(error)));
     }
 
     if (error.response?.status !== 401 || isAuthRequest) {

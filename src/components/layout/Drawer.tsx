@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect } from 'react';
-import { X, Calendar, UserCircle2 } from 'lucide-react';
+import { X, Calendar, Shield, UserCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { FooterDrawer } from '@/components/layout/FooterDrawer';
 import { APP_NAME, ROUTES } from '@/constants';
+import { useAuthStore } from '@/store/auth.store';
 
 interface DrawerProps {
   open: boolean;
@@ -15,6 +16,7 @@ interface DrawerProps {
 
 export function Drawer({ open, onClose }: DrawerProps) {
   const { t } = useTranslation();
+  const isAdmin = useAuthStore((s) => s.user?.role === 'Admin');
 
   useEffect(() => {
     if (!open) return;
@@ -89,6 +91,18 @@ export function Drawer({ open, onClose }: DrawerProps) {
                 {t('drawer.myProfile')}
               </Link>
             </li>
+            {isAdmin && (
+              <li>
+                <Link
+                  href={ROUTES.ADMIN}
+                  onClick={onClose}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <Shield className="h-5 w-5 flex-shrink-0" />
+                  {t('drawer.adminPanel')}
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
 

@@ -25,6 +25,7 @@
     "confirmPasswordLabel": "Confirmar senha",
     "confirmPasswordPlaceholder": "••••••••",
     "submitButton": "Criar conta",
+    "submitButtonTrial": "Começar gratuitamente",
     "loading": "Criando conta...",
     "haveAccount": "Já tem conta?",
     "loginHere": "Entrar aqui",
@@ -32,7 +33,11 @@
     "successSubtitle": "Sua conta no {{APP_NAME}} está pronta. Faça login para começar.",
     "goToLogin": "Ir para o login",
     "errorDefault": "Erro ao criar conta. Tente novamente.",
-    "errorHeader": "Não foi possível criar a conta"
+    "errorHeader": "Não foi possível criar a conta",
+    "trialBannerTitle": "14 dias grátis, sem cartão",
+    "trialBannerLine1": "Aceite agendamentos online 24h por dia",
+    "trialBannerLine2": "Gerencie clientes e serviços em um só lugar",
+    "trialBannerLine3": "Sem configuração complicada"
   },
   "establishment": {
     "title": "Novo estabelecimento",
@@ -227,7 +232,8 @@
     "newService": "Cadastrar Serviço"
   },
   "drawer": {
-    "myProfile": "Meu perfil"
+    "myProfile": "Meu perfil",
+    "adminPanel": "Painel Admin"
   },
   "serviceForm": {
     "title": "Cadastrar Serviço",
@@ -269,6 +275,8 @@
     "noHoursConfigured": "Horários de atendimento não configurados.",
     "noHoursActive": "Este estabelecimento não está aceitando agendamentos no momento.",
     "serviceNotFound": "Serviço não encontrado.",
+    "unavailable": "Agendamentos indisponíveis no momento",
+    "unavailableDesc": "Este estabelecimento não está aceitando novos agendamentos. Tente novamente mais tarde.",
     "confirmSheet": {
       "title": "Confirmar Agendamento",
       "summaryAt": "às",
@@ -544,5 +552,49 @@
     "cancelSuccess": "Agendamento cancelado!",
     "cancelError": "Erro ao cancelar. Tente novamente.",
     "atTime": "às"
+  },
+  "subscriptionBanner": {
+    "blockedTitle": "Sua assinatura está bloqueada",
+    "blockedDesc": "Renove para continuar recebendo agendamentos e gerenciando seu negócio.",
+    "regularizeWhatsApp": "Regularizar via WhatsApp",
+    "trialEndsToday": "Seu período de teste termina hoje",
+    "trialEndsInDays": "Seu período de teste termina em {{count}} dia",
+    "trialEndsInDays_plural": "Seu período de teste termina em {{count}} dias",
+    "activeExpiresToday": "Sua assinatura vence hoje",
+    "activeExpiresInDays": "Sua assinatura vence em {{count}} dia",
+    "activeExpiresInDays_plural": "Sua assinatura vence em {{count}} dias",
+    "expiresOn": "Vence em {{date}}",
+    "price": "Entre em contato para renovar",
+    "subscribeWhatsApp": "Renovar via WhatsApp",
+    "whatsappMessage": "Olá! Preciso renovar minha assinatura do AgendMe. Minha conta é: {{email}}",
+    "readOnlyBadge": "Conta bloqueada — ações de agendamento estão desabilitadas"
+  },
+  "admin": {
+    "title": "Painel Admin",
+    "subtitle": "Gerencie contas e assinaturas de usuários",
+    "searchPlaceholder": "Buscar por nome ou e-mail",
+    "colAccount": "Conta",
+    "colStatus": "Status",
+    "colExpiry": "Vencimento",
+    "colActions": "Ações",
+    "statusTrial": "Trial",
+    "statusActive": "Ativa",
+    "statusBlocked": "Bloqueada",
+    "expiresToday": "vence hoje",
+    "expiresInDays": "falta {{count}} dia",
+    "expiresInDays_plural": "faltam {{count}} dias",
+    "expiredDaysAgo": "vencida há {{count}} dia",
+    "expiredDaysAgo_plural": "vencida há {{count}} dias",
+    "activateButton": "Ativar +30 dias",
+    "renewButton": "Renovar +30 dias",
+    "blockButton": "Bloquear",
+    "blockDialogTitle": "Bloquear conta",
+    "blockDialogDesc": "Tem certeza que deseja bloquear a conta de {{nome}} ({{email}})? O usuário não poderá mais gerenciar agendamentos.",
+    "activateSuccess": "Conta ativada por mais 30 dias.",
+    "blockSuccess": "Conta bloqueada com sucesso.",
+    "errorNetwork": "Erro ao carregar usuários.",
+    "retry": "Tentar novamente",
+    "emptySearch": "Nenhum usuário encontrado para \"{{busca}}\"",
+    "emptyList": "Nenhum usuário cadastrado."
   }
 }

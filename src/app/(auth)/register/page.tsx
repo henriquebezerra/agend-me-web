@@ -50,6 +50,21 @@ export default function RegisterPage() {
 
   return (
     <>
+      {/* Trial value proposition */}
+      <div className="w-full max-w-md mx-auto mb-4 rounded-xl border border-[#268596]/30 bg-[#268596]/5 px-5 py-4 dark:border-[#268596]/40 dark:bg-[#268596]/10">
+        <p className="text-base font-bold text-[#268596] dark:text-[#60c8d8]">
+          {t('register.trialBannerTitle')}
+        </p>
+        <ul className="mt-2 flex flex-col gap-1">
+          {(['trialBannerLine1', 'trialBannerLine2', 'trialBannerLine3'] as const).map((key) => (
+            <li key={key} className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+              <span className="text-[#268596]">✓</span>
+              {t(`register.${key}`)}
+            </li>
+          ))}
+        </ul>
+      </div>
+
       <Card className="w-full max-w-md mx-auto shadow-xl">
         <CardBody className="flex flex-col gap-6 p-6 sm:p-8">
           {/* Brand */}
@@ -125,7 +140,7 @@ export default function RegisterPage() {
               className="w-full mt-2"
               disabled={isLoading}
             >
-              {isLoading ? t('register.loading') : t('register.submitButton')}
+              {isLoading ? t('register.loading') : t('register.submitButtonTrial')}
             </Button>
           </form>
 

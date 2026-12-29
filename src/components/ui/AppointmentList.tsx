@@ -6,6 +6,7 @@ import {
   AlertCircle,
   CalendarCheck2,
   Check,
+  Lock,
   Loader2,
   Search,
   ThumbsUp,
@@ -14,6 +15,7 @@ import {
 import { toast } from 'sonner';
 import type { AppointmentCounters, AppointmentListItem, AppointmentPage, AppointmentStatus } from '@/features/appointments/types';
 import appointmentsService from '@/services/appointments.service';
+import { useAuthStore } from '@/store/auth.store';
 import { buildPageWindow } from '@/lib/utils/paginationUtils';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
@@ -133,6 +135,8 @@ export function AppointmentList({
   onCountersChange,
 }: AppointmentListProps) {
   const { t, i18n } = useTranslation();
+  const statusAssinatura = useAuthStore((s) => s.user?.statusAssinatura);
+  const isReadOnly = statusAssinatura === 'BLOQUEADA';
 
   // ── filter state ──────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState<TabKey>('PENDING');
@@ -435,6 +439,14 @@ export function AppointmentList({
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col gap-4">
+      {/* ── Read-only badge ────────────────────────────────────────────────── */}
+      {isReadOnly && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <Lock className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+          {t('subscriptionBanner.readOnlyBadge')}
+        </div>
+      )}
+
       {/* ── Search (full mode only) ─────────────────────────────────────── */}
       {mode === 'full' && (
         <div className="flex gap-2">
@@ -561,6 +573,7 @@ export function AppointmentList({
                 variant="primary"
                 size="sm"
                 isLoading={isTransitioning}
+                disabled={isReadOnly}
                 onClick={handleBatchConfirm}
               >
                 {t('appointments.batchConfirm')}
@@ -571,6 +584,7 @@ export function AppointmentList({
                 variant="success"
                 size="sm"
                 isLoading={isTransitioning}
+                disabled={isReadOnly}
                 onClick={handleBatchComplete}
               >
                 {t('appointments.batchComplete')}
@@ -580,6 +594,7 @@ export function AppointmentList({
               <Button
                 variant="outline"
                 size="sm"
+                disabled={isReadOnly}
                 onClick={() => handleCancel(selectedList)}
                 className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400"
               >
@@ -683,6 +698,7 @@ export function AppointmentList({
                     onComplete={handleComplete}
                     onCancel={(id) => handleCancel([id])}
                     isTransitioning={isTransitioning}
+                    isReadOnly={isReadOnly}
                     dateLabel={formatDisplayDate(item.dataAgendamento, i18n.language)}
                     statusLabel={statusLabel(item.status)}
                     t={t}
@@ -705,6 +721,7 @@ export function AppointmentList({
                 onComplete={handleComplete}
                 onCancel={(id) => handleCancel([id])}
                 isTransitioning={isTransitioning}
+                isReadOnly={isReadOnly}
                 dateLabel={formatDisplayDate(item.dataAgendamento, i18n.language)}
                 statusLabel={statusLabel(item.status)}
                 t={t}
@@ -768,6 +785,7 @@ export function AppointmentList({
                     onComplete={handleComplete}
                     onCancel={(id) => handleCancel([id])}
                     isTransitioning={isTransitioning}
+                    isReadOnly={isReadOnly}
                     dateLabel={formatDisplayDate(item.dataAgendamento, i18n.language)}
                     statusLabel={statusLabel(item.status)}
                     t={t}
@@ -788,6 +806,7 @@ export function AppointmentList({
                 onComplete={handleComplete}
                 onCancel={(id) => handleCancel([id])}
                 isTransitioning={isTransitioning}
+                isReadOnly={isReadOnly}
                 dateLabel={formatDisplayDate(item.dataAgendamento, i18n.language)}
                 statusLabel={statusLabel(item.status)}
                 t={t}
@@ -831,6 +850,7 @@ export function AppointmentList({
             onCancel={(id) => handleCancel([id])}
             onClose={() => !isTransitioning && setDetailItem(null)}
             isTransitioning={isTransitioning}
+            isReadOnly={isReadOnly}
             lang={i18n.language}
             statusLabel={statusLabel(detailItem.status)}
             t={t}
@@ -1079,6 +1099,7 @@ export function AppointmentList({
 interface ActionButtonsProps {
   item: AppointmentListItem;
   isTransitioning: boolean;
+  isReadOnly?: boolean;
   onConfirm: (id: number) => void;
   onComplete: (id: number) => void;
   onCancel: (id: number) => void;
@@ -1088,6 +1109,7 @@ interface ActionButtonsProps {
 function AppointmentActionButtons({
   item,
   isTransitioning,
+  isReadOnly,
   onConfirm,
   onComplete,
   onCancel,
@@ -1102,11 +1124,11 @@ function AppointmentActionButtons({
       {canConfirm && (
         <button
           type="button"
-          disabled={isTransitioning}
+          disabled={isTransitioning || isReadOnly}
           onClick={() => onConfirm(item.id)}
           aria-label={t('appointments.iconConfirmLabel', { name: item.nomeCliente })}
           title={t('appointments.actionConfirm')}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#268596] transition-colors hover:bg-[#268596]/10 active:bg-[#268596]/20 disabled:opacity-50"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#268596] transition-colors hover:bg-[#268596]/10 active:bg-[#268596]/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ThumbsUp className="h-[18px] w-[18px]" />
         </button>
@@ -1114,11 +1136,11 @@ function AppointmentActionButtons({
       {canComplete && (
         <button
           type="button"
-          disabled={isTransitioning}
+          disabled={isTransitioning || isReadOnly}
           onClick={() => onComplete(item.id)}
           aria-label={t('appointments.iconCompleteLabel', { name: item.nomeCliente })}
           title={t('appointments.actionComplete')}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-emerald-600 transition-colors hover:bg-emerald-50 active:bg-emerald-100 dark:text-emerald-400 dark:hover:bg-emerald-900/20 disabled:opacity-50"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-emerald-600 transition-colors hover:bg-emerald-50 active:bg-emerald-100 dark:text-emerald-400 dark:hover:bg-emerald-900/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Check className="h-[18px] w-[18px]" />
         </button>
@@ -1126,11 +1148,11 @@ function AppointmentActionButtons({
       {canCancel && (
         <button
           type="button"
-          disabled={isTransitioning}
+          disabled={isTransitioning || isReadOnly}
           onClick={() => onCancel(item.id)}
           aria-label={t('appointments.iconCancelLabel', { name: item.nomeCliente })}
           title={t('appointments.actionCancel')}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-red-500 transition-colors hover:bg-red-50 active:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/20 disabled:opacity-50"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-red-500 transition-colors hover:bg-red-50 active:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <X className="h-[18px] w-[18px]" />
         </button>
@@ -1150,6 +1172,7 @@ interface RowProps {
   onComplete: (id: number) => void;
   onCancel: (id: number) => void;
   isTransitioning: boolean;
+  isReadOnly?: boolean;
   dateLabel: string;
   statusLabel: string;
   t: ReturnType<typeof useTranslation>['t'];
@@ -1164,6 +1187,7 @@ function AppointmentRow({
   onComplete,
   onCancel,
   isTransitioning,
+  isReadOnly,
   dateLabel,
   statusLabel,
   t,
@@ -1179,7 +1203,7 @@ function AppointmentRow({
       onClick={() => onOpenDetail(item)}
     >
       <td className="py-3 pl-2 pr-3" onClick={(e) => e.stopPropagation()}>
-        {isActionable && (
+        {isActionable && !isReadOnly && (
           <input
             type="checkbox"
             aria-label={t('appointments.selectItem', { name: item.nomeCliente })}
@@ -1222,6 +1246,7 @@ function AppointmentRow({
               variant="primary"
               size="sm"
               isLoading={isTransitioning}
+              disabled={isReadOnly}
               onClick={() => onConfirm(item.id)}
             >
               {t('appointments.actionConfirm')}
@@ -1232,6 +1257,7 @@ function AppointmentRow({
               variant="success"
               size="sm"
               isLoading={isTransitioning}
+              disabled={isReadOnly}
               onClick={() => onComplete(item.id)}
             >
               {t('appointments.actionComplete')}
@@ -1241,6 +1267,7 @@ function AppointmentRow({
             <Button
               variant="outline"
               size="sm"
+              disabled={isReadOnly}
               onClick={() => onCancel(item.id)}
               className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400"
             >
@@ -1264,6 +1291,7 @@ function AppointmentCard({
   onComplete,
   onCancel,
   isTransitioning,
+  isReadOnly,
   dateLabel,
   statusLabel,
   t,
@@ -1285,7 +1313,7 @@ function AppointmentCard({
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          {isActionable && (
+          {isActionable && !isReadOnly && (
             <input
               type="checkbox"
               aria-label={t('appointments.selectItem', { name: item.nomeCliente })}
@@ -1319,6 +1347,7 @@ function AppointmentCard({
           <AppointmentActionButtons
             item={item}
             isTransitioning={isTransitioning}
+            isReadOnly={isReadOnly}
             onConfirm={onConfirm}
             onComplete={onComplete}
             onCancel={onCancel}
@@ -1339,6 +1368,7 @@ interface SimpleRowProps {
   onComplete: (id: number) => void;
   onCancel: (id: number) => void;
   isTransitioning: boolean;
+  isReadOnly?: boolean;
   dateLabel: string;
   statusLabel: string;
   t: ReturnType<typeof useTranslation>['t'];
@@ -1351,6 +1381,7 @@ function SimpleAppointmentRow({
   onComplete,
   onCancel,
   isTransitioning,
+  isReadOnly,
   dateLabel,
   statusLabel,
   t,
@@ -1393,6 +1424,7 @@ function SimpleAppointmentRow({
           <AppointmentActionButtons
             item={item}
             isTransitioning={isTransitioning}
+            isReadOnly={isReadOnly}
             onConfirm={onConfirm}
             onComplete={onComplete}
             onCancel={onCancel}
@@ -1413,6 +1445,7 @@ function SimpleAppointmentCard({
   onComplete,
   onCancel,
   isTransitioning,
+  isReadOnly,
   dateLabel,
   statusLabel,
   t,
@@ -1448,6 +1481,7 @@ function SimpleAppointmentCard({
           <AppointmentActionButtons
             item={item}
             isTransitioning={isTransitioning}
+            isReadOnly={isReadOnly}
             onConfirm={onConfirm}
             onComplete={onComplete}
             onCancel={onCancel}
@@ -1468,6 +1502,7 @@ interface DetailBodyProps {
   onCancel: (id: number) => void;
   onClose: () => void;
   isTransitioning: boolean;
+  isReadOnly?: boolean;
   lang: string;
   statusLabel: string;
   t: ReturnType<typeof useTranslation>['t'];
@@ -1480,6 +1515,7 @@ function AppointmentDetailBody({
   onCancel,
   onClose,
   isTransitioning,
+  isReadOnly,
   lang,
   statusLabel,
   t,
@@ -1569,7 +1605,7 @@ function AppointmentDetailBody({
             size="md"
             className="min-h-[44px] w-full border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-400 sm:w-auto"
             onClick={() => onCancel(item.id)}
-            disabled={isTransitioning}
+            disabled={isTransitioning || isReadOnly}
           >
             {t('appointments.actionCancelBooking')}
           </Button>
@@ -1582,6 +1618,7 @@ function AppointmentDetailBody({
             size="md"
             className="min-h-[44px] w-full sm:w-auto"
             isLoading={isTransitioning}
+            disabled={isReadOnly}
             onClick={() => onConfirm(item.id)}
           >
             {t('appointments.actionConfirm')}
@@ -1593,6 +1630,7 @@ function AppointmentDetailBody({
             size="md"
             className="min-h-[44px] w-full sm:w-auto"
             isLoading={isTransitioning}
+            disabled={isReadOnly}
             onClick={() => onComplete(item.id)}
           >
             {t('appointments.actionComplete')}
