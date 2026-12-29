@@ -5,7 +5,7 @@ import type { User } from '@/types';
 // ── hoisted mocks ──────────────────────────────────────────────────────────────
 
 const { mockGetUser, waRef } = vi.hoisted(() => ({
-  mockGetUser: vi.fn<[], User | null>(),
+  mockGetUser: vi.fn<() => User | null>(),
   waRef: { value: '' as string },
 }));
 
@@ -16,6 +16,7 @@ vi.mock('@/store/auth.store', () => ({
 
 vi.mock('@/constants', () => ({
   get SUPORTE_WHATSAPP() { return waRef.value; },
+  SUBSCRIPTION_MONTHLY_PRICE: 12.9,
 }));
 
 vi.mock('react-i18next', () => ({

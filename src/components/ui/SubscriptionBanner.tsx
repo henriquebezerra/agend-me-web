@@ -3,7 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Clock } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
-import { SUPORTE_WHATSAPP } from '@/constants';
+import { SUPORTE_WHATSAPP, SUBSCRIPTION_MONTHLY_PRICE } from '@/constants';
 
 function daysUntil(dateStr: string): number {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -19,6 +19,10 @@ function formatExpiry(dateStr: string, lang: string): string {
   return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 }
 
+function formatMonthlyPrice(price: number, lang: string): string {
+  return new Intl.NumberFormat(lang, { style: 'currency', currency: 'BRL' }).format(price);
+}
+
 export function SubscriptionBanner() {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((s) => s.user);
@@ -26,6 +30,7 @@ export function SubscriptionBanner() {
   if (!user?.statusAssinatura || !user.vencimentoAssinatura) return null;
 
   const { statusAssinatura, vencimentoAssinatura, email } = user;
+  const formattedPrice = formatMonthlyPrice(SUBSCRIPTION_MONTHLY_PRICE, i18n.language);
 
   if (statusAssinatura === 'BLOQUEADA') {
     return (
@@ -38,6 +43,9 @@ export function SubscriptionBanner() {
             </p>
             <p className="mt-1 text-sm text-red-700 dark:text-red-300">
               {t('subscriptionBanner.blockedDesc')}
+            </p>
+            <p className="mt-0.5 text-sm text-red-700 dark:text-red-300">
+              {t('subscriptionBanner.blockedPrice', { price: formattedPrice })}
             </p>
             {SUPORTE_WHATSAPP && (
               <a
@@ -83,7 +91,7 @@ export function SubscriptionBanner() {
               date: formatExpiry(vencimentoAssinatura, i18n.language),
             })}
             {' · '}
-            {t('subscriptionBanner.price')}
+            {t('subscriptionBanner.price', { price: formattedPrice })}
           </p>
           {SUPORTE_WHATSAPP && (
             <a

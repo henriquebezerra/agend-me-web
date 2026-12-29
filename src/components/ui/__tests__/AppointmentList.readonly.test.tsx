@@ -7,7 +7,7 @@ import type { User } from '@/types';
 
 const { mockList, mockGetUser } = vi.hoisted(() => ({
   mockList: vi.fn(),
-  mockGetUser: vi.fn<[], User | null>(),
+  mockGetUser: vi.fn<() => User | null>(),
 }));
 
 vi.mock('@/store/auth.store', () => ({

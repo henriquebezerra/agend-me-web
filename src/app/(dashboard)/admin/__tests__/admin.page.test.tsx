@@ -7,7 +7,7 @@ import type { AdminUserItem, AdminUsersPage } from '@/services/admin.service';
 
 const { mockReplace, mockGetUser, mockListUsers, mockAtivar, mockBloquear } = vi.hoisted(() => ({
   mockReplace: vi.fn(),
-  mockGetUser: vi.fn<[], User | null>(),
+  mockGetUser: vi.fn<() => User | null>(),
   mockListUsers: vi.fn(),
   mockAtivar: vi.fn(),
   mockBloquear: vi.fn(),

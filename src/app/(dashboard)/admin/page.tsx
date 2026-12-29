@@ -73,6 +73,7 @@ export default function AdminPage() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const isSessionLoading = useAuthStore((s) => s.isLoading);
 
   const [items, setItems] = useState<AdminUserItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -90,11 +91,11 @@ export default function AdminPage() {
 
   // Redirect non-admin users
   useEffect(() => {
-    if (user !== undefined && user?.role !== 'Admin') {
+    if (!isSessionLoading && user !== null && user.role !== 'Admin') {
       router.replace(ROUTES.DASHBOARD);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.role]);
+  }, [isSessionLoading, user?.role]);
 
   const fetchUsers = useCallback(
     async (p = page, q = busca) => {
@@ -156,7 +157,7 @@ export default function AdminPage() {
     }
   };
 
-  if (user?.role !== 'Admin') return null;
+  if (isSessionLoading || user?.role !== 'Admin') return null;
 
   return (
     <div className="flex flex-col gap-6">

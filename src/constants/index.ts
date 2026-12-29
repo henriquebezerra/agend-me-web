@@ -14,6 +14,8 @@ export const NOTIFICATIONS_BASE_URL = process.env.NEXT_PUBLIC_NOTIFICATIONS_URL 
 // Subscription support contact (digits only: DDI+DDD+number, e.g. 5581999999999)
 export const SUPORTE_WHATSAPP = process.env.NEXT_PUBLIC_SUPORTE_WHATSAPP ?? '';
 
+export const SUBSCRIPTION_MONTHLY_PRICE = 12.9;
+
 // Local Storage Keys
 export const STORAGE_KEYS = {
   AUTH_TOKEN: '@agend-me-web:token',

@@ -68,6 +68,7 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold text-token-primary">{t('dashboard.title')}</h1>
           <p className="mt-1 text-sm text-token-muted">{t('dashboard.subtitle')}</p>
         </div>
+        <SubscriptionBanner />
         <EmptyState
           icon={<Plus className="h-12 w-12 text-[#268596]" strokeWidth={1.5} />}
           title={t('appointments.noEstablishment')}
