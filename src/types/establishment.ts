@@ -17,6 +17,7 @@ export interface Establishment {
   uuidStorage?: string;
   codigoInternacional?: string;
   telefone?: string;
+  capacidadeSimultanea: number;
 }
 
 export type EstablishmentRequest = {
@@ -25,4 +26,5 @@ export type EstablishmentRequest = {
   codigoInternacional: string;
   telefone: string;
   endereco: Address;
+  capacidadeSimultanea: number;
 };

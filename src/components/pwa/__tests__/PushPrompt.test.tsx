@@ -81,9 +81,9 @@ vi.mock('@/components/pwa/InstallPrompt', () => ({
 const makeAddress = () => ({ rua: '', bairro: '', numero: 1, cidade: '', estado: '' });
 
 const establishments: Establishment[] = [
-  { id: 1, nome: 'Est 1', star: 0, endereco: makeAddress() },
-  { id: 2, nome: 'Est 2', star: 0, endereco: makeAddress() },
-  { id: 3, nome: 'Est 3', star: 0, endereco: makeAddress() },
+  { id: 1, nome: 'Est 1', star: 0, endereco: makeAddress(), capacidadeSimultanea: 1 },
+  { id: 2, nome: 'Est 2', star: 0, endereco: makeAddress(), capacidadeSimultanea: 1 },
+  { id: 3, nome: 'Est 3', star: 0, endereco: makeAddress(), capacidadeSimultanea: 1 },
 ];
 
 const allIds = [1, 2, 3];

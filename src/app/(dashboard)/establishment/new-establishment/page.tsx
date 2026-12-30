@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Building2, ImagePlus, Check, Loader2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Building2, ImagePlus, Check, Loader2, Trash2, Minus, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardBody } from '@/components/ui/Card';
 import { BusinessHoursCard } from '@/components/ui/BusinessHoursCard';
@@ -38,6 +38,8 @@ export default function NewEstablishmentPage() {
   const activeTab = searchParams.get('tab') ?? 'dados';
   const { t, i18n } = useTranslation();
   const user = useAuthStore((s) => s.user);
+  const statusAssinatura = useAuthStore((s) => s.user?.statusAssinatura);
+  const isReadOnly = statusAssinatura === 'BLOQUEADA';
 
   const navigateToTab = (tab: string, id?: number) => {
     const targetId = id ?? editId;
@@ -64,6 +66,7 @@ export default function NewEstablishmentPage() {
   const [slugStatus, setSlugStatus] = useState<SlugStatus>('idle');
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
   const slugDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [savedCapacidade, setSavedCapacidade] = useState<number | null>(null);
 
   const schema = useMemo(() => createEstablishmentSchema(t), [t]);
   const {
@@ -78,6 +81,7 @@ export default function NewEstablishmentPage() {
   const codigoInternacional = watch('codigoInternacional', '+');
   const nomeValue = watch('nome', '');
   const slugValue = watch('slug', '');
+  const capacidade = watch('capacidadeSimultanea');
 
   // Auto-gera slug a partir do nome (apenas se o usuário não editou manualmente)
   useEffect(() => {
@@ -135,6 +139,7 @@ export default function NewEstablishmentPage() {
     } catch {
       setValue('codigoInternacional', '+');
     }
+    setValue('capacidadeSimultanea', 1);
   }, [isEdit, setValue]);
 
   useEffect(() => {
@@ -157,6 +162,9 @@ export default function NewEstablishmentPage() {
           setValue('slug', est.slug);
           setSlugManuallyEdited(true);
         }
+        const cap = est.capacidadeSimultanea ?? 1;
+        setValue('capacidadeSimultanea', cap);
+        setSavedCapacidade(cap);
         if (est.avatar && est.uuidStorage) {
           setAvatarPreview(getEstablishmentAvatarUrl(est.uuidStorage, est.avatar));
         }
@@ -224,6 +232,7 @@ export default function NewEstablishmentPage() {
       slug: rest.slug,
       codigoInternacional: rest.codigoInternacional,
       telefone: rest.telefone,
+      capacidadeSimultanea: rest.capacidadeSimultanea,
       endereco: {
         rua: rest.logradouro,
         bairro: rest.bairro,
@@ -602,6 +611,67 @@ export default function NewEstablishmentPage() {
                     <p className="text-xs text-red-500 dark:text-red-400">
                       {errors.codigoInternacional?.message ?? errors.telefone?.message}
                     </p>
+                  )}
+                </div>
+
+                {/* Capacidade simultânea */}
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="est-capacidade" className="text-sm font-medium text-slate-700 color-primary-details dark:text-slate-200">
+                    {t('establishment.capacidadeLabel')}
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      aria-label={t('establishment.capacidadeDecrementAriaLabel')}
+                      onClick={() => setValue('capacidadeSimultanea', (capacidade ?? 1) - 1, { shouldValidate: true })}
+                      disabled={!capacidade || capacidade <= 1 || isLoading || isFetching || isReadOnly}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <input
+                      {...register('capacidadeSimultanea', { valueAsNumber: true })}
+                      id="est-capacidade"
+                      role="spinbutton"
+                      aria-label={t('establishment.capacidadeLabel')}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={20}
+                      disabled={isLoading || isFetching || isReadOnly}
+                      className={`h-10 w-16 rounded-lg border bg-white px-2 text-center text-sm font-semibold text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-700 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
+                        errors.capacidadeSimultanea
+                          ? 'border-red-400 dark:border-red-500'
+                          : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      aria-label={t('establishment.capacidadeIncrementAriaLabel')}
+                      onClick={() => setValue('capacidadeSimultanea', (capacidade ?? 1) + 1, { shouldValidate: true })}
+                      disabled={capacidade >= 20 || isLoading || isFetching || isReadOnly}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {errors.capacidadeSimultanea && (
+                    <p className="text-xs text-red-500 dark:text-red-400">
+                      {errors.capacidadeSimultanea.message}
+                    </p>
+                  )}
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {t(isEdit ? 'establishment.capacidadeHintEdit' : 'establishment.capacidadeHintCreate')}
+                  </p>
+                  {isEdit && savedCapacidade !== null && capacidade < savedCapacidade && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 dark:border-amber-800/60 dark:bg-amber-950/30">
+                      <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                        {t('establishment.capacidadeReductionWarning', { from: savedCapacidade, to: capacidade })}
+                      </p>
+                      <p className="mt-1 text-xs text-amber-600 dark:text-amber-500">
+                        {t('establishment.capacidadeReductionDetail')}
+                      </p>
+                    </div>
                   )}
                 </div>
 

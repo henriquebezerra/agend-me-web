@@ -92,6 +92,9 @@ export default function BookingServicePage() {
         router.push(`/agendar/${slug}`);
       } else if (status === 429) {
         toast.error(t('bookingPage.rateLimitError'));
+      } else if (status === 409 && codigo === 'HORARIO_LOTADO') {
+        toast.error(apiMessage ?? t('bookingPage.bookingError'));
+        setSelectedTime(null);
       } else if ((status === 409 || status === 422) && apiMessage) {
         toast.error(apiMessage);
         setSelectedTime(null);

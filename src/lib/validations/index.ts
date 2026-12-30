@@ -93,6 +93,11 @@ export const createEstablishmentSchema = (t: TFunction) =>
       .string()
       .min(1, t('validation.telefoneRequired'))
       .refine((v) => v.replace(/\D/g, '').length === 11, { message: t('validation.telefoneInvalid') }),
+    capacidadeSimultanea: z
+      .number({ error: t('validation.capacidadeInteger') })
+      .int(t('validation.capacidadeInteger'))
+      .min(1, t('validation.capacidadeMin'))
+      .max(20, t('validation.capacidadeMax')),
     logradouro: z.string().trim().min(2, t('validation.streetMin')).max(100, t('validation.streetMax')),
     bairro: z
       .string()

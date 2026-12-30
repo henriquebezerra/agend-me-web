@@ -57,8 +57,8 @@ vi.mock('@/components/ui/Button', () => ({
 const makeAddress = () => ({ rua: '', bairro: '', numero: 1, cidade: '', estado: '' });
 
 const establishments: Establishment[] = [
-  { id: 1, nome: 'Barbearia Alpha', star: 0, endereco: makeAddress() },
-  { id: 2, nome: 'Salão Beta', star: 0, endereco: makeAddress() },
+  { id: 1, nome: 'Barbearia Alpha', star: 0, endereco: makeAddress(), capacidadeSimultanea: 1 },
+  { id: 2, nome: 'Salão Beta', star: 0, endereco: makeAddress(), capacidadeSimultanea: 1 },
 ];
 
 // ─── Tests ─────────────────────────────────────────────────────────────────────

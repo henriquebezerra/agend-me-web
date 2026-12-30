@@ -119,7 +119,14 @@
     "deleteDialogTitle": "Delete establishment",
     "deleteDialogDesc": "Are you sure you want to delete \"{{nome}}\"? This action cannot be undone.",
     "deleteDialogConfirm": "Delete",
-    "deleteSuccess": "Establishment deleted successfully!"
+    "deleteSuccess": "Establishment deleted successfully!",
+    "capacidadeLabel": "How many clients do you serve at the same time?",
+    "capacidadeHintCreate": "Starts at 1 and can be changed later. Maximum of 20.",
+    "capacidadeHintEdit": "E.g.: 3 chairs or professionals. If you work alone, leave it at 1. Maximum of 20.",
+    "capacidadeReductionWarning": "You are reducing from {{from}} to {{to}}",
+    "capacidadeReductionDetail": "Already booked appointments are not affected — no one loses their slot. The new amount applies only to new bookings from now on.",
+    "capacidadeDecrementAriaLabel": "Decrease capacity",
+    "capacidadeIncrementAriaLabel": "Increase capacity"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -213,7 +220,10 @@
     "slugHyphens": "Hyphens cannot be consecutive or at the start/end",
     "slugReserved": "This link is reserved by the system",
     "avatarType": "Only JPG, PNG and WebP are accepted",
-    "avatarSize": "Image must be at most 5 MB"
+    "avatarSize": "Image must be at most 5 MB",
+    "capacidadeMin": "Capacity must be at least 1",
+    "capacidadeMax": "Capacity must be at most 20",
+    "capacidadeInteger": "Capacity must be a whole number"
   },
   "passwordStrength": {
     "label": "Password strength",

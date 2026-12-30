@@ -119,7 +119,14 @@
     "deleteDialogTitle": "Excluir estabelecimento",
     "deleteDialogDesc": "Tem certeza que deseja excluir \"{{nome}}\"? Essa ação não pode ser desfeita.",
     "deleteDialogConfirm": "Excluir",
-    "deleteSuccess": "Estabelecimento excluído com sucesso!"
+    "deleteSuccess": "Estabelecimento excluído com sucesso!",
+    "capacidadeLabel": "Quantos clientes você atende ao mesmo tempo?",
+    "capacidadeHintCreate": "Começa em 1 e dá para mudar depois. Máximo de 20.",
+    "capacidadeHintEdit": "Ex.: 3 cadeiras ou profissionais. Trabalhando sozinho, deixe 1. Máximo de 20.",
+    "capacidadeReductionWarning": "Você está reduzindo de {{from}} para {{to}}",
+    "capacidadeReductionDetail": "Os agendamentos já marcados não mudam — ninguém perde o horário. A nova quantidade vale só para novos agendamentos a partir de agora.",
+    "capacidadeDecrementAriaLabel": "Diminuir capacidade",
+    "capacidadeIncrementAriaLabel": "Aumentar capacidade"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -213,7 +220,10 @@
     "slugHyphens": "Hífens não podem ser consecutivos ou estar no início/fim",
     "slugReserved": "Este link é reservado pelo sistema",
     "avatarType": "Apenas JPG, PNG e WebP são aceitos",
-    "avatarSize": "A imagem deve ter no máximo 5 MB"
+    "avatarSize": "A imagem deve ter no máximo 5 MB",
+    "capacidadeMin": "A capacidade deve ser de no mínimo 1",
+    "capacidadeMax": "A capacidade deve ser no máximo 20",
+    "capacidadeInteger": "A capacidade deve ser um número inteiro válido"
   },
   "passwordStrength": {
     "label": "Força da senha",

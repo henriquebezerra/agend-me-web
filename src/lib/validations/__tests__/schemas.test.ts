@@ -201,6 +201,7 @@ describe('createEstablishmentSchema', () => {
     slug: 'salao-beleza',
     codigoInternacional: '+55',
     telefone: '(11) 99999-9999',
+    capacidadeSimultanea: 1,
     logradouro: 'Rua das Flores',
     bairro: 'Centro',
     numero: '100',
@@ -318,5 +319,40 @@ describe('createEstablishmentSchema', () => {
   it('accepts missing avatar (optional)', () => {
     const { avatar: _, ...withoutAvatar } = { ...valid, avatar: undefined };
     expect(schema.safeParse(withoutAvatar).success).toBe(true);
+  });
+
+  it('accepts capacidadeSimultanea of 1 (minimum)', () => {
+    expect(schema.safeParse({ ...valid, capacidadeSimultanea: 1 }).success).toBe(true);
+  });
+
+  it('accepts capacidadeSimultanea of 20 (maximum)', () => {
+    expect(schema.safeParse({ ...valid, capacidadeSimultanea: 20 }).success).toBe(true);
+  });
+
+  it('rejects capacidadeSimultanea of 0', () => {
+    const result = schema.safeParse({ ...valid, capacidadeSimultanea: 0 });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const msgs = result.error.issues.map(i => i.message);
+      expect(msgs.some(m => m.includes('capacidadeMin'))).toBe(true);
+    }
+  });
+
+  it('rejects capacidadeSimultanea of 21', () => {
+    const result = schema.safeParse({ ...valid, capacidadeSimultanea: 21 });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const msgs = result.error.issues.map(i => i.message);
+      expect(msgs.some(m => m.includes('capacidadeMax'))).toBe(true);
+    }
+  });
+
+  it('rejects capacidadeSimultanea as non-integer', () => {
+    const result = schema.safeParse({ ...valid, capacidadeSimultanea: 1.5 });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const msgs = result.error.issues.map(i => i.message);
+      expect(msgs.some(m => m.includes('capacidadeInteger'))).toBe(true);
+    }
   });
 });
