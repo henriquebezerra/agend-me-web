@@ -75,7 +75,7 @@ export default function NewEstablishmentPage() {
     formState: { errors },
     setValue,
     watch,
-  } = useForm<EstablishmentFormData>({ resolver: zodResolver(schema) });
+  } = useForm<EstablishmentFormData>({ resolver: zodResolver(schema), mode: 'onBlur' });
 
   const telefone = watch('telefone', '');
   const codigoInternacional = watch('codigoInternacional', '+');
@@ -496,7 +496,7 @@ export default function NewEstablishmentPage() {
               )}
 
               {/* Form */}
-              <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+              <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
                 {/* Nome */}
                 <Input
                   label={t('establishment.nameLabel')}
@@ -619,13 +619,17 @@ export default function NewEstablishmentPage() {
                   <label htmlFor="est-capacidade" className="text-sm font-medium text-slate-700 color-primary-details dark:text-slate-200">
                     {t('establishment.capacidadeLabel')}
                   </label>
-                  <div className="flex items-center gap-3">
+                  <div className={`flex h-11 w-full overflow-hidden rounded-lg border transition-colors ${
+                    errors.capacidadeSimultanea
+                      ? 'border-red-400 dark:border-red-500'
+                      : 'border-slate-300 dark:border-slate-600'
+                  }`}>
                     <button
                       type="button"
                       aria-label={t('establishment.capacidadeDecrementAriaLabel')}
                       onClick={() => setValue('capacidadeSimultanea', (capacidade ?? 1) - 1, { shouldValidate: true })}
                       disabled={!capacidade || capacidade <= 1 || isLoading || isFetching || isReadOnly}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      className="flex h-full w-12 shrink-0 items-center justify-center border-r border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
@@ -636,21 +640,15 @@ export default function NewEstablishmentPage() {
                       aria-label={t('establishment.capacidadeLabel')}
                       type="number"
                       inputMode="numeric"
-                      min={1}
-                      max={20}
                       disabled={isLoading || isFetching || isReadOnly}
-                      className={`h-10 w-16 rounded-lg border bg-white px-2 text-center text-sm font-semibold text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-[#268596] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-700 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
-                        errors.capacidadeSimultanea
-                          ? 'border-red-400 dark:border-red-500'
-                          : 'border-slate-300 dark:border-slate-600'
-                      }`}
+                      className="flex-1 border-0 bg-white text-center text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#268596] disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-700 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                     <button
                       type="button"
                       aria-label={t('establishment.capacidadeIncrementAriaLabel')}
                       onClick={() => setValue('capacidadeSimultanea', (capacidade ?? 1) + 1, { shouldValidate: true })}
                       disabled={capacidade >= 20 || isLoading || isFetching || isReadOnly}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      className="flex h-full w-12 shrink-0 items-center justify-center border-l border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <Plus className="h-4 w-4" />
                     </button>

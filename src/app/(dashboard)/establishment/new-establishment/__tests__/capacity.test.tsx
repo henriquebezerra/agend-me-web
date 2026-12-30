@@ -259,6 +259,133 @@ describe('Capacity stepper — edit mode', () => {
   });
 });
 
+describe('Capacity stepper — full-width layout', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSearchParams.mockReturnValue(makeSearchParams({}));
+    mockGetUser.mockReturnValue(makeUser());
+    mockCheckSlug.mockResolvedValue({ available: true });
+    mockGetHorarios.mockResolvedValue([]);
+  });
+
+  it('stepper container has w-full class (fills card width)', async () => {
+    render(<Page />);
+
+    const input = await screen.findByRole('spinbutton', {
+      name: 'establishment.capacidadeLabel',
+    });
+    // The input's direct parent is the full-width segmented container
+    const container = input.parentElement!;
+    expect(container.className).toContain('w-full');
+  });
+
+  it('minus button is left sibling of input inside shared container', async () => {
+    render(<Page />);
+
+    const input = await screen.findByRole('spinbutton', {
+      name: 'establishment.capacidadeLabel',
+    });
+    const decBtn = screen.getByRole('button', {
+      name: 'establishment.capacidadeDecrementAriaLabel',
+    });
+    const incBtn = screen.getByRole('button', {
+      name: 'establishment.capacidadeIncrementAriaLabel',
+    });
+
+    // All three share the same parent (segmented container)
+    expect(input.parentElement).toBe(decBtn.parentElement);
+    expect(input.parentElement).toBe(incBtn.parentElement);
+  });
+});
+
+describe('Capacity stepper — validation errors', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSearchParams.mockReturnValue(makeSearchParams({}));
+    mockGetUser.mockReturnValue(makeUser());
+    mockCheckSlug.mockResolvedValue({ available: true });
+    mockCreate.mockResolvedValue(makeEstablishment({ id: 1 }));
+    mockGetHorarios.mockResolvedValue([]);
+  });
+
+  async function submitForm() {
+    const submitBtn = screen.getByRole('button', {
+      name: 'establishment.submitButton',
+    });
+    fireEvent.click(submitBtn);
+  }
+
+  it('shows min error and does not call create when capacity is 0', async () => {
+    render(<Page />);
+
+    const input = await screen.findByRole('spinbutton', {
+      name: 'establishment.capacidadeLabel',
+    });
+    fireEvent.change(input, { target: { value: '0', valueAsNumber: 0 } });
+    await submitForm();
+
+    await waitFor(() => {
+      expect(screen.getByText('validation.capacidadeMin')).toBeInTheDocument();
+    });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('shows max error and does not call create when capacity is 21', async () => {
+    render(<Page />);
+
+    const input = await screen.findByRole('spinbutton', {
+      name: 'establishment.capacidadeLabel',
+    });
+    fireEvent.change(input, { target: { value: '21', valueAsNumber: 21 } });
+    await submitForm();
+
+    await waitFor(() => {
+      expect(screen.getByText('validation.capacidadeMax')).toBeInTheDocument();
+    });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('shows integer error and does not call create when capacity is empty', async () => {
+    render(<Page />);
+
+    const input = await screen.findByRole('spinbutton', {
+      name: 'establishment.capacidadeLabel',
+    });
+    fireEvent.change(input, { target: { value: '', valueAsNumber: NaN } });
+    await submitForm();
+
+    await waitFor(() => {
+      expect(screen.getByText('validation.capacidadeInteger')).toBeInTheDocument();
+    });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe('Capacity stepper — help text keys', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetHorarios.mockResolvedValue([]);
+    mockGetUser.mockReturnValue(makeUser());
+  });
+
+  it('renders create hint key in create mode', async () => {
+    mockSearchParams.mockReturnValue(makeSearchParams({}));
+    render(<Page />);
+
+    await screen.findByRole('spinbutton', { name: 'establishment.capacidadeLabel' });
+    expect(screen.getByText('establishment.capacidadeHintCreate')).toBeInTheDocument();
+  });
+
+  it('renders edit hint key in edit mode', async () => {
+    mockSearchParams.mockReturnValue(makeSearchParams({ id: '42', tab: 'dados' }));
+    mockGetById.mockResolvedValue(makeEstablishment());
+    render(<Page />);
+
+    await waitFor(() => expect(Number(getCapacityInput().value)).toBe(3));
+    expect(screen.getByText('establishment.capacidadeHintEdit')).toBeInTheDocument();
+  });
+});
+
 describe('Capacity stepper — read-only (BLOQUEADA)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
