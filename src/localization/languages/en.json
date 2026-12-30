@@ -300,7 +300,7 @@
       "noteLabel": "Note",
       "notePlaceholder": "E.g.: I'll arrive 5 minutes early",
       "confirmButton": "Confirm Booking",
-      "privacyNotice": "Your number will only be used to send the receipt and a reminder for this appointment."
+      "privacyNotice": "Your number will only be used by the establishment to contact you about this appointment."
     }
   },
   "changePassword": {

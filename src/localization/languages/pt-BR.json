@@ -300,7 +300,7 @@
       "noteLabel": "Observação",
       "notePlaceholder": "Ex.: Chego 5 minutos antes",
       "confirmButton": "Confirmar Agendamento",
-      "privacyNotice": "Seu número será usado apenas para envio do comprovante e lembrete deste agendamento."
+      "privacyNotice": "Seu número será usado apenas para o estabelecimento entrar em contato sobre este agendamento."
     }
   },
   "changePassword": {
